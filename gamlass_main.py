@@ -8,7 +8,8 @@ from scipy.stats import norm
 from scipy.stats import gaussian_kde
 import matplotlib.pyplot as plt
 from IPython.display import display, Image
-
+import logging
+import traceback
 
 gamlss = importr('gamlss')
 base = importr('base')
@@ -38,9 +39,11 @@ class Gamlss:
             r_data = robjects.conversion.py2rpy(data)
             robjects.globalenv['r_data'] = r_data
             robjects.r(r_code.format(model_name=self.model_name, y_val=self.y_val, x_vals=self.x_vals))
+        
+        # robjects.r('rm(r_data)')
 
 
-    def predict_all(self, test_data, verbose=False):
+    def predict_all(self, test_data, transform=True, verbose=False):
         """
         Predict from the fitted GAMLSS model.
 
@@ -49,90 +52,69 @@ class Gamlss:
         - verbose (bool): Whether to print the link functions and transformations applied. Default is False.
 
         Returns:
-        - numpy.ndarray: Predicted values for mu, sigma, nu, and tau.
+        - numpy.ndarray: Predicted values for the available parameters (mu, sigma, nu, and tau).
         """
+        # Response apply the transformation internally and link does not
+        if transform:
+            type_val = "response"
+        else:
+            type_val = "link"
+
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_test_data = robjects.conversion.py2rpy(test_data)
             robjects.globalenv['r_test_data'] = r_test_data
 
-            # Get the link functions for each parameter
-            link_functions = robjects.r(f"""
-            model <- {self.model_name}
-            list(
-                mu_link = model$mu.link,
-                sigma_link = model$sigma.link,
-                nu_link = model$nu.link,
-                tau_link = model$tau.link
-            )
+            # Get the available parameters from the fitted model
+            available_params = robjects.r(f"""
+                model <- {self.model_name}
+                model$parameters
             """)
 
-            mu_link = link_functions['mu_link'][0]
-            sigma_link = link_functions['sigma_link'][0]
-            nu_link = link_functions['nu_link'][0]
-            tau_link = link_functions['tau_link'][0]
-
-            param_names = ['mu', 'sigma', 'nu', 'tau']
-            link_funcs = [mu_link, sigma_link, nu_link, tau_link]
+            param_names = list(available_params)
+            link_funcs = []
 
             r_code = f"""
-            m_predicted <- predictAll({self.model_name},
-                newdata = r_test_data,
-                type = "link",
-                se.fit = FALSE
-            )
-            
-            mu_pred <- m_predicted$mu
-            sigma_pred <- m_predicted$sigma
-            nu_pred <- m_predicted$nu
-            tau_pred <- m_predicted$tau
-            
-            if ("{mu_link}" != "identity") {{
-                mu_pred <- switch("{mu_link}",
-                    "log" = exp(mu_pred),
-                    "inverse" = 1 / mu_pred,
-                    "sqrt" = mu_pred^2
-                )
-            }}
-            if ("{sigma_link}" != "identity") {{
-                sigma_pred <- switch("{sigma_link}",
-                    "log" = exp(sigma_pred),
-                    "inverse" = 1 / sigma_pred,
-                    "sqrt" = sigma_pred^2
-                )
-            }}
-            if ("{nu_link}" != "identity") {{
-                nu_pred <- switch("{nu_link}",
-                    "log" = exp(nu_pred),
-                    "inverse" = 1 / nu_pred,
-                    "sqrt" = nu_pred^2
-                )
-            }}
-            if ("{tau_link}" != "identity") {{
-                tau_pred <- switch("{tau_link}",
-                    "log" = exp(tau_pred),
-                    "inverse" = 1 / tau_pred,
-                    "sqrt" = tau_pred^2
-                )
-            }}
-            
-            data.frame(mu_pred, sigma_pred, nu_pred, tau_pred)
+                m_predicted <- predictAll({self.model_name}, newdata = r_test_data, type = "{type_val}", se.fit = FALSE)
             """
-            
+
+            for param in param_names:
+                link_func = robjects.r(f"""
+                    model <- {self.model_name}
+                    model${param}.link
+                """)[0]
+                link_funcs.append(link_func)
+
+                r_code += f"""
+                    {param}_pred <- m_predicted${param}
+                """
+
+            r_code += f"""
+                data.frame({', '.join(f'{param}_pred' for param in param_names)})
+            """
+            robjects.r(f"""
+                print({self.model_name})
+            """)
+            #print(r_code)
+
             predictions = robjects.r(r_code)
 
             if verbose:
                 print("Link functions:")
                 for param, link_func in zip(param_names, link_funcs):
                     print(f"{param}_link: {link_func}")
-                print("\nTransformations applied:")
-                for param, link_func in zip(param_names, link_funcs):
-                    print(f"{param}: {link_func}")
 
-        return predictions
+                if transform:
+                    print("\nTransformations applied:")
+                else:
+                    print("\nNo transformations applied.")
+
+            # Remove the assigned variables
+            robjects.r('rm(r_test_data)')
+
+            return predictions
 
 
-
-    def z_score(self, test_data, type='gamma'):
+    def z_score(self, test_data, func_name='pSHASH'):
         """
         Calculate Z-scores for the test data.
 
@@ -143,58 +125,43 @@ class Gamlss:
         Returns:
         - numpy.ndarray: Z-scores for the test data.
         """
-        predictions = self.predict_all(test_data)
-        mu_pred = predictions.iloc[:, 0]
-        sigma_pred = predictions.iloc[:, 1]
-        nu_pred = predictions.iloc[:, 2]
-        tau_pred = predictions.iloc[:, 3]
-
+        predictions = self.predict_all(test_data, transform=True)
+        param_names = predictions.columns
+        
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_test_data = robjects.conversion.py2rpy(test_data)
             robjects.globalenv['r_test_data'] = r_test_data
-            robjects.globalenv['mu_pred'] = robjects.FloatVector(mu_pred)
-            robjects.globalenv['sigma_pred'] = robjects.FloatVector(sigma_pred)
-            robjects.globalenv['nu_pred'] = robjects.FloatVector(nu_pred)
-            robjects.globalenv['tau_pred'] = robjects.FloatVector(tau_pred)
-        
-    
-            if type.lower() == 'gamma':
-                r_code = f"""
-                m_quantiles <- pGG(r_test_data[["{self.y_val}"]],
-                    mu = mu_pred,
-                    sigma = sigma_pred,
-                    nu = nu_pred
-                )
-                z_scores <- qnorm(m_quantiles, mean = 0, sd = 1)
-                z_scores
-                """
-            elif type.lower() == 'shash':
-                robjects.globalenv['tau_pred'] = robjects.FloatVector(tau_pred)
-                r_code = f"""
-                m_quantiles <- pSHASHo2(r_test_data[["{self.y_val}"]],
-                    mu = mu_pred,
-                    sigma = sigma_pred,
-                    nu = nu_pred,
-                    tau = tau_pred
-                )
-                z_scores <- qnorm(m_quantiles, mean = 0, sd = 1)
-                z_scores
-                """
-            else:
-                raise ValueError("Invalid distribution type. Choose either 'gamma' or 'shash'.")
+
+            for param in param_names:
+                param_pred = predictions[param].values
+                robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
             
+            param_names_clean = [name.replace('_pred', '') for name in param_names]
+            param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
+
+            r_code = f"""
+            m_quantiles <- {func_name}(r_test_data[["{self.y_val}"]], {param_inputs})
+
+            z_scores <- qnorm(m_quantiles, mean = 0, sd = 1)
+            z_scores
+            """
             z_scores = robjects.r(r_code)
 
+        # Remove the assigned variables
+        robjects.r('rm(r_test_data)')
+        for param in param_names:
+            robjects.r(f'rm({param})')
+
         return np.array(z_scores)
-        
-    def plot_z_scores(self, data, affected=None, type='gamma'):
+
+    def plot_z_scores(self, data, affected=None , func_name='pSHASH'):
         """
         Plot z-scores against age with centile lines and outlier identification.
 
         Parameters:
-        - z_scores (numpy.ndarray): Array of z-scores.
-        - age (numpy.ndarray): Array of ages corresponding to the z-scores.
+        - data (pandas.DataFrame): DataFrame containing the test data.
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
+        - type (str): Distribution type, either 'gamma' or 'shash' (default: 'gamma').
 
         Returns:
         - None
@@ -202,12 +169,12 @@ class Gamlss:
         s = 20
         edgecolors = 'skyblue'
 
-        z_scores = self.z_score(data, type = type)
-        age = data.loc[:,'age'].values
+        z_scores = self.z_score(data, func_name=func_name)
+        age = data.loc[:, 'age'].values
 
         # Create a scatter plot of z-scores against age
         plt.figure(figsize=(10, 6))
-        plt.scatter(age, z_scores, color='blue',s=s, facecolors='none', edgecolors=edgecolors, label='Z-scores')
+        plt.scatter(age, z_scores, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Z-scores')
 
         # Add centile lines
         centiles = [2.5, 50, 97.5]
@@ -224,12 +191,14 @@ class Gamlss:
         # If affected status is provided, highlight affected individuals
         if affected is not None:
             affected_indices = np.where(affected == 1)[0]
-            plt.scatter(age[affected_indices], z_scores[affected_indices], color='magenta', marker='o', s=s, label='Affected')
+            print(f"zscore shape: {len(z_scores)}, affected shape: {len(affected_indices)}")
+            print(f"z score affected: {z_scores[affected_indices]}")
+            plt.scatter(age[affected_indices], z_scores[affected_indices], color='magenta', marker='o', s=50, label='Affected', alpha=0.5)
 
         plt.xlabel('Age')
         plt.ylabel('Z-score')
         plt.title('Z-scores vs. Age')
-        plt.legend()
+        plt.legend(bbox_to_anchor=(1,1))
         plt.grid(True)
         plt.show()
 
@@ -398,29 +367,35 @@ def permutation_test(m_target_func, m_base_func, data, target_var, n_permutation
     
     return summary_df, permutation_results
 
-
-
-
 def compare_models(*model_funcs, data):
-    """
-    Compare multiple models based on their AIC and BIC values.
-
-    Parameters:
-    - model_funcs: Variable number of model functions, each representing a different model.
-    - data: The dataset used for fitting the models.
-
-    Returns:
-    - A DataFrame containing the model names, AIC, BIC, and convergence status for each model.
-    - A summary of the best models based on AIC and BIC.
-    """
     results = []
 
     for model_func in model_funcs:
         model = model_func(data)
         model_name = model.model_name
-        aic = stats.AIC(robjects.r[model_name])[0]
-        bic = stats.BIC(robjects.r[model_name])[0]
-        converged = robjects.r[model_name].rx2('converged')[0]
+
+        logging.debug(f"Model name: {model_name}")
+        logging.debug(f"Available objects in R: {list(robjects.r.ls())}")
+
+        if model_name not in robjects.r.ls():
+            logging.error(f"Model '{model_name}' not found in R environment.")
+            aic = None
+            bic = None
+            converged = None
+        else:
+            try:
+                logging.debug(f"Accessing AIC for model: {model_name}")
+                aic = stats.AIC(robjects.r[model_name])[0]
+                logging.debug(f"Accessing BIC for model: {model_name}")
+                bic = stats.BIC(robjects.r[model_name])[0]
+                logging.debug(f"Accessing converged status for model: {model_name}")
+                converged = robjects.r[model_name].rx2('converged')[0]
+            except Exception as e:
+                logging.error(f"Error occurred while accessing model attributes for model: {model_name}")
+                logging.error(str(e))
+                aic = None
+                bic = None
+                converged = None
 
         results.append({
             'Model': model_name,
@@ -432,23 +407,25 @@ def compare_models(*model_funcs, data):
     results_df = pd.DataFrame(results)
     results_df.set_index('Model', inplace=True)
 
-    # Find the best models based on AIC and BIC
-    best_aic_model = results_df['AIC'].idxmin()
-    best_bic_model = results_df['BIC'].idxmin()
+    try:
+        best_aic_model = results_df['AIC'].idxmin()
+        best_bic_model = results_df['BIC'].idxmin()
 
-    # Calculate the differences in AIC and BIC from the second-best models
-    aic_diff = results_df['AIC'].nsmallest(2).diff().iloc[1]
-    bic_diff = results_df['BIC'].nsmallest(2).diff().iloc[1]
+        aic_diff = results_df['AIC'].nsmallest(2).diff().iloc[1]
+        bic_diff = results_df['BIC'].nsmallest(2).diff().iloc[1]
+    except (IndexError, KeyError, ValueError) as e:
+        logging.error("Error occurred while determining best models and differences.")
+        logging.error(str(e))
+        best_aic_model = None
+        best_bic_model = None
+        aic_diff = None
+        bic_diff = None
 
-    # Create a summary of the best models
-    summary = f"""
-    Best Model based on AIC: {best_aic_model}
-    Difference in AIC from the second-best model-{results_df['AIC'].nsmallest(2).index[1]} : {aic_diff:.2f}
-    Difference in BIC from the second-best model-{results_df['BIC'].nsmallest(2).index[1]} : {results_df.loc[best_aic_model, 'BIC'] - results_df['BIC'].nsmallest(2).iloc[1]:.2f}
-    
-    Best Model based on BIC: {best_bic_model}
-    Difference in BIC from the second-best model-{results_df['BIC'].nsmallest(2).index[1]}: {bic_diff:.2f}
-    Difference in AIC from the second-best model-{results_df['AIC'].nsmallest(2).index[1]}: {results_df.loc[best_bic_model, 'AIC'] - results_df['AIC'].nsmallest(2).iloc[1]:.2f}
-    """
+    summary = {
+        'Best_Model_AIC': best_aic_model,
+        'AIC_Diff': aic_diff,
+        'Best_Model_BIC': best_bic_model,
+        'BIC_Diff': bic_diff
+    }
 
     return results_df, summary
