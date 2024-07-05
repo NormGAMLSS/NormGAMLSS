@@ -57,7 +57,7 @@ z_scores = model.z_score(test_data)
 model.plot_z_scores(test_data, affected=affected_status)
 ```
 
-For more detailed usage and examples, please refer to the [Notion GAMLSS Documentation](https://www.notion.so/Documentation-of-GAMLSS-python-package-e0f3230be6f745c1940da228af859977/) and examples in the file developing_gamlssV1.ipynb
+For more detailed usage and examples, please refer to the [Notion GAMLSS Documentation](https://www.notion.so/Documentation-of-GAMLSS-python-package-e0f3230be6f745c1940da228af859977/) and examples in the file quick_module_use.ipynb
 
 
 ## Acknowledgments
