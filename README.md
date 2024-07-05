@@ -1,5 +1,4 @@
 ## Description
-
 The GAMLSS package provides a framework for fitting and analyzing generalized additive models for location, scale, and shape. It allows for modeling the response variable's mean, variance, skewness, and kurtosis as functions of explanatory variables using various distributions and link functions.
 
 This Python package integrates with the R programming language using the `rpy2` library to leverage the functionality of the GAMLSS package in R.
@@ -14,9 +13,8 @@ This Python package integrates with the R programming language using the `rpy2` 
 - Create diagnostic plots for model assessment
 - Parallel processing support for efficient computation
 - Caching mechanism for storing and reusing model results
-- 
+  
 ## Installation
-
 To use this package, you need to have R and the necessary R packages installed. Additionally, you need to install the `rpy2` library in Python.
 
 1. Install R and the required R packages:
