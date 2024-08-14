@@ -13,7 +13,9 @@ This Python package integrates with the R programming language using the `rpy2` 
 - Create diagnostic plots for model assessment
 - Parallel processing support for efficient computation
 - Caching mechanism for storing and reusing model results
-  
+- Save and load fitted models for later use
+- Site transfer functionality for testing new sites without retraining
+
 ## Installation
 To use this package, you need to have R and the necessary R packages installed. Additionally, you need to install the `rpy2` library in Python.
 
@@ -41,9 +43,9 @@ model = Gamlss(model_name='my_model', x_vals=['predictor1', 'predictor2'], y_val
 
 # Fit the model
 model.fit(r_code="""
-    {model_name} <- gamlss({y_val} ~ pb({x_vals[0]}) + {x_vals[1]}, 
-        data = r_data, family = SHASH())
-    """, data=train_data)
+ model <- gamlss(y ~ pb(predictor1) + predictor2, 
+     data = r_data, family = SHASH())
+ """, data=train_data)
 
 # Get model summary
 model_summary = model.get_summary()
@@ -53,19 +55,28 @@ print(model_summary)
 model.plot_diagnostics()
 
 # Calculate Z-scores
-z_scores = model.z_score(test_data)
+z_scores = model.z_score(test_data, train_data)
 
 # Plot Z-scores
-model.plot_z_scores(test_data, affected=test_data['condition'])
+model.plot_z_scores(test_data, train_data, affected=test_data['condition'])
+
+# Save the model
+model.save_model("path/to/save/model.rds")
+
+# Load the model
+loaded_model = Gamlss.load_model("path/to/save/model.rds")
 ```
 
 For more detailed usage and examples, please refer to the [Notion GAMLSS Documentation](https://www.notion.so/Documentation-of-GAMLSS-python-package-e0f3230be6f745c1940da228af859977/) and examples in the file quick_module_use.ipynb
 
 ## Advanced Features (Updated Version)
-- Parallel Processing: Utilize multiple CPU cores for faster computation of multiple models.
-- Caching: Store and reuse model results to save time on repeated analyses.
-- Permutation Testing: Assess the statistical significance of model improvements.
-- Brain Visualization: Map statistical results onto brain surface models for intuitive interpretation.
+
+Parallel Processing: Utilize multiple CPU cores for faster computation of multiple models.
+Caching: Store and reuse model results to save time on repeated analyses.
+Brain Visualization: Map statistical results onto brain surface models for intuitive interpretation.
+Model Saving and Loading: Save fitted models and load them later for predictions or further analysis.
+Flexible Multiprocessing: Option to disable multiprocessing if issues arise.
+Enhanced Formula Comparison: Compare different formulas with multiprocessing and model saving capabilities.
 
 ## Acknowledgments
 
