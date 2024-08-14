@@ -42,10 +42,19 @@ from gamlass_main import Gamlss
 model = Gamlss(model_name='my_model', x_vals=['predictor1', 'predictor2'], y_val='outcome')
 
 # Fit the model
-model.fit(r_code="""
- model <- gamlss(y ~ pb(predictor1) + predictor2, 
-     data = r_data, family = SHASH())
- """, data=train_data)
+model.fit(
+    r_code="""
+    model <- gamlss(y ~ pb(age, by = as.factor(sex)) + site,
+        sigma.formula = ~ pb(age) + site,
+        nu.formula = ~ 1,
+        tau.formula = ~ 1,
+        random = ~ 1|site,
+        family = SHASH(),
+        method = RS(50)
+    )
+    """,
+    data=df_train
+)
 
 # Get model summary
 model_summary = model.get_summary()
