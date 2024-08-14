@@ -13,12 +13,19 @@ from IPython.display import display, Image
 import logging
 import traceback
 import sys
+import pickle
+import os
+import re
 
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
+
+
+
+
 
 
 class Gamlss:
@@ -38,61 +45,78 @@ class Gamlss:
         Returns:
         - None
         """
+        global_data_name = f"{self.model_name}_traindata"
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_data = robjects.conversion.py2rpy(data)
-            robjects.globalenv['r_data'] = r_data
-            robjects.r(r_code.format(model_name=self.model_name, y_val=self.y_val, x_vals=self.x_vals))
-        
-        # robjects.r('rm(r_data)')
+            robjects.globalenv[global_data_name] = r_data
+            
+            # Replace 'model' with self.model_name and 'y' with self.y_val
+            r_code_formatted = re.sub(r'\bmodel\b', self.model_name, r_code)
+            r_code_formatted = re.sub(r'\by\b', self.y_val, r_code_formatted)
+            
+            # Insert the data parameter into the gamlss function call
+            r_code_parts = r_code_formatted.split("gamlss(")
+            if len(r_code_parts) > 1:
+                r_code_final = r_code_parts[0] + f"gamlss(data = {global_data_name}, " + r_code_parts[1]
+            else:
+                raise ValueError("Invalid R code: 'gamlss(' not found in the provided code.")
+            
+            robjects.r(r_code_final)
 
+        robjects.r(f'rm({global_data_name})')
 
-
-
-    def predict_all(self, test_data, transform=True, verbose=False):
+    def predict_all(self, test_data, train_data, transform=True, verbose=False):
         """
         Predict from the fitted GAMLSS model.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
+        - train_data (pandas.DataFrame): DataFrame containing the training data.
         - transform (bool): Whether to apply transformations. Default is True.
         - verbose (bool): Whether to print the model summary, link functions and transformations applied. Default is False.
 
         Returns:
         - numpy.ndarray: Predicted values for the available parameters (mu, sigma, nu, and tau).
         """
-
         import io
         from contextlib import redirect_stdout, redirect_stderr
+        
         # Response apply the transformation internally and link does not
         type_val = "response" if transform else "link"
+        train_data_name = f"{self.model_name}_traindata"
+        test_data_name = f"{self.model_name}_newdata"
+
+        x_vals = self.x_vals
+        y_val = self.y_val
+        columns = x_vals + [y_val]
 
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_test_data = robjects.conversion.py2rpy(test_data)
-            robjects.globalenv['r_test_data'] = r_test_data
+            r_train_data = robjects.conversion.py2rpy(train_data.loc[:,columns])
+            r_test_data = robjects.conversion.py2rpy(test_data.loc[:,columns])
+            robjects.globalenv[train_data_name] = r_train_data
+            robjects.globalenv[test_data_name] = r_test_data
+
+            # Update model's data reference
+            robjects.r(f"""
+                {self.model_name}$data <- {train_data_name}
+                {self.model_name}$call$data <- as.name("{train_data_name}")
+            """)
 
             # Suppress R output
             captured_output = io.StringIO()
             with redirect_stdout(captured_output), redirect_stderr(captured_output):
                 # Get the available parameters from the fitted model
-                available_params = robjects.r(f"""
-                    model <- {self.model_name}
-                    model$parameters
-                """)
-
+                available_params = robjects.r(f"{self.model_name}$parameters")
                 param_names = list(available_params)
                 link_funcs = []
 
                 r_code = f"""
-                    m_predicted <- predictAll({self.model_name}, newdata = r_test_data, type = "{type_val}", se.fit = FALSE)
+                    m_predicted <- predictAll({self.model_name}, newdata = {test_data_name}, type = "{type_val}", se.fit = FALSE)
                 """
 
                 for param in param_names:
-                    link_func = robjects.r(f"""
-                        model <- {self.model_name}
-                        model${param}.link
-                    """)[0]
+                    link_func = robjects.r(f"{self.model_name}${param}.link")[0]
                     link_funcs.append(link_func)
-
                     r_code += f"""
                         {param}_pred <- m_predicted${param}
                     """
@@ -100,7 +124,7 @@ class Gamlss:
                 r_code += f"""
                     data.frame({', '.join(f'{param}_pred' for param in param_names)})
                 """
-
+                
                 predictions = robjects.r(r_code)
 
             # Print verbose information if requested
@@ -117,16 +141,19 @@ class Gamlss:
                 print("\nTransformations applied:" if transform else "\nNo transformations applied.")
 
             # Remove the assigned variables
-            robjects.r('rm(r_test_data)')
+            robjects.r(f'rm({train_data_name})')
+            robjects.r(f'rm({test_data_name})')
 
             return predictions
 
-    def z_score(self, test_data, func_name='SHASH'):
+            
+    def z_score(self, test_data, train_data, func_name='SHASH'):
         """
         Calculate Z-scores for the test data.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
+        - train_data (pandas.DataFrame): DataFrame containing the training data.
         - func_name (str): Distribution type (default is SHASH)
 
         Returns:
@@ -134,12 +161,17 @@ class Gamlss:
         """
 
         func_name = 'p' + func_name
-        predictions = self.predict_all(test_data, transform=True)
+        predictions = self.predict_all(test_data, train_data, transform=True)
         param_names = predictions.columns
         
+        train_data_name = f"{self.model_name}_traindata"
+        test_data_name = f"{self.model_name}_newdata"
+
         with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_train_data = robjects.conversion.py2rpy(train_data)
             r_test_data = robjects.conversion.py2rpy(test_data)
-            robjects.globalenv['r_test_data'] = r_test_data
+            robjects.globalenv[train_data_name] = r_train_data
+            robjects.globalenv[test_data_name] = r_test_data
 
             for param in param_names:
                 param_pred = predictions[param].values
@@ -149,28 +181,32 @@ class Gamlss:
             param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
 
             r_code = f"""
-            m_quantiles <- {func_name}(r_test_data[["{self.y_val}"]], {param_inputs})
+            m_quantiles <- {func_name}({test_data_name}$y, {param_inputs})
 
             z_scores <- qnorm(m_quantiles, mean = 0, sd = 1)
             z_scores
             """
+            r_code = re.sub(r'\by\b', self.y_val, r_code)
+            
             # Capture and suppress the R output
             z_scores = robjects.r(r_code)
 
-
         # Remove the assigned variables
-        robjects.r('rm(r_test_data)')
+        robjects.r(f'rm({train_data_name})')
+        robjects.r(f'rm({test_data_name})')
         for param in param_names:
             robjects.r(f'rm({param})')
 
         return np.array(z_scores)
 
-    def plot_z_scores(self, data, affected=None , func_name='SHASH'):
+
+    def plot_z_scores(self, test_data, train_data, affected=None, func_name='SHASH'):
         """
         Plot z-scores against age with centile lines and outlier identification.
 
         Parameters:
-        - data (pandas.DataFrame): DataFrame containing the test data.
+        - test_data (pandas.DataFrame): DataFrame containing the test data.
+        - train_data (pandas.DataFrame): DataFrame containing the training data.
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - func_name (str): Distribution type (default is SHASH)
 
@@ -181,8 +217,8 @@ class Gamlss:
         s = 20
         edgecolors = 'skyblue'
 
-        z_scores = self.z_score(data, func_name=func_name)
-        age = data.loc[:, 'age'].values
+        z_scores = self.z_score(test_data, train_data, func_name=func_name)
+        age = test_data.loc[:, 'age'].values
 
         # Create a scatter plot of z-scores against age
         plt.figure(figsize=(10, 6))
@@ -218,13 +254,13 @@ class Gamlss:
         plt.grid(True)
         plt.show()
 
-
-    def centiles(self, test_data, centile_list=[2.5, 50, 97.5], func_name='SHASH'):
+    def centiles(self, test_data, train_data, centile_list=[2.5, 50, 97.5], func_name='SHASH'):
         """
         Calculate centiles for the test data.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
+        - train_data (pandas.DataFrame): DataFrame containing the training data.
         - centile_list (list): List of centiles to calculate (default is [2.5, 50, 97.5]).
         - func_name (str): Distribution type (default is SHASH)
 
@@ -233,12 +269,14 @@ class Gamlss:
         """
 
         func_name = 'q' + func_name
-        predictions = self.predict_all(test_data, transform=True)
+        predictions = self.predict_all(test_data, train_data, transform=True)
         param_names = predictions.columns
         
+        test_data_name = f"{self.model_name}_newdata"
+
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_test_data = robjects.conversion.py2rpy(test_data)
-            robjects.globalenv['r_test_data'] = r_test_data
+            robjects.globalenv[test_data_name] = r_test_data
 
             for param in param_names:
                 param_pred = predictions[param].values
@@ -253,39 +291,40 @@ class Gamlss:
             }})
             centiles
             """
+
             centiles = robjects.r(r_code)
 
         # Remove the assigned variables
-        robjects.r('rm(r_test_data)')
+        robjects.r(f'rm({test_data_name})')
         for param in param_names:
             robjects.r(f'rm({param})')
 
         return np.array(centiles)
 
-    def plot_centiles(self, data, affected=None, centile_list=[2.5, 50, 97.5], func_name='SHASH'):
+    def plot_centiles(self, test_data, train_data, affected=None, centile_list=[2.5, 50, 97.5], func_name='SHASH'):
         """
         Plot centiles against age with Z-score lines and outlier identification.
 
         Parameters:
-        - data (pandas.DataFrame): DataFrame containing the test data.
+        - test_data (pandas.DataFrame): DataFrame containing the test data.
+        - train_data (pandas.DataFrame): DataFrame containing the training data.
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - centile_list (list): List of centiles to plot (default is [2.5, 50, 97.5]).
         - func_name (str): Distribution type (default is SHASH)
 
         Returns:
-        - None
+        - tuple: age, y_values, centile_values, centile_list
         """
 
         s = 20
         edgecolors = 'skyblue'
 
-        centile_values = self.centiles(data, centile_list=centile_list, func_name=func_name)
-        age = data.loc[:, 'age'].values
+        centile_values = self.centiles(test_data, train_data, centile_list=centile_list, func_name=func_name)
+        age = test_data.loc[:, 'age'].values
 
-        
         # Create a scatter plot of centiles against age
         plt.figure(figsize=(10, 6))
-        plt.scatter(age, data[self.y_val].values, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Data')
+        plt.scatter(age, test_data[self.y_val].values, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Data')
 
         print(f"centile values: {centile_values.shape}" )
         print(f"Centile list: {centile_list}")
@@ -312,8 +351,83 @@ class Gamlss:
         plt.grid(True)
         plt.show()
         '''
-        return age, data[self.y_val].values, centile_values, centile_list
+        return age, test_data[self.y_val].values, centile_values, centile_list
         
+
+
+    def save_model(self, file_path):
+        """
+        Save the GAMLSS model to a file using R's saveRDS function.
+        
+        Parameters:
+        - file_path (str): Path to save the model file.
+        """
+        # Ensure the file has .rds extension
+        if not file_path.endswith('.rds'):
+            file_path += '.rds'
+
+        r_code = f"""
+        saveRDS({self.model_name}, file="{file_path}")
+        """
+        robjects.r(r_code)
+        print(f"Model saved to {file_path}")
+
+
+    @classmethod
+    def load_model(cls, file_path):
+        """
+        Load a GAMLSS model from a file using R's readRDS function.
+        
+        Parameters:
+        - file_path (str): Path to the saved model file.
+        
+        Returns:
+        - Gamlss: A new Gamlss instance with the loaded model.
+        """
+        # Ensure the file has .rds extension
+        if not file_path.endswith('.rds'):
+            file_path += '.rds'
+
+        # Load the model
+        r_code = f"""
+        loaded_model <- readRDS("{file_path}")
+        model_call <- paste(deparse(loaded_model$call), collapse=" ")
+        assign("temp_loaded_model", loaded_model)
+        """
+        robjects.r(r_code)
+
+        # Extract model call
+        model_call = robjects.r('model_call')[0]
+
+        # Extract model name from the data parameter
+        match = re.search(r'data\s*=\s*(\w+)_traindata', model_call)
+        if match:
+            model_name = match.group(1)
+        else:
+            model_name = "unknown_model"
+
+        # Reassign the loaded model to the correct name in R
+        robjects.r(f'{model_name} <- temp_loaded_model')
+        robjects.r('rm(temp_loaded_model)')
+
+        # Extract the formula
+        formula = stats.formula(robjects.r[model_name])
+        
+        # Extract y_val and x_vals from the formula
+        all_vars = robjects.r(f"all.vars({formula})")
+        y_val = str(all_vars[0])
+        x_vals = [str(var) for var in all_vars[1:]]
+
+        # Create a new Gamlss instance
+        model = cls(model_name, x_vals, y_val)
+        
+        # Store the loaded R model object in the Gamlss instance
+        model.r_model = robjects.r[model_name]
+
+        print(f"Model '{model_name}' loaded from {file_path}")
+
+        return model
+
     ########## Used for plotting
 
     def get_fitted_values(self):
@@ -479,12 +593,17 @@ def permutation_test(m_target_func, m_base_func, data, target_var, n_permutation
     
     return summary_df, permutation_results
 
-def compare_models(*model_funcs, data):
+def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None):
     results = []
 
     for model_func in model_funcs:
         model = model_func(data)
         model_name = model.model_name
+        print("Unique sites in input data:", data['site'].unique())
+        # Save models if requested
+        if save_models and save_dir:
+            model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
+            logging.info(f"Model name: {model_name} has been saved at {save_dir}")
 
         logging.debug(f"Model name: {model_name}")
         logging.debug(f"Available objects in R: {list(robjects.r.ls())}")
