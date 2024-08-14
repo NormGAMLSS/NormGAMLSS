@@ -80,12 +80,12 @@ For more detailed usage and examples, please refer to the [Notion GAMLSS Documen
 
 ## Advanced Features (Updated Version)
 
-Parallel Processing: Utilize multiple CPU cores for faster computation of multiple models.
-Caching: Store and reuse model results to save time on repeated analyses.
-Brain Visualization: Map statistical results onto brain surface models for intuitive interpretation.
-Model Saving and Loading: Save fitted models and load them later for predictions or further analysis.
-Flexible Multiprocessing: Option to disable multiprocessing if issues arise.
-Enhanced Formula Comparison: Compare different formulas with multiprocessing and model saving capabilities.
+- Parallel Processing: Utilize multiple CPU cores for faster computation of multiple models.
+- Caching: Store and reuse model results to save time on repeated analyses.
+- Brain Visualization: Map statistical results onto brain surface models for intuitive interpretation.
+- Model Saving and Loading: Save fitted models and load them later for predictions or further analysis.
+- Flexible Multiprocessing: Option to disable multiprocessing if issues arise.
+- Enhanced Formula Comparison: Compare different formulas with multiprocessing and model saving capabilities.
 
 ## Acknowledgments
 
