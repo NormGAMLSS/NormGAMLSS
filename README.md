@@ -57,7 +57,7 @@ model.fit(
 )
 
 # Get model summary
-model_summary = model.get_summary()
+model_summary = base.summary(robjects.r[model_name])
 print(model_summary)
 
 # Generate diagnostic plots
