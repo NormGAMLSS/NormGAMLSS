@@ -599,7 +599,6 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     for model_func in model_funcs:
         model = model_func(data)
         model_name = model.model_name
-        print("Unique sites in input data:", data['site'].unique())
         # Save models if requested
         if save_models and save_dir:
             model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
