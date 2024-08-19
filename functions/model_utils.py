@@ -180,25 +180,31 @@ def run_parallel_models(create_model_func, y_val_columns, df_train, additional_f
     Run GAMLSS models in parallel or sequentially for multiple outcome variables and compile results.
 
     Parameters:
-    - y_val_columns (list): List of outcome variable names to model.
-    - df_train (pd.DataFrame): Training dataset.
-    - additional_features (str or list): Additional feature(s) for the target model.
-    - base_formula (dict): Formula specifications for the base model.
-    - target_formula (dict): Formula specifications for the target model.
-    - x_vals (list): List of predictor variables (default: ['age', 'sex', 'site']).
-    - log_folder (str): Folder path for saving logs.
-    - file_name (str): Name of the log file.
-    - save_log (bool): Whether to save logs.
-    - num_cores (int): Number of CPU cores to use. If None, uses all available cores.
-    - cache_dir (str): Directory to store cached results.
-    - force_overwrite (bool): If True, overwrite existing cached results.
-    - use_multiprocessing (bool): If True, use multiprocessing; if False, use a for loop.
+    - `create_model_func`: Function to create a GAMLSS model
+    - `y_val_columns`: List of y-value column names to model
+    - `df_train`: Training dataframe
+    - `additional_features`: Additional features to include in the target model
+    - `base_formula`: Dictionary specifying the base model formula
+    - `target_formula`: Dictionary specifying the target model formula
+    - `x_vals`: List of predictor variables (default: ['age', 'sex', 'site'])
+    - `main_folder`: Folder for saving results and logs (default: 'results')
+    - `save_log`: Whether to save logs (default: True)
+    - `num_cores`: Number of CPU cores to use for multiprocessing (default: None, uses all available cores)
+    - `force_overwrite`: Whether to overwrite existing cached results (default: False)
+    - `save_models`: Whether to save fitted models (default: False)
+    - `use_multiprocessing`: Whether to use multiprocessing (default: True)
+
 
     Returns:
     - tuple: (comparison_df, summary_df)
         comparison_df (pd.DataFrame): Comparison of base and target models.
         summary_df (pd.DataFrame): Summary of best models and their differences.
     """
+
+    # Set up folders and logging
+    if main_folder is None:
+        main_folder = 'results'
+
     # Creating log and cache directories if does not exist
     cache_dir = os.path.join(main_folder, 'model_cache')
     log_folder = os.path.join(main_folder, 'model_logs')
@@ -285,12 +291,178 @@ def run_parallel_models(create_model_func, y_val_columns, df_train, additional_f
 
 
 
+
+##################### Code for comparing multiple formulas
+import multiprocessing as mp
+from tqdm import tqdm
+import pandas as pd
+import os
+import pickle
+import logging
+import rpy2.robjects as robjects
+from rpy2.robjects.packages import importr
+
+stats = importr('stats')
+
+def run_single_y_val(args):
+    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models,save_dir = args
+    cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
+    if os.path.exists(cache_file) and not force_overwrite:
+        logging.info(f"Loading cached result for {y_val}")
+        with open(cache_file, 'rb') as f:
+            return pickle.load(f)
+    
+    logging.info(f"Processing {y_val}")
+    results = []
+    for i, formula in enumerate(formulas, 1):
+        model_name = f"model_{y_val}_formula{i}"
+        model_func = create_model_func(
+            model_name=model_name,
+            x_vals=x_vals,
+            y_val=y_val,
+            mu_formula=formula['mu_formula'],
+            sigma_formula=formula['sigma_formula'],
+            nu_formula=formula['nu_formula'],
+            tau_formula=formula['tau_formula']
+        )
+        model = model_func(df_train)
+        aic = stats.AIC(robjects.r[model.model_name])[0]
+        bic = stats.BIC(robjects.r[model.model_name])[0]
+        converged = robjects.r[model.model_name].rx2('converged')[0]
+        results.append({
+            'formula': f"formula{i}",
+            'AIC': aic,
+            'BIC': bic,
+            'converged': converged
+        })
+        
+        if save_models:
+            model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
+    
+    with open(cache_file, 'wb') as f:
+        pickle.dump(results, f)
+    
+    return results
+
+def run_multiple_formula_models(create_model_func, y_val_columns, df_train, formulas, 
+                                x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
+                                num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True):
+
+    """
+    The `run_multiple_formula_models` function allows you to compare multiple GAMLSS model formulas across different y-values. It supports parallel processing for efficiency.
+
+    #### Function Parameters:
+
+    - `create_model_func`: Function to create a GAMLSS model
+    - `y_val_columns`: List of y-value column names to model
+    - `df_train`: Training dataframe
+    - `formulas`: List of formula dictionaries (each containing 'mu_formula', 'sigma_formula', 'nu_formula', 'tau_formula')
+    - `x_vals`: List of predictor variables (default: ['age', 'sex', 'site'])
+    - `main_folder`: Folder for saving results and logs (default: 'results')
+    - `save_log`: Whether to save logs (default: True)
+    - `num_cores`: Number of CPU cores to use for multiprocessing (default: None, uses all available cores)
+    - `force_overwrite`: Whether to overwrite existing cached results (default: False)
+    - `save_models`: Whether to save fitted models (default: False)
+    - `use_multiprocessing`: Whether to use multiprocessing (default: True)
+    """
+
+
+    # Set up folders and logging
+    if main_folder is None:
+        main_folder = 'results'
+    # Creating log and cache directories if does not exist
+    cache_dir = os.path.join(main_folder, 'model_cache')
+    log_folder = os.path.join(main_folder, 'model_logs')
+
+    if not os.path.exists(main_folder):
+        os.makedirs(main_folder)
+    if not os.path.exists(cache_dir):
+        os.makedirs(cache_dir)
+    if not os.path.exists(log_folder):
+        os.makedirs(log_folder)
+
+    save_dir = os.path.join(cache_dir, 'saved_models')
+    if save_models:
+        os.makedirs(save_dir, exist_ok=True)      
+
+
+
+    if num_cores is None:
+        num_cores = 4
+        
+    if save_log:
+        logging.basicConfig(filename=os.path.join(log_folder, 'model_comparison.log'), 
+                            level=logging.INFO, 
+                            format='%(asctime)s - %(levelname)s - %(message)s')
+
+    if num_cores is None:
+        num_cores = mp.cpu_count()
+
+    logging.info(f"Using {'multiprocessing' if use_multiprocessing else 'for loop'} for processing")
+    if use_multiprocessing:
+        logging.info(f"Using {num_cores} cores for multiprocessing")
+
+    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models,save_dir) 
+                 for y_val in y_val_columns]
+
+    if use_multiprocessing:
+        with mp.Pool(processes=num_cores) as pool:
+            all_results = list(tqdm(pool.imap(run_single_y_val, args_list), total=len(y_val_columns)))
+    else:
+        all_results = [run_single_y_val(args) for args in tqdm(args_list)]
+
+    # Prepare comparison DataFrame
+    comparison_data = []
+    convergence_data = []
+    summary_data = []
+
+    for y_val, results in zip(y_val_columns, all_results):
+        row = {'y_val': y_val}
+        conv_row = {'y_val': y_val}
+        for result in results:
+            formula = result['formula']
+            row[f"{formula}_AIC"] = result['AIC']
+            row[f"{formula}_BIC"] = result['BIC']
+            conv_row[f"{formula}_convergence"] = result['converged']
+        
+        best_aic = min(results, key=lambda x: x['AIC'])
+        best_bic = min(results, key=lambda x: x['BIC'])
+        
+        row['best_formula_AIC'] = f"{best_aic['formula']} ({best_aic['AIC']:.2f})"
+        row['best_formula_BIC'] = f"{best_bic['formula']} ({best_bic['BIC']:.2f})"
+        
+        comparison_data.append(row)
+        convergence_data.append(conv_row)
+        summary_data.append({
+            'y_val': y_val,
+            'best_AIC_formula': best_aic['formula'],
+            'best_AIC_value': best_aic['AIC'],
+            'best_BIC_formula': best_bic['formula'],
+            'best_BIC_value': best_bic['BIC']
+        })
+
+    comparison_df = pd.DataFrame(comparison_data)
+    convergence_df = pd.DataFrame(convergence_data)
+    summary_df = pd.DataFrame(summary_data)
+
+    # Save results
+    comparison_df.to_csv(os.path.join(main_folder, 'comparison_df.csv'), index=False)
+    convergence_df.to_csv(os.path.join(main_folder, 'convergence_df.csv'), index=False)
+    summary_df.to_csv(os.path.join(main_folder, 'summary_df.csv'), index=False)
+
+    return comparison_df, convergence_df, summary_df
+
+
+
+
 ############ Permutation Code ####################
 import traceback
 import time
-'''
+
+
 def run_single_permutation(args):
-    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed = args
+    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir = args
+    
     
     start_time = time.time()
     logging.info(f"Starting permutation for {y_val} with seed {seed}")
@@ -340,6 +512,11 @@ def run_single_permutation(args):
             'Converged_base': robjects.r[m_base.model_name].rx2('converged')[0]
         }
         
+        if save_models and save_dir:
+            m_base.save_model(os.path.join(save_dir, f"{m_base.model_name}.rds"))
+            m_target.save_model(os.path.join(save_dir, f"{m_target.model_name}.rds"))
+
+
         end_time = time.time()
         logging.info(f"Permutation completed successfully for {y_val} with seed {seed}. Time taken: {end_time - start_time:.2f} seconds")
         return result
@@ -354,7 +531,8 @@ def run_single_permutation(args):
 
 
 def run_permutation_test(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                         x_vals, n_permutations, num_cores, permutation_seeds):
+                         x_vals, n_permutations, num_cores, permutation_seeds, use_multiprocessing=True, save_models=False, save_dir=None):
+    
     
     logging.info(f"Starting permutation test for {y_val} with {n_permutations} permutations")
 
@@ -388,6 +566,11 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
     m_base_unshuffled = model_base_unshuffled(df_train)
     m_target_unshuffled = model_target_unshuffled(df_train)
 
+    if save_models and save_dir:
+        m_base_unshuffled.save_model(os.path.join(save_dir, f"{m_base_unshuffled.model_name}.rds"))
+        m_target_unshuffled.save_model(os.path.join(save_dir, f"{m_target_unshuffled.model_name}.rds"))
+
+
     aic_target_unshuffled = stats.AIC(robjects.r[m_target_unshuffled.model_name])[0]
     aic_base_unshuffled = stats.AIC(robjects.r[m_base_unshuffled.model_name])[0]
     bic_target_unshuffled = stats.BIC(robjects.r[m_target_unshuffled.model_name])[0]
@@ -404,10 +587,16 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
         permuted_datasets.append(permuted_data)
 
     # Run permutations
-    with mp.Pool(processes=num_cores) as pool:
-        args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed) 
-                     for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations])]
-        results = pool.map(run_single_permutation, args_list)
+    if use_multiprocessing:
+        with mp.Pool(processes=num_cores) as pool:
+            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir) 
+                         for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations])]
+            results = pool.map(run_single_permutation, args_list)
+    else:
+        results = []
+        for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations]):
+            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir)
+            results.append(run_single_permutation(args))
 
     # Filter out None results (failed permutations)
     valid_results = [result for result in results if result is not None]
@@ -452,18 +641,27 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
     
 def run_models_with_permutation(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
                                 x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
-                                num_cores=None, force_overwrite=False, n_permutations=None, random_seed=None):
-    
-    # Set up logging and directories
+                                num_cores=None, force_overwrite=False, n_permutations=None, random_seed=None,
+                                use_multiprocessing=True, save_models=False):
+
+    # Set up folders and logging
     if main_folder is None:
         main_folder = 'results'
-    main_folder = os.path.abspath(main_folder)
-    cache_folder = os.path.join(main_folder, 'cache')
-    log_folder = os.path.join(main_folder, 'logs')
+    # Creating log and cache directories if does not exist
+    cache_dir = os.path.join(main_folder, 'model_cache')
+    log_folder = os.path.join(main_folder, 'model_logs')
 
-    for folder in [main_folder, cache_folder, log_folder]:
-        if not os.path.exists(folder):
-            os.makedirs(folder)
+    if not os.path.exists(main_folder):
+        os.makedirs(main_folder)
+    if not os.path.exists(cache_dir):
+        os.makedirs(cache_dir)
+    if not os.path.exists(log_folder):
+        os.makedirs(log_folder)
+
+    save_dir = os.path.join(cache_dir, 'saved_models')
+    if save_models:
+        os.makedirs(save_dir, exist_ok=True)      
+
 
     if save_log:
         log_file = os.path.join(log_folder, 'model_run.log')
@@ -471,7 +669,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
                             format='%(asctime)s - %(levelname)s - %(message)s')
     
     logging.info(f"Main folder: {main_folder}")
-    logging.info(f"Cache folder: {cache_folder}")
+    logging.info(f"Cache folder: {cache_dir}")
     logging.info(f"Log folder: {log_folder}")
     
     if num_cores is None:
@@ -495,7 +693,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     permutation_results = {}
     
     for y_val in tqdm(y_val_columns, desc="Processing y_val columns"):
-        cache_file = os.path.join(cache_folder, f"{y_val}_result.pkl")
+        cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
         
         if os.path.exists(cache_file) and not force_overwrite:
             logging.info(f"Loading cached result for {y_val}")
@@ -511,8 +709,11 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
             # Run permutation test if requested
             if n_permutations is not None:
                 perm_result = run_permutation_test(create_model_func, y_val, df_train, additional_features, 
-                                                   base_formula, target_formula, x_vals, 
-                                                   n_permutations, num_cores, permutation_seeds)
+                                                base_formula, target_formula, x_vals, 
+                                                n_permutations, num_cores, permutation_seeds,
+                                                use_multiprocessing=use_multiprocessing,
+                                                save_models=save_models,
+                                                save_dir=save_dir)
             else:
                 perm_result = None
             
@@ -525,20 +726,15 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         results.append(result)
         if perm_result is not None:
             permutation_results[y_val] = perm_result
-    
-    # Create final DataFrames
-    comparison_df = pd.DataFrame([r['results_df'].iloc[0] for r in results])
-    comparison_df['y_val'] = [r['y_val'] for r in results]
-    comparison_df = comparison_df.set_index('y_val')
+
     
     # Save results
-    comparison_df.to_csv(os.path.join(main_folder, 'comparison_df.csv'))
-    logging.info(f"Saved comparison results to {os.path.join(main_folder, 'comparison_df.csv')}")
-    
     if permutation_results:
         permutation_df = pd.DataFrame(permutation_results).T
         permutation_df = permutation_df.reset_index().rename(columns={'index': 'y_val'})
+        permutation_df = permutation_df.iloc[:, 1:]
         permutation_df.to_csv(os.path.join(main_folder, 'permutation_results.csv'), index=False)
         logging.info(f"Saved permutation results to {os.path.join(main_folder, 'permutation_results.csv')}")
     
-    return comparison_df, permutation_df if permutation_results else None
+    return permutation_df if permutation_results else None
+
