@@ -13,6 +13,9 @@ import numpy as np
 import pandas as pd
 from nilearn import datasets
 from difflib import get_close_matches, SequenceMatcher
+import ast
+import re
+
 
 gamlss = importr('gamlss')
 base = importr('base')
@@ -126,14 +129,15 @@ def rename_y_vals(df, old_names, new_names):
 
 
 
-def match_regions(df, atlas=None, aic_column='AIC_diff', region_column='y_val'):
+
+def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     """
     Match regions from a DataFrame to Destrieux surface atlas regions based on similarity.
 
     Parameters:
     df (pd.DataFrame): DataFrame containing region names and AIC differences.
     atlas (nilearn.datasets.struct.Bunch): Atlas object. If None, uses Destrieux 2009 atlas.
-    aic_column (str): Name of the column in df containing AIC differences.
+    column (str): Name of the column in df containing AIC differences.
     region_column (str): Name of the column in df containing region names.
 
     Returns:
@@ -150,7 +154,7 @@ def match_regions(df, atlas=None, aic_column='AIC_diff', region_column='y_val'):
     atlas = datasets.fetch_atlas_surf_destrieux()
 
     # Create a dictionary mapping region names to AIC differences
-    region_dict = dict(zip(df[region_column], df[aic_column]))
+    region_dict = dict(zip(df[region_column], df[column]))
 
     # Prepare a list to store all potential matches
     all_matches = []
@@ -176,13 +180,13 @@ def match_regions(df, atlas=None, aic_column='AIC_diff', region_column='y_val'):
     used_regions = set()
     used_keys = set()
 
-    for region, key, score, aic_diff in all_matches:
+    for region, key, score, col_val in all_matches:
         if region not in used_regions and key not in used_keys:
             matches.append({
                 'Region': region,
                 'Closest_Match': key,
                 'Similarity_Score': score,
-                'AIC_Diff': aic_diff
+                column: col_val
             })
             
             used_regions.add(region)
@@ -207,17 +211,51 @@ def match_regions(df, atlas=None, aic_column='AIC_diff', region_column='y_val'):
         # Find the closest match in the left hemisphere
         closest_match_left = get_close_matches(f"L {region_name}", closest_match_df['Region'], n=1, cutoff=0.6)
         if closest_match_left:
-            aic_diff_left = closest_match_df.loc[closest_match_df['Region'] == closest_match_left[0], 'AIC_Diff'].values[0]
-            lookup_array_left[i] = aic_diff_left
+            col_left = closest_match_df.loc[closest_match_df['Region'] == closest_match_left[0], column].values[0]
+            lookup_array_left[i] = col_left
 
         # Find the closest match in the right hemisphere
         closest_match_right = get_close_matches(f"R {region_name}", closest_match_df['Region'], n=1, cutoff=0.6)
         if closest_match_right:
-            aic_diff_right = closest_match_df.loc[closest_match_df['Region'] == closest_match_right[0], 'AIC_Diff'].values[0]
-            lookup_array_right[i] = aic_diff_right
+            col_right = closest_match_df.loc[closest_match_df['Region'] == closest_match_right[0], column].values[0]
+            lookup_array_right[i] = col_right
 
     # Map the lookup arrays to the left and right hemispheres
     left_surf_data = lookup_array_left[atlas.map_left]
     right_surf_data = lookup_array_right[atlas.map_right]
 
     return closest_match_df, left_surf_data, right_surf_data
+
+
+def convert_string_to_list(df, column_names):
+    """
+    Convert a column containing string representations of lists back into actual lists.
+    
+    Parameters:
+    df (pandas.DataFrame): The input DataFrame
+    column_name (str): The name of the column to convert
+    
+    Returns:
+    pandas.DataFrame: A new DataFrame with the specified column converted to lists
+    """
+    # Create a copy of the DataFrame to avoid modifying the original
+    df_copy = df.copy()
+    
+    for column_name in column_names:
+        # Convert the string representation of lists to actual lists
+        df_copy[column_name] = df_copy[column_name].apply(ast.literal_eval)
+    
+    return df_copy
+
+
+def get_permutation_seeds(main_folder, y_val, model_type='target'):
+    model_dir = os.path.join(main_folder, 'model_cache', 'saved_models')
+    pattern = fr"model_{y_val}_{model_type}_perm_(\d+)\.rds$"
+    
+    seeds = []
+    for filename in os.listdir(model_dir):
+        match = re.match(pattern, filename)
+        if match:
+            seeds.append(int(match.group(1)))
+    
+    return sorted(seeds)
