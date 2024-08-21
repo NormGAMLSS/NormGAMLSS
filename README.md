@@ -17,19 +17,31 @@ This Python package integrates with the R programming language using the `rpy2` 
 - Site transfer functionality for testing new sites without retraining
 
 ## Installation
-To use this package, you need to have R and the necessary R packages installed. Additionally, you need to install the `rpy2` library in Python.
 
-1. Install R and the required R packages:
+### 1. Set up the environment
+First, you need to set up the Python environment using the provided `nitinenv.yml` file:
+
+1. Make sure you have Anaconda or Miniconda installed on your system.
+2. Download the `nitinenv.yml` file from this repository.
+3. Open a terminal or command prompt and navigate to the directory containing the `nitinenv.yml` file.
+4. Run the following command to create the environment:
+   ```
+   conda env create -f nitinenv.yml
+   ```
+5. After the environment is created, activate it by running:
+   ```
+   conda activate nitinenv
+   ```
+
+### 2. Install R and required R packages
+To use this package, you need to have R and the necessary R packages installed:
    - `gamlss`
    - `base`
    - `stats`
    - `utils`
    - `grDevices`
 
-2. Install the `rpy2` library in Python:
-   ```
-   pip install rpy2
-   ```
+Now you're ready to use the GAMLSS package in Python!
 
 
 ## Usage
