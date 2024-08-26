@@ -62,7 +62,7 @@ def keep_logs(log_folder, file_name, save_log=True):
         logger.addHandler(file_handler)
 
 def run_models(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-               x_vals=['age', 'sex', 'site'], log_folder=None, save_log=False, save_models=False, save_dir=None):
+               x_vals=['age', 'sex', 'site'], save_models=False, save_dir=None):
     """
     Run and compare GAMLSS models for a given outcome variable.
 
@@ -73,9 +73,7 @@ def run_models(create_model_func, y_val, df_train, additional_features, base_for
     - base_formula (dict): Formula specifications for the base model.
     - target_formula (dict): Formula specifications for the target model.
     - x_vals (list): List of predictor variables (default is ['age', 'sex', 'site']).
-    - log_folder (str): Folder path for saving logs.
     - file_name (str): Name of the log file.
-    - save_log (bool): Whether to save logs or not.
 
     Returns:
     - dict: A dictionary containing the results, including:
@@ -84,9 +82,6 @@ def run_models(create_model_func, y_val, df_train, additional_features, base_for
         - 'summary': Summary of the model comparison.
     """
     
-    # Set up logging
-    file_name = "model_test_run.log"
-    keep_logs(log_folder, file_name, save_log)
     logging.info(f"Running models for y_val: {y_val}")
 
     # Ensure additional_features is a list
@@ -148,8 +143,8 @@ def run_models(create_model_func, y_val, df_train, additional_features, base_for
 # Reason to define this function separately is because we are using multiprocessing and we need to make sure that the function is
 # pikcleable. The issue comes from our main function "model_func" being nested inside "create_model_func" which make it not pickleable as
 # "Nested functions are not picklable by default"
-def run_models_wrapper(args):
-    y_val, df_train, additional_features, base_formula, target_formula, x_vals, log_folder, save_log, create_model_func, cache_dir, force_overwrite, save_models = args
+def model_comparison_wrapper(args):
+    y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models = args
     
     cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
     save_dir = os.path.join(cache_dir, 'saved_models')
@@ -162,7 +157,7 @@ def run_models_wrapper(args):
         if save_models:
             os.makedirs(save_dir, exist_ok=True)        
         result = run_models(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                            x_vals, log_folder, save_log, save_models, save_dir)
+                            x_vals, save_models, save_dir)
         
         os.makedirs(cache_dir, exist_ok=True)
 
@@ -173,7 +168,7 @@ def run_models_wrapper(args):
         return result
 
 
-def run_parallel_models(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
+def model_comparison(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
                         x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
                         num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True):
     """
@@ -216,6 +211,9 @@ def run_parallel_models(create_model_func, y_val_columns, df_train, additional_f
     if not os.path.exists(log_folder):
         os.makedirs(log_folder)
 
+    keep_logs(log_folder, 'log_file.log', save_log)
+
+
     if num_cores is None:
         num_cores = 4
         
@@ -234,12 +232,12 @@ def run_parallel_models(create_model_func, y_val_columns, df_train, additional_f
 
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            args = [(y_val, df_train, additional_features, base_formula, target_formula, x_vals, log_folder, save_log, create_model_func, cache_dir, force_overwrite, save_models) for y_val in to_process_y_vals]
-            new_results = pool.map(run_models_wrapper, args)
+            args = [(y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models) for y_val in to_process_y_vals]
+            new_results = pool.map(model_comparison_wrapper, args)
     else:
         new_results = []
         for y_val in tqdm(to_process_y_vals, desc="Processing y_vals"):
-            result = run_models_wrapper((y_val, df_train, additional_features, base_formula, target_formula, x_vals, log_folder, save_log, create_model_func, cache_dir, force_overwrite, save_models))
+            result = model_comparison_wrapper((y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models))
             new_results.append(result)
 
     # Load cached results
@@ -386,14 +384,12 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
         os.makedirs(save_dir, exist_ok=True)      
 
 
-
     if num_cores is None:
         num_cores = 4
         
     if save_log:
-        logging.basicConfig(filename=os.path.join(log_folder, 'model_comparison.log'), 
-                            level=logging.INFO, 
-                            format='%(asctime)s - %(levelname)s - %(message)s')
+        keep_logs(log_folder, 'log_file.log', save_log)
+
 
     if num_cores is None:
         num_cores = mp.cpu_count()
@@ -664,9 +660,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
 
 
     if save_log:
-        log_file = os.path.join(log_folder, 'model_run.log')
-        logging.basicConfig(filename=log_file, level=logging.INFO, 
-                            format='%(asctime)s - %(levelname)s - %(message)s')
+        keep_logs(log_folder, 'log_file.log', save_log)
     
     logging.info(f"Main folder: {main_folder}")
     logging.info(f"Cache folder: {cache_dir}")
@@ -689,24 +683,19 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         permutation_seeds = None
         logging.info("No permutations requested")
     
-    results = []
     permutation_results = {}
     
     for y_val in tqdm(y_val_columns, desc="Processing y_val columns"):
-        cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
+        cache_file = os.path.join(cache_dir, f"{y_val}_perm_result.pkl")
         
         if os.path.exists(cache_file) and not force_overwrite:
-            logging.info(f"Loading cached result for {y_val}")
+            logging.info(f"Loading cached permutation result for {y_val}")
             with open(cache_file, 'rb') as f:
-                result, perm_result = pickle.load(f)
+                perm_result = pickle.load(f)
         else:
-            logging.info(f"Processing {y_val}")
+            logging.info(f"Processing permutation for {y_val}")
             
-            # Run main models
-            result = run_models(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                                x_vals, log_folder, save_log)
-            
-            # Run permutation test if requested
+            # Run permutation test
             if n_permutations is not None:
                 perm_result = run_permutation_test(create_model_func, y_val, df_train, additional_features, 
                                                 base_formula, target_formula, x_vals, 
@@ -714,25 +703,22 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
                                                 use_multiprocessing=use_multiprocessing,
                                                 save_models=save_models,
                                                 save_dir=save_dir)
+                
+                # Cache the permutation results
+                with open(cache_file, 'wb') as f:
+                    pickle.dump(perm_result, f)
+                
+                logging.info(f"Cached permutation results for {y_val}")
             else:
                 perm_result = None
-            
-            # Cache the results
-            with open(cache_file, 'wb') as f:
-                pickle.dump((result, perm_result), f)
-            
-            logging.info(f"Cached results for {y_val}")
         
-        results.append(result)
         if perm_result is not None:
             permutation_results[y_val] = perm_result
 
-    
     # Save results
     if permutation_results:
         permutation_df = pd.DataFrame(permutation_results).T
         permutation_df = permutation_df.reset_index().rename(columns={'index': 'y_val'})
-        permutation_df = permutation_df.iloc[:, 1:]
         permutation_df.to_csv(os.path.join(main_folder, 'permutation_results.csv'), index=False)
         logging.info(f"Saved permutation results to {os.path.join(main_folder, 'permutation_results.csv')}")
     
