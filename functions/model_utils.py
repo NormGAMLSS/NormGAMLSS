@@ -303,7 +303,7 @@ from rpy2.robjects.packages import importr
 stats = importr('stats')
 
 def run_single_y_val(args):
-    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models,save_dir = args
+    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names = args
     cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
     if os.path.exists(cache_file) and not force_overwrite:
         logging.info(f"Loading cached result for {y_val}")
@@ -312,8 +312,8 @@ def run_single_y_val(args):
     
     logging.info(f"Processing {y_val}")
     results = []
-    for i, formula in enumerate(formulas, 1):
-        model_name = f"model_{y_val}_formula{i}"
+    for i, (formula, formula_name) in enumerate(zip(formulas, formula_names), 1):
+        model_name = f"model_{y_val}_{formula_name}"
         model_func = create_model_func(
             model_name=model_name,
             x_vals=x_vals,
@@ -328,7 +328,7 @@ def run_single_y_val(args):
         bic = stats.BIC(robjects.r[model.model_name])[0]
         converged = robjects.r[model.model_name].rx2('converged')[0]
         results.append({
-            'formula': f"formula{i}",
+            'formula': formula_name,
             'AIC': aic,
             'BIC': bic,
             'converged': converged
@@ -344,8 +344,8 @@ def run_single_y_val(args):
 
 def run_multiple_formula_models(create_model_func, y_val_columns, df_train, formulas, 
                                 x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
-                                num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True):
-
+                                num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True,
+                                formula_names=None): 
     """
     The `run_multiple_formula_models` function allows you to compare multiple GAMLSS model formulas across different y-values. It supports parallel processing for efficiency.
 
@@ -362,6 +362,7 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     - `force_overwrite`: Whether to overwrite existing cached results (default: False)
     - `save_models`: Whether to save fitted models (default: False)
     - `use_multiprocessing`: Whether to use multiprocessing (default: True)
+    - `formula_names`: List of names for the formulas (default: None, uses "formula1", "formula2", etc.)
     """
 
 
@@ -398,7 +399,10 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     if use_multiprocessing:
         logging.info(f"Using {num_cores} cores for multiprocessing")
 
-    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models,save_dir) 
+    if formula_names is None:
+        formula_names = [f"formula{i}" for i in range(1, len(formulas) + 1)]
+    
+    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names) 
                  for y_val in y_val_columns]
 
     if use_multiprocessing:
@@ -677,7 +681,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     logging.info(f"Using random seed: {random_seed}")
     
     if n_permutations is not None:
-        permutation_seeds = np.random.randint(0, 100000, size=n_permutations)
+        permutation_seeds = np.random.randint(0, 100000000, size=n_permutations, replace = False)
         logging.info(f"Generated {n_permutations} permutation seeds")
     else:
         permutation_seeds = None
