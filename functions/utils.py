@@ -106,7 +106,7 @@ def check_test_sites(train_data, test_data):
         print("No extra sites found in the test set.")
 
 
-
+ 
 def rename_y_vals(df, old_names, new_names):
     """
     Rename y_val variables in the DataFrame.
@@ -259,3 +259,26 @@ def get_permutation_seeds(main_folder, y_val, model_type='target'):
             seeds.append(int(match.group(1)))
     
     return sorted(seeds)
+
+
+def remove_special_characters(dataframes):
+    modified_dfs = []
+    name_maps = []
+    
+    # Pattern to match special characters not allowed in R column names
+    pattern = r'[^a-zA-Z0-9_.]'
+    
+    for df in dataframes:
+        name_mapping = {}
+        new_columns = []
+        for col in df.columns:
+            new_col = re.sub(pattern, '_', col)
+            new_col = new_col.strip('_')  # Remove leading/trailing underscores
+            name_mapping[new_col] = col
+            new_columns.append(new_col)
+        
+        df.columns = new_columns
+        modified_dfs.append(df)
+        name_maps.append(name_mapping)
+    
+    return modified_dfs, name_maps
