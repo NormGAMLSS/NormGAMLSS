@@ -681,7 +681,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     logging.info(f"Using random seed: {random_seed}")
     
     if n_permutations is not None:
-        permutation_seeds = np.random.randint(0, 100000000, size=n_permutations, replace = False)
+        permutation_seeds = np.random.choice(np.arange(0, 100000000), size=10, replace=False)
         logging.info(f"Generated {n_permutations} permutation seeds")
     else:
         permutation_seeds = None
@@ -722,9 +722,13 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     # Save results
     if permutation_results:
         permutation_df = pd.DataFrame(permutation_results).T
-        permutation_df = permutation_df.reset_index().rename(columns={'index': 'y_val'})
+        # Ensure y_val is the first column
+        cols = permutation_df.columns.tolist()
+        cols.insert(0, cols.pop(cols.index('y_val')))
+        permutation_df = permutation_df[cols]
+        permutation_df = permutation_df.reset_index(drop=True)
         permutation_df.to_csv(os.path.join(main_folder, 'permutation_results.csv'), index=False)
         logging.info(f"Saved permutation results to {os.path.join(main_folder, 'permutation_results.csv')}")
-    
+
     return permutation_df if permutation_results else None
 
