@@ -241,7 +241,7 @@ class Gamlss:
             unique_labels = affected.unique()
             color_map = plt.cm.get_cmap('tab20', len(unique_labels))
             for i, label in enumerate(unique_labels):
-                if label != 'None':
+                if pd.notna(label) and label != 'None':
                     label_indices = np.where(affected == label)[0]
                     color = color_map(i)
                     plt.scatter(age[label_indices], z_scores[label_indices], facecolors='none', edgecolors=color, marker='o', s=50,
@@ -360,14 +360,15 @@ class Gamlss:
             plt.scatter(test_data['age'], test_data[self.y_val], color='blue', s=20, facecolors='none', edgecolors='skyblue', label='Actual Values')
 
             if affected is not None:
-                unique_labels = np.unique(affected)
+                unique_labels = pd.Series(affected).dropna().unique()
                 color_map = plt.cm.get_cmap('tab20', len(unique_labels))
                 for i, label in enumerate(unique_labels):
-                    if label != 'None':
-                        label_indices = np.where(affected == label)[0]
+                    if pd.notna(label) and label != 'None':
+                        label_indices = affected == label
                         color = color_map(i)
                         plt.scatter(test_data.loc[label_indices, 'age'], test_data.loc[label_indices, self.y_val],
                                     facecolors='none', edgecolors=color, marker='o', s=50, label=label)
+
 
             plt.xlabel('Age')
             plt.ylabel(self.y_val)
