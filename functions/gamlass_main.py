@@ -92,7 +92,7 @@ class Gamlss:
 
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_train_data = robjects.conversion.py2rpy(train_data.loc[:,columns])
-            r_test_data = robjects.conversion.py2rpy(test_data.loc[:,columns])
+            r_test_data = robjects.conversion.py2rpy(test_data.loc[:,x_vals])
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
 
@@ -145,7 +145,7 @@ class Gamlss:
             robjects.r(f'rm({test_data_name})')
 
             return predictions
-
+ 
             
     def z_score(self, test_data, train_data, func_name='SHASH'):
         """
@@ -234,18 +234,18 @@ class Gamlss:
 
         # Identify and highlight outliers
         outlier_indices = np.where((z_scores > 1.96) | (z_scores < -1.96))[0]
-        plt.scatter(age[outlier_indices], z_scores[outlier_indices], color='red', marker='x', s=s, label='Outliers')
+        # plt.scatter(age[outlier_indices], z_scores[outlier_indices], color='red', marker='x', s=s, label='Outliers')
 
         # If affected status is provided, highlight affected individuals with different colors
         if affected is not None:
             unique_labels = affected.unique()
-            color_map = plt.cm.get_cmap('tab10', len(unique_labels))
+            color_map = plt.cm.get_cmap('tab20', len(unique_labels))
             for i, label in enumerate(unique_labels):
                 if label != 'None':
                     label_indices = np.where(affected == label)[0]
                     color = color_map(i)
-                    plt.scatter(age[label_indices], z_scores[label_indices], color=color, marker='o', s=50,
-                                label=label, alpha=0.5)
+                    plt.scatter(age[label_indices], z_scores[label_indices], facecolors='none', edgecolors=color, marker='o', s=50,
+                                label=label)
 
         plt.xlabel('Age')
         plt.ylabel('Z-score')
@@ -254,28 +254,37 @@ class Gamlss:
         plt.grid(True)
         plt.show()
 
-    def centiles(self, test_data, train_data, centile_list=[2.5, 50, 97.5], func_name='SHASH'):
+
+
+    def centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH'):
         """
         Calculate centiles for the test data.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
-        - centile_list (list): List of centiles to calculate (default is [2.5, 50, 97.5]).
+        - centiles (list): List of centiles to calculate (default is [3, 10, 25, 50, 75, 90, 97])
         - func_name (str): Distribution type (default is SHASH)
 
         Returns:
         - numpy.ndarray: Centile values for the test data.
         """
 
+        # Only check for y_val in train_data
+        if self.y_val not in train_data.columns:
+            raise ValueError(f"The column '{self.y_val}' is not present in the training data.")
+
         func_name = 'q' + func_name
         predictions = self.predict_all(test_data, train_data, transform=True)
         param_names = predictions.columns
         
+        train_data_name = f"{self.model_name}_traindata"
         test_data_name = f"{self.model_name}_newdata"
 
         with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_train_data = robjects.conversion.py2rpy(train_data)
             r_test_data = robjects.conversion.py2rpy(test_data)
+            robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
 
             for param in param_names:
@@ -285,74 +294,114 @@ class Gamlss:
             param_names_clean = [name.replace('_pred', '') for name in param_names]
             param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
 
+            centiles_r = robjects.FloatVector([c/100 for c in centiles])
+            robjects.globalenv['centiles'] = centiles_r
+
             r_code = f"""
-            centiles <- sapply(c({','.join(map(str, [c/100 for c in centile_list]))}), function(p) {{
+            centile_values <- sapply(centiles, function(p) {{
                 {func_name}(p, {param_inputs})
             }})
-            centiles
+            centile_values
             """
-
-            centiles = robjects.r(r_code)
+            
+            centile_values = np.array(robjects.r(r_code))
 
         # Remove the assigned variables
+        robjects.r(f'rm({train_data_name})')
         robjects.r(f'rm({test_data_name})')
         for param in param_names:
             robjects.r(f'rm({param})')
 
-        return np.array(centiles)
+        return centile_values
 
-    def plot_centiles(self, test_data, train_data, affected=None, centile_list=[2.5, 50, 97.5], func_name='SHASH'):
+
+    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None):
         """
-        Plot centiles against age with Z-score lines and outlier identification.
+        Plot centiles against age with centile lines and optional outlier identification.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
-        - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
-        - centile_list (list): List of centiles to plot (default is [2.5, 50, 97.5]).
+        - centiles (list): List of centiles to plot (default is [3, 10, 25, 50, 75, 90, 97])
         - func_name (str): Distribution type (default is SHASH)
+        - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
+        - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
 
         Returns:
-        - tuple: age, y_values, centile_values, centile_list
+        - None
         """
+        def is_categorical(series):
+            return series.dtype == 'object' or series.nunique() < 10
 
-        s = 20
-        edgecolors = 'skyblue'
+        def get_grid_data(test_data, fixed_values=None):
+            age_min, age_max = test_data['age'].min(), test_data['age'].max()
+            age_grid = np.linspace(age_min, age_max, 200)
+            grid_data = pd.DataFrame({'age': age_grid})
 
-        centile_values = self.centiles(test_data, train_data, centile_list=centile_list, func_name=func_name)
-        age = test_data.loc[:, 'age'].values
+            for col in test_data.columns:
+                if col not in grid_data.columns and col != self.y_val:
+                    if fixed_values and col in fixed_values:
+                        grid_data[col] = fixed_values[col]
+                    elif is_categorical(test_data[col]):
+                        grid_data[col] = test_data[col].mode().iloc[0]
+                    else:
+                        grid_data[col] = test_data[col].mean()
+            return grid_data
 
-        # Create a scatter plot of centiles against age
-        plt.figure(figsize=(10, 6))
-        plt.scatter(age, test_data[self.y_val].values, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Data')
+        def plot_single(grid_data, test_data, train_data, title_suffix):
 
-        print(f"centile values: {centile_values.shape}" )
-        print(f"Centile list: {centile_list}")
+            centile_values = self.centiles(grid_data, train_data, centiles, func_name)
 
-        '''
-        # Plot centile lines
-        for i in range(len(centile_list)):
-            plt.plot(age, centile_values[:,i], color='orange', linestyle='-', label=f'{centile_list[i]}th Centile')
+            plt.figure(figsize=(8, 5))
+            colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
+            for i, (centile, color) in enumerate(zip(centiles, colors)):
+                plt.plot(grid_data['age'], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
 
-        # Identify and highlight outliers
-        z_scores = self.z_score(data, func_name='pSHASH')
-        outlier_indices = np.where((z_scores > 1.96) | (z_scores < -1.96))[0]
-        plt.scatter(age[outlier_indices], data[self.y_val].values[outlier_indices], color='red', marker='x', s=s, label='Outliers')
+            plt.scatter(test_data['age'], test_data[self.y_val], color='blue', s=20, facecolors='none', edgecolors='skyblue', label='Actual Values')
 
-        # If affected status is provided, highlight affected individuals
-        if affected is not None:
-            affected_indices = np.where(affected == 1)[0]
-            plt.scatter(age[affected_indices], data[self.y_val].values[affected_indices], color='magenta', marker='o', s=50, label='Affected', alpha=0.5)
+            if affected is not None:
+                unique_labels = np.unique(affected)
+                color_map = plt.cm.get_cmap('tab20', len(unique_labels))
+                for i, label in enumerate(unique_labels):
+                    if label != 'None':
+                        label_indices = np.where(affected == label)[0]
+                        color = color_map(i)
+                        plt.scatter(test_data.loc[label_indices, 'age'], test_data.loc[label_indices, self.y_val],
+                                    facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
-        plt.xlabel('Age')
-        plt.ylabel(self.y_val)
-        plt.title('Centiles vs. Age')
-        plt.legend(bbox_to_anchor=(1,1))
-        plt.grid(True)
-        plt.show()
-        '''
-        return age, test_data[self.y_val].values, centile_values, centile_list
-        
+            plt.xlabel('Age')
+            plt.ylabel(self.y_val)
+            plt.title(f'Centile Plot for {self.y_val} {title_suffix}')
+            plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+            plt.grid(True)
+            plt.tight_layout()
+            plt.show()
+
+            print("Values used for centile calculation in this plot:")
+            for col in grid_data.columns:
+                if col != 'age':
+                    print(f"{col}: {grid_data[col].iloc[0]}")
+
+        if variables_to_split is None:
+            grid_data = get_grid_data(test_data)
+            plot_single(grid_data, test_data, train_data, "")
+        else:
+            combinations = [{}]
+            for var, values in variables_to_split.items():
+                combinations = [dict(comb, **{var: val}) for comb in combinations for val in values]
+
+            for combination in combinations:
+                filtered_data = test_data.copy()
+                title_parts = []
+                for var, val in combination.items():
+                    filtered_data = filtered_data[filtered_data[var] == val]
+                    title_parts.append(f"{var}={val}")
+
+                if len(filtered_data) > 0:
+                    grid_data = get_grid_data(filtered_data, fixed_values=combination)
+                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})")
+                else:
+                    print(f"No data for combination: {combination}")
 
 
     def save_model(self, file_path):
