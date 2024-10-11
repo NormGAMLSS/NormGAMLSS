@@ -315,7 +315,7 @@ class Gamlss:
         return centile_values
 
 
-    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None):
+    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'}):
         """
         Plot centiles against age with centile lines and optional outlier identification.
 
@@ -326,6 +326,8 @@ class Gamlss:
         - func_name (str): Distribution type (default is SHASH)
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
+        - raw_subset (bool or str): If False, use all raw data. If a column name is provided, use data from the selected category of that column.
+        - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
 
         Returns:
         - None
@@ -334,9 +336,10 @@ class Gamlss:
             return series.dtype == 'object' or series.nunique() < 10
 
         def get_grid_data(test_data, fixed_values=None):
-            age_min, age_max = test_data['age'].min(), test_data['age'].max()
-            age_grid = np.linspace(age_min, age_max, 200)
-            grid_data = pd.DataFrame({'age': age_grid})
+            x_col = list(x_axis.keys())[0]
+            x_min, x_max = test_data[x_col].min(), test_data[x_col].max()
+            x_grid = np.linspace(x_min, x_max, 200)
+            grid_data = pd.DataFrame({x_col: x_grid})
 
             for col in test_data.columns:
                 if col not in grid_data.columns and col != self.y_val:
@@ -349,28 +352,40 @@ class Gamlss:
             return grid_data
 
         def plot_single(grid_data, test_data, train_data, title_suffix):
+            x_col = list(x_axis.keys())[0]
+            x_label = list(x_axis.values())[0]
 
             centile_values = self.centiles(grid_data, train_data, centiles, func_name)
 
             plt.figure(figsize=(8, 5))
             colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
             for i, (centile, color) in enumerate(zip(centiles, colors)):
-                plt.plot(grid_data['age'], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
+                plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
 
-            plt.scatter(test_data['age'], test_data[self.y_val], color='blue', s=20, facecolors='none', edgecolors='skyblue', label='Actual Values')
+            plt.scatter(test_data[x_col], test_data[self.y_val], color='blue', s=20, facecolors='none', edgecolors='skyblue', label='Actual Values')
 
             if affected is not None:
                 unique_labels = pd.Series(affected).dropna().unique()
                 color_map = plt.cm.get_cmap('tab20', len(unique_labels))
+                
+                if raw_subset:
+                    if raw_subset in test_data.columns:
+                        selected_category = grid_data[raw_subset].iloc[0]
+                        scatter_data = test_data[test_data[raw_subset] == selected_category]
+                    else:
+                        print(f"Warning: Column '{raw_subset}' not found in test_data. Using all raw data.")
+                        scatter_data = test_data
+                else:
+                    scatter_data = test_data
+
                 for i, label in enumerate(unique_labels):
                     if pd.notna(label) and label != 'None':
                         label_indices = affected == label
                         color = color_map(i)
-                        plt.scatter(test_data.loc[label_indices, 'age'], test_data.loc[label_indices, self.y_val],
+                        plt.scatter(scatter_data.loc[label_indices, x_col], scatter_data.loc[label_indices, self.y_val],
                                     facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
-
-            plt.xlabel('Age')
+            plt.xlabel(x_label)
             plt.ylabel(self.y_val)
             plt.title(f'Centile Plot for {self.y_val} {title_suffix}')
             plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
@@ -380,7 +395,7 @@ class Gamlss:
 
             print("Values used for centile calculation in this plot:")
             for col in grid_data.columns:
-                if col != 'age':
+                if col != x_col:
                     print(f"{col}: {grid_data[col].iloc[0]}")
 
         if variables_to_split is None:
@@ -403,7 +418,6 @@ class Gamlss:
                     plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})")
                 else:
                     print(f"No data for combination: {combination}")
-
 
     def save_model(self, file_path):
         """
