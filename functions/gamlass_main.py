@@ -269,8 +269,7 @@ class Gamlss:
         Returns:
         - numpy.ndarray: Centile values for the test data.
         """
-
-        # Only check for y_val in train_data
+    
         if self.y_val not in train_data.columns:
             raise ValueError(f"The column '{self.y_val}' is not present in the training data.")
 
@@ -313,6 +312,7 @@ class Gamlss:
             robjects.r(f'rm({param})')
 
         return centile_values
+
 
 
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'}):
@@ -418,6 +418,288 @@ class Gamlss:
                     plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})")
                 else:
                     print(f"No data for combination: {combination}")
+
+
+
+    def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
+                    func_name='SHASH', discrete_split=None, continuous_split=None, 
+                    approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None):
+        """
+        Parameters:
+        - discrete_split (dict): Dictionary with one categorical variable and its values
+                            e.g., {'sex': [0, 1]}
+        - continuous_split (dict): Dictionary with one continuous variable, its display name, and number of splits
+                                e.g., {'feature_volume1': ['Feature Volume', 4]}
+        - affected: Optional array indicating affected status for each data point
+        """
+        if y_axis is None:
+            y_axis = self.y_val
+
+        def create_ranges(data, var_name, n_splits):
+            min_val = data[var_name].min()
+            max_val = data[var_name].max()
+            ranges = np.linspace(min_val, max_val, n_splits + 1)
+            return [(ranges[i], ranges[i+1]) for i in range(len(ranges)-1)]
+
+        # First calculate or get the global values
+        x_col = list(x_axis.keys())[0]
+        train_columns = train_data.columns.tolist()
+        
+        global_stats = {}
+        print("Variables being approximated:")
+        for col in train_columns:
+            if (col != x_col and 
+                (not discrete_split or col not in discrete_split) and 
+                (not continuous_split or col not in continuous_split) and 
+                col != self.y_val):
+                if approximated and col in approximated:
+                    global_stats[col] = approximated[col]
+                    print(f"{col}: user provided = {global_stats[col]}")
+                else:
+                    if pd.api.types.is_numeric_dtype(test_data[col]):
+                        global_stats[col] = test_data[col].mean()
+                        print(f"{col}: mean = {global_stats[col]}")
+                    else:
+                        global_stats[col] = test_data[col].mode().iloc[0]
+                        print(f"{col}: mode = {global_stats[col]}")
+
+        # Filter test_data based on global_stats before any other processing
+        filtered_test_data = test_data.copy()
+        for col, val in global_stats.items():
+            filtered_test_data = filtered_test_data[filtered_test_data[col] == val]
+        # Add verification print statements here
+        # print("\nAfter global stats filtering:")
+        # print(f"Total samples: {len(filtered_test_data)}")
+        # print(f"Unique sites: {filtered_test_data['site'].unique()}")
+
+        def get_grid_data(test_data, original_test_data, discrete_value=None, continuous_range=None):
+            x_col = list(x_axis.keys())[0]
+            x_min, x_max = test_data[x_col].min(), test_data[x_col].max()
+            
+            # Adaptive x-grid based on data distribution
+            x_unique = np.sort(test_data[x_col].unique())
+            x_gaps = np.diff(x_unique)
+            median_gap = np.median(x_gaps)
+            
+            n_points = max(int((x_max - x_min) / median_gap), 50)  
+            x_grid = np.linspace(x_min, x_max, min(n_points, 100))
+            
+            if continuous_range:
+                var_name, (range_min, range_max) = continuous_range
+                range_size = range_max - range_min
+                
+                if range_size < 1:
+                    n_values = 3
+                elif range_size < 10:
+                    n_values = 5
+                else:
+                    n_values = max(7, min(int(range_size/5), 15))
+                
+                values = np.linspace(range_min, range_max, n_values)
+                all_grid_data = []
+                
+                for val in values:
+                    step = max(1, len(x_grid) // (n_values * 2))
+                    reduced_x_grid = x_grid[::step]
+                    
+                    grid_data = pd.DataFrame(columns=train_columns, index=range(len(reduced_x_grid)))
+                    
+                    for col in train_columns:
+                        if col == x_col:
+                            grid_data[col] = reduced_x_grid
+                        elif discrete_split and col in discrete_split:
+                            grid_data[col] = discrete_value
+                        elif col == var_name:
+                            grid_data[col] = val
+                        else:
+                            # Just use the pre-calculated global_stats
+                            grid_data[col] = global_stats.get(col)
+                    
+                    all_grid_data.append(grid_data)
+                
+                return pd.concat(all_grid_data, ignore_index=True)[train_columns]
+            else:
+                grid_data = pd.DataFrame(columns=train_columns, index=range(len(x_grid)))
+                for col in train_columns:
+                    if col == x_col:
+                        grid_data[col] = x_grid
+                    elif discrete_split and col in discrete_split:
+                        grid_data[col] = discrete_value
+                    else:
+                        # Just use the pre-calculated global_stats
+                        grid_data[col] = global_stats.get(col)
+                
+                return grid_data[train_columns]
+
+        # Now use filtered_test_data instead of test_data for all subsequent operations
+        results = {}
+        
+        # Get discrete variable and its values
+        if discrete_split:
+            discrete_var, discrete_values = list(discrete_split.items())[0]
+        else:
+            discrete_var, discrete_values = None, [None]
+                
+        # Get continuous variable and number of splits
+        if continuous_split:
+            cont_var, (display_name, n_splits) = list(continuous_split.items())[0]
+            ranges = create_ranges(filtered_test_data, cont_var, n_splits)
+        else:
+            cont_var, ranges = None, [None]
+            display_name = None
+
+        # Create plots for each combination
+        for discrete_val in discrete_values:
+            subset_data = filtered_test_data.copy()
+            if discrete_val is not None:
+                subset_data = subset_data[subset_data[discrete_var] == discrete_val]
+                key = f"{discrete_var}_{discrete_val}"
+            else:
+                key = "all"
+
+            if len(subset_data) > 0:
+                results[key] = {}
+                    
+                for range_idx, range_tuple in enumerate(ranges):
+                    if range_tuple:
+                        range_min, range_max = range_tuple
+                        range_data = subset_data[
+                            (subset_data[cont_var] >= range_min) & 
+                            (subset_data[cont_var] < range_max)
+                        ]
+                        # Add verification print statements here
+                        # print(f"\nFor feature_volume1 range {range_min:.2f} to {range_max:.2f}:")
+                        # print(f"Number of samples in range: {len(range_data)}")
+                        # print("Sample of data:")
+                        # print(range_data[['age', 'sex', 'site', 'feature_volume1']].head())                        
+                    else:
+                        range_data = subset_data
+                        range_min, range_max = None, None
+
+                    if len(range_data) > 0:
+                        range_data = range_data.reset_index(drop=True)
+                        #print(range_data.head())  # This should now show consistent site values
+                        grid_data = get_grid_data(
+                            range_data, 
+                            filtered_test_data,  # Pass filtered data here
+                            discrete_value=discrete_val,
+                            continuous_range=(cont_var, (range_min, range_max)) if range_tuple else None
+                        )
+                        
+                        # Add verification print statements here
+                        print("\nGrid data sample:")
+                        print(grid_data[['age', 'sex', 'site', 'feature_volume1']].head())
+                                              
+                        centile_values = self.centiles(grid_data, train_data, centiles, func_name)
+                        
+                        # Store the actual filtered data for scatter plot
+                        results[key][str(range_idx)] = {
+                            'x_values': grid_data[x_col].values.tolist(),
+                            'centile_values': centile_values.tolist(),
+                            'scatter_data': {
+                                'x': range_data[x_col].values.tolist(),
+                                'y': range_data[self.y_val].values.tolist()
+                            }
+                        }
+                            
+                        if affected is not None:
+                            results[key][str(range_idx)]['scatter_data']['affected'] = \
+                                affected[range_data.index].values.tolist()
+                            
+                        if range_tuple:
+                            results[key][str(range_idx)]['range_info'] = {
+                                'var_name': cont_var,
+                                'min': range_min,
+                                'max': range_max
+                            }
+
+        # Create plot
+        n_rows = len(ranges)
+        n_cols = len(discrete_values)
+        
+        fig = plt.figure(figsize=(6*n_cols, 4*n_rows))
+        
+        # Create GridSpec for better control over spacing
+        gs = fig.add_gridspec(n_rows, n_cols)
+        axes = [[fig.add_subplot(gs[i, j]) for j in range(n_cols)] for i in range(n_rows)]
+        axes = np.array(axes)
+        
+        fig.suptitle(f'Centile Plot for {y_axis}', fontsize=16)
+        fig.text(0.04, 0.5, y_axis, va='center', rotation='vertical', fontsize=14)
+        fig.text(0.5, 0.04, list(x_axis.values())[0], ha='center', fontsize=14)
+
+        # Make axes 2D if needed
+        if n_rows == 1 and n_cols == 1:
+            axes = np.array([[axes]])
+        elif n_rows == 1:
+            axes = axes.reshape(1, -1)
+        elif n_cols == 1:
+            axes = axes.reshape(-1, 1)
+
+        # Plot data
+        for col_idx, discrete_val in enumerate(discrete_values):
+            key = f"{discrete_var}_{discrete_val}" if discrete_val is not None else "all"
+            
+            if key in results:
+                for row_idx in range(n_rows):
+                    if str(row_idx) in results[key]:
+                        ax = axes[row_idx, col_idx]
+                        data = results[key][str(row_idx)]
+                        
+                        # Plot centiles
+                        colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
+                        for i, (centile, color) in enumerate(zip(centiles, colors)):
+                            ax.plot(data['x_values'], np.array(data['centile_values'])[:, i], 
+                                color=color, linestyle='-', 
+                                label=f'{centile}th Centile' if row_idx == 0 and col_idx == 0 else "")
+                        
+                        # Plot scatter points
+                        ax.scatter(data['scatter_data']['x'], data['scatter_data']['y'], 
+                                color='blue', s=20, facecolors='none', edgecolors='skyblue',
+                                label='Actual Values' if row_idx == 0 and col_idx == 0 else "")
+                        
+                        # Plot affected points if provided
+                        if affected is not None and 'affected' in data['scatter_data']:
+                            unique_labels = pd.Series(data['scatter_data']['affected']).dropna().unique()
+                            color_map = plt.cm.get_cmap('tab20', len(unique_labels))
+                            
+                            for i, label in enumerate(unique_labels):
+                                if pd.notna(label) and label != 'None':
+                                    label_indices = np.array(data['scatter_data']['affected']) == label
+                                    color = color_map(i)
+                                    ax.scatter(np.array(data['scatter_data']['x'])[label_indices],
+                                            np.array(data['scatter_data']['y'])[label_indices],
+                                            facecolors='none', edgecolors=color, marker='o',
+                                            s=50, label=label if row_idx == 0 and col_idx == 0 else "")
+                        
+                        # Add range information if applicable
+                        if 'range_info' in data:
+                            ax2 = ax.twinx()
+                            ax2.set_ylabel(f"{display_name}: "
+                                        f"[{data['range_info']['min']:.1f}-{data['range_info']['max']:.1f}]",
+                                        rotation=270, labelpad=15)
+                            ax2.set_yticks([])
+                        
+                        # Remove individual axis labels since we have shared labels
+                        ax.set_xlabel('')
+                        ax.set_ylabel('')
+                        
+                        # Set title for top row only
+                        if row_idx == 0:
+                            title = f'{discrete_var}={discrete_val}' if discrete_var else ''
+                            ax.set_title(title)
+                        
+                        ax.grid(True)
+        
+        # Add legend
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, labels, bbox_to_anchor=(0.98, 0.5), loc='center left')
+        
+        # Adjust layout to accommodate shared labels
+        plt.subplots_adjust(left=0.1, bottom=0.08, right=0.92, top=0.95)
+        plt.show()
+
+
 
     def save_model(self, file_path):
         """
