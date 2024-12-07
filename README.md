@@ -3,19 +3,6 @@ The GAMLSS package provides a framework for fitting and analyzing generalized ad
 
 This Python package integrates with the R programming language using the `rpy2` library to leverage the functionality of the GAMLSS package in R.
 
-## Features
-- Fit GAMLSS models using various distributions and link functions
-- Predict from fitted GAMLSS models
-- Calculate and plot Z-scores for test data
-- Generate and visualize centile plots
-- Perform model comparisons based on AIC and BIC
-- Conduct permutation testing for robust model evaluation
-- Create diagnostic plots for model assessment
-- Parallel processing support for efficient computation
-- Caching mechanism for storing and reusing model results
-- Save and load fitted models for later use
-- Site transfer functionality for testing new sites without retraining
-
 ## Installation
 ### 1. Set up the Python environment
 1. Make sure you have Anaconda or Miniconda installed on your system.
@@ -84,8 +71,20 @@ loaded_model = Gamlss.load_model("path/to/save/model.rds")
 
 For more detailed usage and examples, please refer to the [Notion GAMLSS Documentation](https://www.notion.so/Documentation-of-GAMLSS-python-package-e0f3230be6f745c1940da228af859977/) and examples in the file quick_module_use.ipynb
 
-## Advanced Features (Updated Version)
+## Features
+- Fit GAMLSS models using various distributions and link functions
+- Predict from fitted GAMLSS models
+- Calculate and plot Z-scores for test data
+- Generate and visualize centile plots
+- Perform model comparisons based on AIC and BIC
+- Conduct permutation testing for robust model evaluation
+- Create diagnostic plots for model assessment
+- Parallel processing support for efficient computation
+- Caching mechanism for storing and reusing model results
+- Save and load fitted models for later use
+- Site transfer functionality for testing new sites without retraining
 
+## Advanced Features (Updated Version)
 - Parallel Processing: Utilize multiple CPU cores for faster computation of multiple models.
 - Caching: Store and reuse model results to save time on repeated analyses.
 - Brain Visualization: Map statistical results onto brain surface models for intuitive interpretation.
