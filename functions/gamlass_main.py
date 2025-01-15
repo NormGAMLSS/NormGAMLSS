@@ -316,7 +316,7 @@ class Gamlss:
 
 
 
-    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'}):
+    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'},  additional_global_vars=None):
         """
         Plot centiles against age with centile lines and optional outlier identification.
 
@@ -345,16 +345,27 @@ class Gamlss:
             x_col = list(x_axis.keys())[0]
             x_min, x_max = test_data[x_col].min(), test_data[x_col].max()
             x_grid = np.linspace(x_min, x_max, 200)
-            grid_data = pd.DataFrame({x_col: x_grid})
-
-            for col in test_data.columns:
-                if col not in grid_data.columns and col != self.y_val:
-                    if fixed_values and col in fixed_values:
-                        grid_data[col] = fixed_values[col]
-                    elif is_categorical(test_data[col]):
-                        grid_data[col] = test_data[col].mode().iloc[0]
-                    else:
-                        grid_data[col] = test_data[col].mean()
+            
+            # Initialize with a row from test_data to keep original values
+            grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(x_grid))])
+            
+            # Set x-axis values
+            grid_data[x_col] = x_grid
+            
+            # Update fixed values (from variables_to_split)
+            if fixed_values:
+                for col, val in fixed_values.items():
+                    grid_data[col] = val
+            
+            # Update additional global variables if specified
+            if additional_global_vars:
+                for col in additional_global_vars:
+                    if col in test_data.columns and col != x_col and col != self.y_val:
+                        if is_categorical(test_data[col]):
+                            grid_data[col] = test_data[col].mode().iloc[0]
+                        else:
+                            grid_data[col] = test_data[col].mean()
+            
             return grid_data
 
         def plot_single(grid_data, test_data, train_data, title_suffix):
@@ -399,10 +410,15 @@ class Gamlss:
             plt.tight_layout()
             plt.show()
 
-            print("Values used for centile calculation in this plot:")
-            for col in grid_data.columns:
-                if col != x_col:
-                    print(f"{col}: {grid_data[col].iloc[0]}")
+            print("\nValues used for centile calculation in this plot:")
+            # Print only relevant variables
+            if combination:  # Print split variables
+                for var, val in combination.items():
+                    print(f"{var}: {val}")
+            if additional_global_vars:  # Print additional global variables
+                for col in additional_global_vars:
+                    if col in grid_data.columns and col != x_col and (not combination or col not in combination):
+                        print(f"{col}: {grid_data[col].iloc[0]}")
 
         if variables_to_split is None:
             grid_data = get_grid_data(test_data)
@@ -429,7 +445,7 @@ class Gamlss:
 
     def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', discrete_split=None, continuous_split=None, 
-                    approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None):
+                    approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None, additional_global_vars=None):
         """
         Plot centiles against age with support for both discrete and continuous variable splitting, with uncertainty visualization.
 
@@ -444,6 +460,7 @@ class Gamlss:
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis
         - y_axis (str, optional): Name of y-axis variable (defaults to self.y_val)
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status
+        - additional_global_vars (list): List of column names to include in global stats calculation
 
         Returns:
         - None
@@ -463,28 +480,31 @@ class Gamlss:
         x_col = list(x_axis.keys())[0]
         train_columns = train_data.columns.tolist()
         
+        # Modified global stats calculation
         global_stats = {}
-        print("Variables being approximated:")
-        for col in train_columns:
-            if (col != x_col and 
-                (not discrete_split or col not in discrete_split) and 
-                (not continuous_split or col not in continuous_split) and 
-                col != self.y_val):
-                if approximated and col in approximated:
-                    global_stats[col] = approximated[col]
-                    print(f"{col}: user provided = {global_stats[col]}")
-                else:
-                    if pd.api.types.is_numeric_dtype(test_data[col]):
-                        global_stats[col] = test_data[col].mean()
-                        print(f"{col}: mean = {global_stats[col]}")
-                    else:
-                        global_stats[col] = test_data[col].mode().iloc[0]
-                        print(f"{col}: mode = {global_stats[col]}")
+        if approximated:
+            for col, val in approximated.items():
+                global_stats[col] = val
+                print(f"{col}: user provided = {global_stats[col]}")
+                
+        if additional_global_vars:
+            for col in additional_global_vars:
+                if col in train_columns and col != x_col and col != self.y_val:
+                    if col not in global_stats:  # Skip if already in approximated
+                        if pd.api.types.is_numeric_dtype(test_data[col]):
+                            global_stats[col] = test_data[col].mean()
+                            print(f"{col}: mean = {global_stats[col]}")
+                        else:
+                            global_stats[col] = test_data[col].mode().iloc[0]
+                            print(f"{col}: mode = {global_stats[col]}")
+
 
         # Filter test_data based on global_stats before any other processing
         filtered_test_data = test_data.copy()
         for col, val in global_stats.items():
             filtered_test_data = filtered_test_data[filtered_test_data[col] == val]
+            # print(f"Filtered test data based on {col}={val}")
+            # print(filtered_test_data.shape)
         # Add verification print statements here
         # print("\nAfter global stats filtering:")
         # print(f"Total samples: {len(filtered_test_data)}")
@@ -504,9 +524,6 @@ class Gamlss:
             
             # Store the original indices first
             original_indices = test_data.index
-            # print("\nDEBUG - get_grid_data:")
-            # print(f"Original data indices range: {min(original_indices)} to {max(original_indices)}")
-            # print(f"Number of original indices: {len(original_indices)}")
             
             x_min, x_max = test_data[x_col].min(), test_data[x_col].max()
             
@@ -536,34 +553,32 @@ class Gamlss:
                     step = max(1, len(x_grid) // (n_values * 2))
                     reduced_x_grid = x_grid[::step]
                     
-                    grid_data = pd.DataFrame(columns=train_columns, index=range(len(reduced_x_grid)))
+                    # Initialize with a row from test_data to keep original values
+                    grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(reduced_x_grid))])
                     
-                    for col in train_columns:
-                        if col == x_col:
-                            grid_data[col] = reduced_x_grid
-                        elif discrete_split and col in discrete_split:
-                            grid_data[col] = discrete_value
-                        elif col == var_name:
-                            grid_data[col] = val
-                        else:
-                            grid_data[col] = global_stats.get(col)
+                    # Only update the columns we need to change
+                    grid_data[x_col] = reduced_x_grid
+                    if discrete_value is not None and discrete_split:
+                        grid_data[list(discrete_split.keys())[0]] = discrete_value
+                    grid_data[var_name] = val
+                    for col, val in global_stats.items():
+                        grid_data[col] = val
                     
                     all_grid_data.append(grid_data)
                 
-                grid_data = pd.concat(all_grid_data, ignore_index=True)[train_columns]
+                grid_data = pd.concat(all_grid_data, ignore_index=True)
             else:
-                grid_data = pd.DataFrame(columns=train_columns, index=range(len(x_grid)))
-                for col in train_columns:
-                    if col == x_col:
-                        grid_data[col] = x_grid
-                    elif discrete_split and col in discrete_split:
-                        grid_data[col] = discrete_value
-                    else:
-                        grid_data[col] = global_stats.get(col)
+                # Initialize with a row from test_data to keep original values
+                grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(x_grid))])
                 
-                grid_data = grid_data[train_columns]
+                # Only update the columns we need to change
+                grid_data[x_col] = x_grid
+                if discrete_value is not None and discrete_split:
+                    grid_data[list(discrete_split.keys())[0]] = discrete_value
+                for col, val in global_stats.items():
+                    grid_data[col] = val
             
-            return grid_data, original_indices
+            return grid_data[train_columns], original_indices
 
         # Now use filtered_test_data instead of test_data for all subsequent operations
         results = {}
@@ -585,15 +600,20 @@ class Gamlss:
         # Create plots for each combination
         for discrete_val in discrete_values:
             subset_data = filtered_test_data.copy()
+            # print(f"subset data before {subset_data}")
             if discrete_val is not None:
                 subset_data = subset_data[subset_data[discrete_var] == discrete_val]
+                # print(f"subset data after {subset_data}")
                 # print(f"\nFor {discrete_var}={discrete_val}:")
                 key = f"{discrete_var}_{discrete_val}"
                     
             else:
                 key = "all"
 
+            
+            # print(f"length o subset data: {subset_data.shape}")
             if len(subset_data) > 0:
+                # print("Inside subset data > 0")
                 results[key] = {}
                 summed_range_data_len = 0
                 # In the main function:
@@ -618,6 +638,7 @@ class Gamlss:
                         range_affected = affected[range_data.index] if affected is not None else None
 
                     if len(range_data) > 0:
+                        # print("Inside range data > 0")
                         grid_data, original_indices = get_grid_data(
                             range_data, 
                             filtered_test_data,
@@ -626,8 +647,21 @@ class Gamlss:
                         )
                         
                         # Calculate centiles using grid_data
+                        # print("Before centiles")
+                        # print(f"grid_data shape: {grid_data.shape}")
+                        # print(f"train_data shape: {train_data.shape}")
+                        # Checking if the columns of grid_data and train_data are the same and in same order
+
+                        # Check if columns are exactly the same (including order)
+                        columns_match = (grid_data.columns == train_data.columns).all()
+                        # print("Grid data", grid_data.head())
+                        # print("Train data", train_data.head())
+                        # For more detailed comparison:
+                        # print("Columns are identical and in same order:", columns_match)
+                        ############################################################
+
                         centile_values = self.centiles(grid_data, train_data, centiles, func_name)
-                        
+                        # print(f"After cetile values")
                         # Convert to numpy arrays for easier manipulation
                         x_values = grid_data[x_col].values
                         centile_values = np.array(centile_values)
@@ -665,6 +699,7 @@ class Gamlss:
                                 'indices': range_data.index.tolist()
                             }
                         }
+                        # print("Inside results", results)
                         
                         if affected is not None:
                             # print("\nDEBUG - Storing affected data:")
@@ -717,9 +752,12 @@ class Gamlss:
         first_affected_plotted = {}  # Keep track of which affected labels have been plotted
 
         for col_idx, discrete_val in enumerate(discrete_values):
+            # print(f"Discrete value: {discrete_val}")
             key = f"{discrete_var}_{discrete_val}" if discrete_val is not None else "all"
             
+            # print(f"results: {results}")
             if key in results:
+                # print(f"Key: {key}")
                 for row_idx in range(n_rows):
                     if str(row_idx) in results[key]:
                         ax = axes[row_idx, col_idx]
@@ -730,6 +768,9 @@ class Gamlss:
                         colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
                         for i, (centile, color) in enumerate(zip(centiles, colors)):
                             # Only label centiles in first subplot
+                            # print(f"Centile: {centile}")
+                            # print(f"data x_values: {data['x_values']}")
+                            # print(f"data centile_values: {data['centile_values']}")
                             ax.plot(data['x_values'], 
                                     np.array(data['centile_values'])[:, i], 
                                     color=color, linestyle='-', 
