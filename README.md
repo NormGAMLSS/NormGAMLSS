@@ -32,7 +32,7 @@ Here's a basic example of how to use the GAMLSS package:
 from gamlass_main import Gamlss
 
 # Create an instance of the Gamlss class
-model = Gamlss(model_name='my_model', x_vals=['predictor1', 'predictor2'], y_val='outcome')
+model = Gamlss(model_name='my_model', x_vals=['age', 'sex', 'site'], y_val='outcome')
 
 # Fit the model
 model.fit(
