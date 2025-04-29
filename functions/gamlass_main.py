@@ -391,10 +391,12 @@ class Gamlss:
                     color_map = plt.cm.get_cmap('tab20', len(unique_labels))
                     
                     if raw_subset:
-                        # Existing raw_subset logic...
-                        pass
-                    else:
-                        scatter_data = test_data
+                        if raw_subset in test_data.columns:
+                            selected_category = grid_data[raw_subset].iloc[0]
+                            scatter_data = test_data[test_data[raw_subset] == selected_category]
+                        else:
+                            print(f"Warning: Column '{raw_subset}' not found in test_data. Using all raw data.")
+                            scatter_data = test_data
     
                     for i, label in enumerate(unique_labels):
                         if pd.notna(label) and label != 'None':
