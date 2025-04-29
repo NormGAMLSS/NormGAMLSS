@@ -316,7 +316,7 @@ class Gamlss:
 
 
 
-    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'},  additional_global_vars=None,plot_scatter=True)):
+    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'},  additional_global_vars=None,plot_scatter=True):
         """
         Plot centiles against age with centile lines and optional outlier identification.
 
@@ -372,47 +372,36 @@ class Gamlss:
         def plot_single(grid_data, test_data, train_data, title_suffix):
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
-
+    
             centile_values = self.centiles(grid_data, train_data, centiles, func_name)
-
+    
             plt.figure(figsize=(8, 5))
             colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
             for i, (centile, color) in enumerate(zip(centiles, colors)):
                 plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
-
-    def plot_single(grid_data, test_data, train_data, title_suffix):
-        x_col = list(x_axis.keys())[0]
-        x_label = list(x_axis.values())[0]
-
-        centile_values = self.centiles(grid_data, train_data, centiles, func_name)
-
-        plt.figure(figsize=(8, 5))
-        colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
-        for i, (centile, color) in enumerate(zip(centiles, colors)):
-            plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
-
-        # Only plot scatter points if plot_scatter is True
-        if plot_scatter:
-            plt.scatter(test_data[x_col], test_data[self.y_val], color='blue', s=20, facecolors='none', 
-                      edgecolors='skyblue', label='Actual Values')
-
-            if affected is not None:
-                # This whole affected plotting section also goes inside the plot_scatter condition
-                unique_labels = pd.Series(affected).dropna().unique()
-                color_map = plt.cm.get_cmap('tab20', len(unique_labels))
-                
-                if raw_subset:
-                    # Existing raw_subset logic...
-                    pass
-                else:
-                    scatter_data = test_data
-
-                for i, label in enumerate(unique_labels):
-                    if pd.notna(label) and label != 'None':
-                        label_indices = affected == label
-                        color = color_map(i)
-                        plt.scatter(scatter_data.loc[label_indices, x_col], scatter_data.loc[label_indices, self.y_val],
-                                    facecolors='none', edgecolors=color, marker='o', s=50, label=label)
+    
+            # Only plot scatter points if plot_scatter is True
+            if plot_scatter:
+                plt.scatter(test_data[x_col], test_data[self.y_val], color='blue', s=20, facecolors='none', 
+                          edgecolors='skyblue', label='Actual Values')
+    
+                if affected is not None:
+                    # This whole affected plotting section also goes inside the plot_scatter condition
+                    unique_labels = pd.Series(affected).dropna().unique()
+                    color_map = plt.cm.get_cmap('tab20', len(unique_labels))
+                    
+                    if raw_subset:
+                        # Existing raw_subset logic...
+                        pass
+                    else:
+                        scatter_data = test_data
+    
+                    for i, label in enumerate(unique_labels):
+                        if pd.notna(label) and label != 'None':
+                            label_indices = affected == label
+                            color = color_map(i)
+                            plt.scatter(scatter_data.loc[label_indices, x_col], scatter_data.loc[label_indices, self.y_val],
+                                        facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
             plt.xlabel(x_label)
             plt.ylabel(self.y_val)
