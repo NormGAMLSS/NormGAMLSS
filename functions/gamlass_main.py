@@ -369,7 +369,7 @@ class Gamlss:
             
             return grid_data
 
-        def plot_single(grid_data, test_data, train_data, title_suffix):
+        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None):
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
     
@@ -425,7 +425,7 @@ class Gamlss:
 
         if variables_to_split is None:
             grid_data = get_grid_data(test_data)
-            plot_single(grid_data, test_data, train_data, "")
+            plot_single(grid_data, test_data, train_data, "", None)
         else:
             combinations = [{}]
             for var, values in variables_to_split.items():
@@ -440,7 +440,7 @@ class Gamlss:
 
                 if len(filtered_data) > 0:
                     grid_data = get_grid_data(filtered_data, fixed_values=combination)
-                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})")
+                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination)
                 else:
                     print(f"No data for combination: {combination}")
 
