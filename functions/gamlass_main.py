@@ -200,30 +200,42 @@ class Gamlss:
 
         return np.array(z_scores)
 
-
-    def plot_z_scores(self, test_data, train_data, affected=None, func_name='SHASH'):
+            
+    def plot_z_scores(self, test_data, train_data, affected=None, func_name='SHASH', 
+                    x_var='age', x_var_name='Age', figsize=(8,5), 
+                    save_image=None, file_name=None, dpi=300,
+                    font_size=[12, 10, 10, 8], title=None):
         """
-        Plot z-scores against age with centile lines and outlier identification.
+        Plot z-scores against specified variable with centile lines and outlier identification.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - func_name (str): Distribution type (default is SHASH)
+        - x_var (str): Name of the column to use for the x-axis (default is 'age')
+        - x_var_name (str): Label for the x-axis (default is 'Age')
+        - figsize (tuple): Figure size as (width, height) (default is (10, 6))
+        - save_image (str, optional): Folder path to save the image (default is None)
+        - file_name (str, optional): File name for the saved image (default is None)
+        - dpi (int): DPI for the saved image (default is 300)
+        - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [12, 10, 10, 8])
+        - title (str, optional): Custom title for the plot (default is None)
 
         Returns:
         - None
         """
+        import os
 
         s = 20
         edgecolors = 'skyblue'
 
         z_scores = self.z_score(test_data, train_data, func_name=func_name)
-        age = test_data.loc[:, 'age'].values
+        x_values = test_data.loc[:, x_var].values
 
-        # Create a scatter plot of z-scores against age
-        plt.figure(figsize=(10, 6))
-        plt.scatter(age, z_scores, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Z-scores')
+        # Create a scatter plot of z-scores against x variable
+        plt.figure(figsize=figsize)
+        plt.scatter(x_values, z_scores, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Z-scores')
 
         # Add centile lines
         centiles = [2.5, 50, 97.5]
@@ -235,7 +247,7 @@ class Gamlss:
 
         # Identify and highlight outliers
         outlier_indices = np.where((z_scores > 1.96) | (z_scores < -1.96))[0]
-        # plt.scatter(age[outlier_indices], z_scores[outlier_indices], color='red', marker='x', s=s, label='Outliers')
+        # plt.scatter(x_values[outlier_indices], z_scores[outlier_indices], color='red', marker='x', s=s, label='Outliers')
 
         # If affected status is provided, highlight affected individuals with different colors
         if affected is not None:
@@ -245,16 +257,35 @@ class Gamlss:
                 if pd.notna(label) and label != 'None':
                     label_indices = np.where(affected == label)[0]
                     color = color_map(i)
-                    plt.scatter(age[label_indices], z_scores[label_indices], facecolors='none', edgecolors=color, marker='o', s=50,
+                    plt.scatter(x_values[label_indices], z_scores[label_indices], facecolors='none', edgecolors=color, marker='o', s=50,
                                 label=label)
 
-        plt.xlabel('Age')
-        plt.ylabel('Z-score')
-        plt.title('Z-scores vs. Age')
-        plt.legend(bbox_to_anchor=(1,1))
+        # Set custom font sizes
+        title_text = title if title is not None else f'Z-scores vs. {x_var_name}'
+        plt.title(title_text, fontsize=font_size[0])
+        plt.xlabel(x_var_name, fontsize=font_size[1])
+        plt.ylabel('Z-score', fontsize=font_size[2])
+        plt.legend(bbox_to_anchor=(1,1), fontsize=font_size[3])
         plt.grid(True)
+        
+        # Save the figure if save_image path is provided
+        if save_image is not None:
+            if not os.path.exists(save_image):
+                os.makedirs(save_image)
+            
+            # Generate default file name if not provided
+            if file_name is None:
+                file_name = f'z_scores_vs_{x_var}_{func_name}.png'
+            
+            # Ensure the file has an extension
+            if not any(file_name.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.pdf', '.svg']):
+                file_name += '.png'
+                
+            save_path = os.path.join(save_image, file_name)
+            plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
+            print(f"Figure saved to {save_path}")
+        
         plt.show()
-
 
 
     def centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH'):
@@ -316,7 +347,11 @@ class Gamlss:
 
 
 
-    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', affected=None, variables_to_split=None, raw_subset=False, x_axis={'age': 'Age'},  additional_global_vars=None,plot_scatter=True):
+    def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
+                    func_name='SHASH', affected=None, variables_to_split=None, 
+                    raw_subset=False, x_axis={'age': 'Age'}, additional_global_vars=None, 
+                    plot_scatter=True, figsize=(8, 5), save_image=None, file_name=None, 
+                    dpi=300, font_size=[12, 10, 10, 8]):
         """
         Plot centiles against age with centile lines and optional outlier identification.
 
@@ -329,11 +364,19 @@ class Gamlss:
         - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
         - raw_subset (bool or str): If False, use all raw data. If a column name is provided, use data from the selected category of that column.
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
+        - additional_global_vars (list, optional): List of column names to include as global variables in the grid data
         - plot_scatter (bool, optional): To enable or disable scatter plot in centile plot
+        - figsize (tuple): Figure size as (width, height) (default is (8, 5))
+        - save_image (str, optional): Folder path to save the image (default is None)
+        - file_name (str, optional): File name for the saved image (default is None) 
+        - dpi (int): DPI for the saved image (default is 300)
+        - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [10, 8, 8, 6])
 
         Returns:
         - None
         """
+        import os
+        
         # Add this check at the beginning
         if affected is not None:
             if len(test_data) != len(affected):
@@ -372,19 +415,19 @@ class Gamlss:
         def plot_single(grid_data, test_data, train_data, title_suffix, combination=None):
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
-    
+
             centile_values = self.centiles(grid_data, train_data, centiles, func_name)
-    
-            plt.figure(figsize=(8, 5))
+
+            plt.figure(figsize=figsize)
             colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
             for i, (centile, color) in enumerate(zip(centiles, colors)):
                 plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
-    
+
             # Only plot scatter points if plot_scatter is True
             if plot_scatter:
                 plt.scatter(test_data[x_col], test_data[self.y_val], color='blue', s=20, facecolors='none', 
-                          edgecolors='skyblue', label='Actual Values')
-    
+                        edgecolors='skyblue', label='Actual Values')
+
                 if affected is not None:
                     # This whole affected plotting section also goes inside the plot_scatter condition
                     unique_labels = pd.Series(affected).dropna().unique()
@@ -397,7 +440,9 @@ class Gamlss:
                         else:
                             print(f"Warning: Column '{raw_subset}' not found in test_data. Using all raw data.")
                             scatter_data = test_data
-    
+                    else:
+                        scatter_data = test_data
+
                     for i, label in enumerate(unique_labels):
                         if pd.notna(label) and label != 'None':
                             label_indices = affected == label
@@ -405,12 +450,44 @@ class Gamlss:
                             plt.scatter(scatter_data.loc[label_indices, x_col], scatter_data.loc[label_indices, self.y_val],
                                         facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
-            plt.xlabel(x_label)
-            plt.ylabel(self.y_val)
-            plt.title(f'Centile Plot for {self.y_val} {title_suffix}')
-            plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+            # Set custom font sizes
+            plt.xlabel(x_label, fontsize=font_size[1])
+            plt.ylabel(self.y_val, fontsize=font_size[2])
+            plt.title(f'Centile Plot for {self.y_val} {title_suffix}', fontsize=font_size[0])
+            plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left', fontsize=font_size[3])
             plt.grid(True)
             plt.tight_layout()
+            
+            # Save the figure if save_image path is provided
+            if save_image is not None:
+                if not os.path.exists(save_image):
+                    os.makedirs(save_image)
+                
+                # Generate filename with appropriate handling for multiple plots
+                if file_name is None:
+                    # Auto-generate a filename based on the plot content
+                    plot_identifier = '_'.join([f"{k}_{v}" for k, v in combination.items()]) if combination else "all"
+                    save_file_name = f'centiles_{self.y_val}_vs_{x_col}_{plot_identifier}.png'
+                else:
+                    # If user provided a filename and we have multiple plots, add an identifier
+                    if combination:  # This means we're in a split scenario
+                        # Extract the base name and extension
+                        base_name, extension = os.path.splitext(file_name)
+                        if not extension:  # If no extension was provided
+                            extension = '.png'
+                        # Add plot-specific identifier
+                        plot_identifier = '_'.join([f"{k}_{v}" for k, v in combination.items()])
+                        save_file_name = f"{base_name}_{plot_identifier}{extension}"
+                    else:
+                        save_file_name = file_name
+                        # Ensure the file has an extension
+                        if not any(save_file_name.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.pdf', '.svg']):
+                            save_file_name += '.png'
+                
+                save_path = os.path.join(save_image, save_file_name)
+                plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
+                print(f"Figure saved to {save_path}")
+            
             plt.show()
 
             print("\nValues used for centile calculation in this plot:")
@@ -448,7 +525,9 @@ class Gamlss:
 
     def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', discrete_split=None, continuous_split=None, 
-                    approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None, additional_global_vars=None):
+                    approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None, 
+                    additional_global_vars=None, figsize=None, save_image=None, file_name=None,
+                    dpi=300, font_size=[16, 14, 14, 12]):
         """
         Plot centiles against age with support for both discrete and continuous variable splitting, with uncertainty visualization.
 
@@ -464,10 +543,14 @@ class Gamlss:
         - y_axis (str, optional): Name of y-axis variable (defaults to self.y_val)
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status
         - additional_global_vars (list): List of column names to include in global stats calculation
+        - figsize (tuple, optional): Figure size as (width, height) (default is calculated based on grid size)
+        - save_image (str, optional): Folder path to save the image (default is None)
+        - file_name (str, optional): File name for the saved image (default is None)
+        - dpi (int): DPI for the saved image (default is 300)
+        - font_size (list): Font sizes for [title, axes labels, subplot titles, legend] (default is [16, 14, 14, 12])
 
         Returns:
         - None
-
         """
 
         if y_axis is None:
@@ -732,16 +815,19 @@ class Gamlss:
         n_rows = len(ranges)
         n_cols = len(discrete_values)
         
-        fig = plt.figure(figsize=(6*n_cols, 4*n_rows))
-        
+        # Use custom figsize if provided, otherwise calculate based on grid size
+        if figsize is None:
+            figsize = (6*n_cols, 4*n_rows)
+        fig = plt.figure(figsize=figsize)  
+
         # Create GridSpec for better control over spacing
         gs = fig.add_gridspec(n_rows, n_cols)
         axes = [[fig.add_subplot(gs[i, j]) for j in range(n_cols)] for i in range(n_rows)]
         axes = np.array(axes)
         
-        fig.suptitle(f'Centile Plot for {y_axis}', fontsize=16)
-        fig.text(0.04, 0.5, y_axis, va='center', rotation='vertical', fontsize=14)
-        fig.text(0.5, 0.04, list(x_axis.values())[0], ha='center', fontsize=14)
+        fig.suptitle(f'Centile Plot for {y_axis}', fontsize=font_size[0])
+        fig.text(0.04, 0.5, y_axis, va='center', rotation='vertical', fontsize=font_size[1])
+        fig.text(0.5, 0.04, list(x_axis.values())[0], ha='center', fontsize=font_size[1])
 
         # Make axes 2D if needed
         if n_rows == 1 and n_cols == 1:
@@ -832,7 +918,7 @@ class Gamlss:
                         ax.set_ylabel('')
                         if row_idx == 0:
                             title = f'{discrete_var}={discrete_val}' if discrete_var else ''
-                            ax.set_title(title)
+                            ax.set_title(title, fontsize=font_size[2])
                         
                         ax.grid(True)
 
@@ -848,10 +934,30 @@ class Gamlss:
                         all_labels.append(l)
 
         # Create single legend with all items
-        fig.legend(all_handles, all_labels, bbox_to_anchor=(0.98, 0.5), loc='center left')
+        fig.legend(all_handles, all_labels, bbox_to_anchor=(0.98, 0.5), loc='center left', fontsize=font_size[3])
 
         # Adjust layout
         plt.subplots_adjust(left=0.1, bottom=0.08, right=0.92, top=0.95)
+        # Save the figure if save_image path is provided
+        if save_image is not None:
+            if not os.path.exists(save_image):
+                os.makedirs(save_image)
+            
+            # Generate default file name if not provided
+            if file_name is None:
+                # Create identifier based on split variables
+                discrete_part = f"_{discrete_var}" if discrete_var else ""
+                continuous_part = f"_{cont_var}" if cont_var else ""
+                file_name = f'continuous_centiles_{y_axis}{discrete_part}{continuous_part}.png'
+            
+            # Ensure the file has an extension
+            if not any(file_name.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.pdf', '.svg']):
+                file_name += '.png'
+                
+            save_path = os.path.join(save_image, file_name)
+            plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
+            print(f"Figure saved to {save_path}")
+
         plt.show()
 
 
@@ -1159,7 +1265,6 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     }
 
     return results_df, summary
-
 
 
 
