@@ -346,11 +346,10 @@ class Gamlss:
         return centile_values
 
 
-
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', affected=None, variables_to_split=None, 
                     raw_subset=False, x_axis={'age': 'Age'}, additional_global_vars=None, 
-                    plot_scatter=True, figsize=(8, 5), save_image=None, file_name=None, 
+                    plot_scatter=True, scatter_data=None, figsize=(8, 5), save_image=None, file_name=None, 
                     dpi=300, font_size=[12, 10, 10, 8]):
         """
         Plot centiles against age with centile lines and optional outlier identification.
@@ -366,6 +365,7 @@ class Gamlss:
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
         - additional_global_vars (list, optional): List of column names to include as global variables in the grid data
         - plot_scatter (bool, optional): To enable or disable scatter plot in centile plot
+        - scatter_data (pandas.DataFrame, optional): Custom data to use for scatter plot. If None, test_data will be used.
         - figsize (tuple): Figure size as (width, height) (default is (8, 5))
         - save_image (str, optional): Folder path to save the image (default is None)
         - file_name (str, optional): File name for the saved image (default is None) 
@@ -425,7 +425,10 @@ class Gamlss:
 
             # Only plot scatter points if plot_scatter is True
             if plot_scatter:
-                plt.scatter(test_data[x_col], test_data[self.y_val], color='blue', s=20, facecolors='none', 
+                # Use provided scatter_data if available, otherwise use test_data
+                data_to_scatter = scatter_data if scatter_data is not None else test_data
+                
+                plt.scatter(data_to_scatter[x_col], data_to_scatter[self.y_val], color='blue', s=20, facecolors='none', 
                         edgecolors='skyblue', label='Actual Values')
 
                 if affected is not None:
@@ -436,18 +439,18 @@ class Gamlss:
                     if raw_subset:
                         if raw_subset in test_data.columns:
                             selected_category = grid_data[raw_subset].iloc[0]
-                            scatter_data = test_data[test_data[raw_subset] == selected_category]
+                            scatter_data_subset = data_to_scatter[data_to_scatter[raw_subset] == selected_category]
                         else:
                             print(f"Warning: Column '{raw_subset}' not found in test_data. Using all raw data.")
-                            scatter_data = test_data
+                            scatter_data_subset = data_to_scatter
                     else:
-                        scatter_data = test_data
+                        scatter_data_subset = data_to_scatter
 
                     for i, label in enumerate(unique_labels):
                         if pd.notna(label) and label != 'None':
                             label_indices = affected == label
                             color = color_map(i)
-                            plt.scatter(scatter_data.loc[label_indices, x_col], scatter_data.loc[label_indices, self.y_val],
+                            plt.scatter(scatter_data_subset.loc[label_indices, x_col], scatter_data_subset.loc[label_indices, self.y_val],
                                         facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
             # Set custom font sizes
@@ -520,7 +523,6 @@ class Gamlss:
                     plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination)
                 else:
                     print(f"No data for combination: {combination}")
-
 
 
     def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
@@ -1265,9 +1267,4 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     }
 
     return results_df, summary
-
-
-
-
-
 
