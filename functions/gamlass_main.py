@@ -345,7 +345,6 @@ class Gamlss:
 
         return centile_values
 
-
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', affected=None, variables_to_split=None, 
                     raw_subset=False, x_axis={'age': 'Age'}, additional_global_vars=None, 
@@ -412,7 +411,7 @@ class Gamlss:
             
             return grid_data
 
-        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None):
+        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None, filtered_scatter_data=None):
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
 
@@ -425,8 +424,8 @@ class Gamlss:
 
             # Only plot scatter points if plot_scatter is True
             if plot_scatter:
-                # Use provided scatter_data if available, otherwise use test_data
-                data_to_scatter = scatter_data if scatter_data is not None else test_data
+                # Use provided filtered_scatter_data (which is already filtered by combination)
+                data_to_scatter = filtered_scatter_data if filtered_scatter_data is not None else test_data
                 
                 plt.scatter(data_to_scatter[x_col], data_to_scatter[self.y_val], color='blue', s=20, facecolors='none', 
                         edgecolors='skyblue', label='Actual Values')
@@ -505,7 +504,9 @@ class Gamlss:
 
         if variables_to_split is None:
             grid_data = get_grid_data(test_data)
-            plot_single(grid_data, test_data, train_data, "", None)
+            # For the case with no splits, just use scatter_data directly if provided
+            filtered_scatter = scatter_data if scatter_data is not None else test_data
+            plot_single(grid_data, test_data, train_data, "", None, filtered_scatter)
         else:
             combinations = [{}]
             for var, values in variables_to_split.items():
@@ -513,17 +514,25 @@ class Gamlss:
 
             for combination in combinations:
                 filtered_data = test_data.copy()
+                # Also filter the scatter data by the same combination
+                filtered_scatter = None
+                if scatter_data is not None:
+                    filtered_scatter = scatter_data.copy()
+                    
                 title_parts = []
                 for var, val in combination.items():
                     filtered_data = filtered_data[filtered_data[var] == val]
+                    # Apply the same filtering to scatter_data if provided
+                    if filtered_scatter is not None:
+                        filtered_scatter = filtered_scatter[filtered_scatter[var] == val]
                     title_parts.append(f"{var}={val}")
 
                 if len(filtered_data) > 0:
                     grid_data = get_grid_data(filtered_data, fixed_values=combination)
-                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination)
+                    # Pass the filtered scatter data to plot_single
+                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination, filtered_scatter)
                 else:
                     print(f"No data for combination: {combination}")
-
 
     def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', discrete_split=None, continuous_split=None, 
@@ -1267,4 +1276,9 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     }
 
     return results_df, summary
+
+
+
+
+
 
