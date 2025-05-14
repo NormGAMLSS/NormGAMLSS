@@ -288,6 +288,167 @@ class Gamlss:
         plt.show()
 
 
+    def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None):
+        """
+        Calculate the centile position (percentile) of observed values.
+        
+        Parameters:
+        - test_data (pandas.DataFrame): DataFrame containing the test data with predictor variables.
+        - train_data (pandas.DataFrame): DataFrame containing the training data.
+        - observed_values (array-like, optional): Observed values to calculate centiles for. 
+        If None, uses test_data[self.y_val].
+        - func_name (str): Distribution type (default is SHASH)
+        - mode (str): How to calculate percentiles:
+        - 'individual': Each test data row gets its own percentile
+        - 'matrix': Calculate percentiles of each observed value against each parameter set
+        - 'average': Use average parameters to get one percentile per observed value
+        - None: Automatically select based on input (default)
+        
+        Returns:
+        - numpy.ndarray: Centile positions (0-100) for each observed value.
+        """
+        
+        if self.y_val not in train_data.columns:
+            raise ValueError(f"The column '{self.y_val}' is not present in the training data.")
+        
+        # Use CDF function (p + distribution) instead of quantile function
+        cdf_func_name = 'p' + func_name
+        
+        # Get the model predictions for distribution parameters
+        predictions = self.predict_all(test_data, train_data, transform=True)
+        param_names = predictions.columns
+        
+        # If observed_values is not provided, use the y values from test_data
+        if observed_values is None:
+            if self.y_val not in test_data.columns:
+                raise ValueError(f"The column '{self.y_val}' is not present in the test data and no observed_values were provided.")
+            observed_values = test_data[self.y_val].values
+            # When using test data's y values, always use 'individual' mode
+            auto_mode = 'individual'
+        elif isinstance(observed_values, (pd.Series, pd.DataFrame)):
+            observed_values = observed_values.values
+            auto_mode = 'matrix'  # Default for custom values
+        elif not isinstance(observed_values, np.ndarray):
+            observed_values = np.array(observed_values)
+            auto_mode = 'matrix'  # Default for custom values
+        else:
+            auto_mode = 'matrix'  # Default for custom values
+        
+        # Set mode based on auto-detection if not specified
+        if mode is None:
+            mode = auto_mode
+            
+        # Make sure observed_values is a flat array
+        observed_values = observed_values.flatten()
+        
+        # Length checks and warnings
+        num_params = len(predictions[param_names[0]])
+        if mode == 'individual' and len(observed_values) != num_params:
+            print(f"Warning: For 'individual' mode, the number of observed values ({len(observed_values)}) " 
+                f"must match the number of parameter sets ({num_params}).")
+            print("Switching to 'matrix' mode automatically.")
+            mode = 'matrix'
+        
+        # Convert to R objects
+        train_data_name = f"{self.model_name}_traindata"
+        test_data_name = f"{self.model_name}_newdata"
+        
+        with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_train_data = robjects.conversion.py2rpy(train_data)
+            r_test_data = robjects.conversion.py2rpy(test_data)
+            robjects.globalenv[train_data_name] = r_train_data
+            robjects.globalenv[test_data_name] = r_test_data
+            
+            # Set the model parameters in R environment with proper names
+            param_names_clean = []
+            for param in param_names:
+                param_pred = predictions[param].values
+                param_clean = param.replace('_pred', '')
+                param_names_clean.append(param_clean)
+                # Use the clean parameter name in the R environment
+                robjects.globalenv[param_clean] = robjects.FloatVector(param_pred)
+            
+            # Set the observed values
+            robjects.globalenv['obs_values'] = robjects.FloatVector(observed_values)
+            
+            # Create R code based on the mode
+            if mode == 'individual':
+                r_code = f"""
+                # Calculate individual percentiles (one value per row)
+                if (length(obs_values) == length({param_names_clean[0]})) {{
+                    # One-to-one calculation
+                    results <- numeric(length(obs_values))
+                    for (i in 1:length(obs_values)) {{
+                        # Calculate percentile for this observation using its own parameters
+                        results[i] <- {cdf_func_name}(
+                            obs_values[i],
+                            {', '.join([f"{param}=({param}[i])" for param in param_names_clean])}
+                        )
+                    }}
+                    # Return as percentiles (0-100 scale)
+                    return(results * 100)
+                }} else {{
+                    stop("For 'individual' mode, the number of observed values must match the number of parameter sets.")
+                }}
+                """
+            elif mode == 'matrix':
+                r_code = f"""
+                # Calculate matrix of percentiles (each observed value against each parameter set)
+                results <- matrix(NA, nrow=length({param_names_clean[0]}), ncol=length(obs_values))
+                
+                # For each test data row
+                for (i in 1:length({param_names_clean[0]})) {{
+                    # For each observed value
+                    for (j in 1:length(obs_values)) {{
+                        # Calculate percentile for this observed value using params from row i
+                        results[i, j] <- {cdf_func_name}(
+                            obs_values[j], 
+                            {', '.join([f"{param}=({param}[i])" for param in param_names_clean])}
+                        )
+                    }}
+                }}
+                # Return as percentiles (0-100 scale)
+                return(results * 100)
+                """
+            elif mode == 'average':
+                r_code = f"""
+                # Calculate single percentile per observed value using average parameters
+                # First calculate mean of each parameter
+                {'; '.join([f"mean_{param} <- mean({param})" for param in param_names_clean])}
+                
+                # Then calculate percentiles using these means
+                results <- numeric(length(obs_values))
+                for (j in 1:length(obs_values)) {{
+                    results[j] <- {cdf_func_name}(
+                        obs_values[j],
+                        {', '.join([f"{param}=mean_{param}" for param in param_names_clean])}
+                    )
+                }}
+                # Return as percentiles (0-100 scale)
+                return(results * 100)
+                """
+            else:
+                raise ValueError("Mode must be one of: 'individual', 'matrix', 'average'")
+            
+            try:
+                # Execute R code and get results
+                percentiles = np.array(robjects.r(r_code))
+            except Exception as e:
+                print(f"Error executing R code: {str(e)}")
+                print(f"Parameter names: {param_names_clean}")
+                print(f"Available R objects: {robjects.r('ls()')}")
+                raise
+        
+        # Clean up R environment
+        robjects.r(f'rm({train_data_name})')
+        robjects.r(f'rm({test_data_name})')
+        for param in param_names_clean:
+            robjects.r(f'rm({param})')
+        robjects.r('rm(obs_values)')
+        
+        return percentiles
+
+
     def centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH'):
         """
         Calculate centiles for the test data.
