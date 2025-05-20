@@ -37,11 +37,10 @@ model = Gamlss(model_name='my_model', x_vals=['age', 'sex', 'site'], y_val='outc
 # Fit the model
 model.fit(
     r_code="""
-    model <- gamlss(y ~ pb(age, by = as.factor(sex)) + site,
-        sigma.formula = ~ pb(age) + site,
+    model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+        sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
         nu.formula = ~ 1,
         tau.formula = ~ 1,
-        random = ~ 1|site,
         family = SHASH(),
         method = RS(50)
     )
