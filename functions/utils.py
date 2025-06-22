@@ -282,3 +282,21 @@ def remove_special_characters(dataframes):
         name_maps.append(name_mapping)
     
     return modified_dfs, name_maps
+
+# Loading all the csv files in the particular folder and naming them as the file name using pandas csv
+def load_csv_files(folder_path):
+    # Initialize an empty dictionary to store DataFrames
+    csv_dict = {}
+    
+    # Get all files in the directory
+    for filename in os.listdir(folder_path):
+        # Check if the file is a CSV
+        if filename.endswith('.csv'):
+            # Get the filename without extension to use as key
+            file_key = filename.replace('.csv', '')
+            
+            # Load the CSV file into a pandas DataFrame
+            file_path = os.path.join(folder_path, filename)
+            csv_dict[file_key] = pd.read_csv(file_path)
+    
+    return csv_dict
