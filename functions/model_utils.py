@@ -731,4 +731,3 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         logging.info(f"Saved permutation results to {os.path.join(main_folder, 'permutation_results.csv')}")
 
     return permutation_df if permutation_results else None
-
