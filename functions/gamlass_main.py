@@ -184,7 +184,12 @@ class Gamlss:
             r_code = f"""
             m_quantiles <- {func_name}({test_data_name}$y, {param_inputs})
 
-            z_scores <- qnorm(m_quantiles, mean = 0, sd = 1)
+            # Bound the quantiles to avoid infinite z-scores
+            # Use bounds slightly inside [0,1] to avoid qnorm(0) = -Inf and qnorm(1) = +Inf
+
+            m_quantiles_bounded <- pmax(pmin(m_quantiles, 0.999999), 0.000001)
+
+            z_scores <- qnorm(m_quantiles_bounded, mean = 0, sd = 1)
             z_scores
             """
             r_code = re.sub(r'\by\b', self.y_val, r_code)
@@ -285,7 +290,134 @@ class Gamlss:
             plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
             print(f"Figure saved to {save_path}")
         
-        plt.show()
+        plt.show() 
+
+    def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True):
+        """
+        Calculate the four GAMLSS evaluation metrics for model assessment.
+        
+        Parameters:
+        - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
+        - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
+        - func_name (str): Distribution family name (default is 'SHASH')
+        - handle_outliers (bool): Whether to apply censoring for extreme values (default is True)
+        
+        Returns:
+        - pandas.DataFrame: DataFrame containing the six evaluation metrics
+        """
+        import io
+        import math
+        from contextlib import redirect_stdout, redirect_stderr
+        
+        x_vals = self.x_vals
+        y_val = self.y_val
+        columns = x_vals + [y_val]
+
+        # Get predictions and z-scores
+        predictions = self.predict_all(test_data, train_data, transform=True)
+        param_names = predictions.columns
+        z_scores = self.z_score(test_data, train_data, func_name)
+        
+        train_data_name = f"{self.model_name}_traindata"
+        test_data_name = f"{self.model_name}_newdata"
+        
+        with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_train_data = robjects.conversion.py2rpy(train_data.loc[:,columns])
+            r_test_data = robjects.conversion.py2rpy(test_data.loc[:,columns])
+            robjects.globalenv[train_data_name] = r_train_data
+            robjects.globalenv[test_data_name] = r_test_data
+            robjects.globalenv['z_scores'] = robjects.FloatVector(z_scores)
+            
+            # Set parameters for R calculations
+            for param in param_names:
+                param_pred = predictions[param].values
+                robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
+            
+            param_names_clean = [name.replace('_pred', '') for name in param_names]
+            param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
+            
+            # Calculate number of samples for normality test selection
+            n_samples = len(z_scores)
+            
+            # Suppress R output
+            captured_output = io.StringIO()
+            with redirect_stdout(captured_output), redirect_stderr(captured_output):
+                r_code = f"""
+                library(gamlss.dist)
+                
+                # 1. Z-scores statistics (already calculated)
+                z_mean <- mean(z_scores)
+                z_sd <- sd(z_scores)
+                
+                # 2. Calculate logarithmic score using density function
+                log_densities <- d{func_name}({test_data_name}${self.y_val}, {param_inputs}, log=TRUE)
+                
+                # Apply censoring for extreme values if handle_outliers is True
+                log_densities_final <- log_densities
+                """
+                
+                if handle_outliers:
+                    r_code += """
+                    log_densities_final[abs(z_scores) > 2.326348] <- log(0.02)
+                    """
+                
+                r_code += f"""
+                logscore <- mean(log_densities_final)
+                
+                # 3. Calculate skewness and kurtosis of z-scores (bias-corrected formulas)
+                n <- length(z_scores)
+                m1 <- mean(z_scores)
+                m2 <- sum((z_scores - m1)^2)
+                m3 <- sum((z_scores - m1)^3)
+                m4 <- sum((z_scores - m1)^4)
+                s1 <- sd(z_scores)
+                
+                # Bias-corrected skewness
+                skewness <- n * m3 / ((n-1) * (n-2) * s1^3)
+                
+                # Bias-corrected excess kurtosis
+                kurtosis <- (n * (n+1) * m4 - 3 * m2^2 * (n-1)) / ((n-1) * (n-2) * (n-3) * s1^4)
+                
+                # 4. Adaptive normality test based on sample size
+                if (n <= 5000) {{
+                    # Use Shapiro-Wilk test for smaller samples
+                    normality_stat <- shapiro.test(z_scores)$statistic
+                }} else {{
+                    # Use Anderson-Darling test for larger samples
+                    # Install nortest package if not available
+                    if (!require(nortest, quietly=TRUE)) {{
+                        install.packages("nortest", quiet=TRUE)
+                        library(nortest, quietly=TRUE)
+                    }}
+                    normality_stat <- ad.test(z_scores)$statistic
+                }}
+                
+                # Create results data frame
+                results <- data.frame(
+                    Metric = c("Z_Scores_Mean", "Z_Scores_SD", "Logarithmic_Score", "Skewness", "Kurtosis", "Normality_Test_Statistic"),
+                    Value = c(z_mean, z_sd, logscore, skewness, kurtosis, as.numeric(normality_stat))
+                )
+                results
+                """
+                
+                # Replace y with actual y variable name
+                r_code = re.sub(r'\by\b', self.y_val, r_code)
+                
+                results_r = robjects.r(r_code)
+        
+        # Convert to pandas DataFrame
+        with localconverter(robjects.default_converter + pandas2ri.converter):
+            results_df = robjects.conversion.rpy2py(results_r)
+        
+        # Clean up R environment
+        robjects.r(f'rm({train_data_name})')
+        robjects.r(f'rm({test_data_name})')
+        robjects.r('rm(z_scores)')
+        for param in param_names:
+            robjects.r(f'rm({param})')
+        
+        return results_df
+
 
 
     def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None):
@@ -1437,9 +1569,4 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     }
 
     return results_df, summary
-
-
-
-
-
 
