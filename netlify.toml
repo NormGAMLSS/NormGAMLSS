@@ -1,7 +1,0 @@
-[build]
-  base = "docs"
-  command = "pip install --upgrade pip && pip install jupyter-book==0.15.1 && python -c 'import jupyter_book; print(jupyter_book.__version__)' && jupyter-book build ."
-  publish = "_build/html"
-
-[build.environment]
-  PYTHON_VERSION = "3.10"
