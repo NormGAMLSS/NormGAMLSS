@@ -1,0 +1,15 @@
+image: python:3.10
+
+pages:
+  stage: deploy
+  script:
+    - pip install jupyter-book
+    - cd docs
+    - jupyter-book build .
+    - mkdir -p ../public
+    - cp -r _build/html/* ../public/
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
