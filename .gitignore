@@ -1,0 +1,35 @@
+# Files and folders to ignore (not sync to GitHub)
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Files you don't want to sync
+GAMLSS_python.py
+developing_gamlassV1.ipynb
+developing_gamlassV2.ipynb
+exp_random.py
+fit_GAMLSS.py
+functions_not_needed.py
+lifespan_GAMLSS.ipynb
+lifespan_simpleV1.ipynb
+quick_module_use.py
+simple_submit.sh
+tesing_multi_processing.py
+testing_R_code.r
+testing_lifespanv1.py
+testing_models_lifespan.ipynb
+testing_new_site.py
+
+# Folders you don't want to sync
+others_code/
+lifespan_code/
+
+# Specific files in functions folder to ignore
+functions/temp.py
+functions/temp_functions.py
+
+# Other files
+Rplots.pdf
+*.png

@@ -61,25 +61,10 @@ def keep_logs(log_folder, file_name, save_log=True):
         # Add the file handler to the logger
         logger.addHandler(file_handler)
 
-def run_models(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-               x_vals=['age', 'sex', 'site'], save_models=False, save_dir=None):
+def run_models_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
+                        x_vals=['age', 'sex', 'site'], save_models=False, save_dir=None, eval_data=None, func_name=None):
     """
-    Run and compare GAMLSS models for a given outcome variable.
-
-    Parameters:
-    - y_val (str): The name of the outcome variable.
-    - df_train (pandas.DataFrame): The training dataset.
-    - additional_features (str or list): Additional feature(s) to include in the target model.
-    - base_formula (dict): Formula specifications for the base model.
-    - target_formula (dict): Formula specifications for the target model.
-    - x_vals (list): List of predictor variables (default is ['age', 'sex', 'site']).
-    - file_name (str): Name of the log file.
-
-    Returns:
-    - dict: A dictionary containing the results, including:
-        - 'y_val': The outcome variable name.
-        - 'results_df': DataFrame with model comparison results.
-        - 'summary': Summary of the model comparison.
+    Run and compare GAMLSS models for a given outcome variable with optional evaluation.
     """
     
     logging.info(f"Running models for y_val: {y_val}")
@@ -122,9 +107,44 @@ def run_models(create_model_func, y_val, df_train, additional_features, base_for
 
     # Compare the models and save if requested
     results_df, summary = compare_models_and_save(model_base_func, model_target_func, 
-                                                                 data=df_subset, 
-                                                                 save_models=save_models, 
-                                                                 save_dir=save_dir)
+                                                 data=df_subset, 
+                                                 save_models=save_models, 
+                                                 save_dir=save_dir)
+
+    # Run evaluations immediately if eval_data is provided
+    eval_results = {}
+    if eval_data is not None and func_name is not None:
+        # Fit models again for evaluation (since compare_models_and_save doesn't return model objects)
+        base_model = model_base_func(df_subset)
+        target_model = model_target_func(df_subset)
+        
+        # Evaluate base model
+        try:
+            base_eval = base_model.evaluate(eval_data, df_subset, func_name=func_name)
+            eval_results['base'] = base_eval
+            logging.info(f"Successfully evaluated base model for {y_val}")
+        except Exception as e:
+            logging.error(f"Error evaluating base model for {y_val}: {e}")
+            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+            dummy_result = pd.DataFrame({
+                'Metric': dummy_metrics,
+                'Value': [np.nan] * len(dummy_metrics)
+            })
+            eval_results['base'] = dummy_result
+        
+        # Evaluate target model
+        try:
+            target_eval = target_model.evaluate(eval_data, df_subset, func_name=func_name)
+            eval_results['target'] = target_eval
+            logging.info(f"Successfully evaluated target model for {y_val}")
+        except Exception as e:
+            logging.error(f"Error evaluating target model for {y_val}: {e}")
+            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+            dummy_result = pd.DataFrame({
+                'Metric': dummy_metrics,
+                'Value': [np.nan] * len(dummy_metrics)
+            })
+            eval_results['target'] = dummy_result
 
     # Clean up: remove additional features from R environment
     for i, feature_name in enumerate(additional_features):
@@ -136,41 +156,90 @@ def run_models(create_model_func, y_val, df_train, additional_features, base_for
     return {
         'y_val': y_val,
         'results_df': results_df,
-        'summary': summary
+        'summary': summary,
+        'eval_results': eval_results if eval_data is not None else None
     }
 
 
-# Reason to define this function separately is because we are using multiprocessing and we need to make sure that the function is
-# pikcleable. The issue comes from our main function "model_func" being nested inside "create_model_func" which make it not pickleable as
-# "Nested functions are not picklable by default"
-def model_comparison_wrapper(args):
-    y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models = args
+def model_comparison_wrapper_with_eval(args):
+    """
+    Wrapper function for model comparison with evaluation support.
+    """
+    y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, func_name = args
     
     cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
+    eval_cache_file = os.path.join(cache_dir, f"{y_val}_eval_result.pkl")
     save_dir = os.path.join(cache_dir, 'saved_models')
     
+    # Check if both results and evaluations are cached
     if os.path.exists(cache_file) and not force_overwrite:
         logging.info(f"Loading cached result for {y_val}")
         with open(cache_file, 'rb') as f:
-            return pickle.load(f)
+            cached_result = pickle.load(f)
+        
+        cached_eval = None
+        if eval_data is not None and os.path.exists(eval_cache_file):
+            with open(eval_cache_file, 'rb') as f:
+                cached_eval = pickle.load(f)
+            cached_result['eval_results'] = cached_eval
+        
+        return cached_result
     else:
         if save_models:
             os.makedirs(save_dir, exist_ok=True)        
-        result = run_models(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                            x_vals, save_models, save_dir)
+        
+        result = run_models_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
+                                    x_vals, save_models, save_dir, eval_data, func_name)
         
         os.makedirs(cache_dir, exist_ok=True)
 
+        # Cache main results
+        main_result = {
+            'y_val': result['y_val'],
+            'results_df': result['results_df'],
+            'summary': result['summary']
+        }
         with open(cache_file, 'wb') as f:
-            pickle.dump(result, f)
+            pickle.dump(main_result, f)
+        
+        # Cache evaluation results separately if any
+        if result['eval_results'] is not None:
+            with open(eval_cache_file, 'wb') as f:
+                pickle.dump(result['eval_results'], f)
         
         logging.info(f"Cached result for {y_val}")
         return result
 
 
+def process_model_comparison_eval_results(all_results, y_val_columns):
+    """
+    Process evaluation results from model comparison into the desired format.
+    """
+    eval_results_dict = {}
+    
+    for result in all_results:
+        y_val = result['y_val']
+        eval_data = result.get('eval_results')
+        
+        if eval_data and 'base' in eval_data and 'target' in eval_data:
+            # Create DataFrame with metrics as rows and models as columns
+            base_metrics = eval_data['base'].copy()
+            target_metrics = eval_data['target'].copy()
+            
+            # Merge base and target results
+            merged_eval = base_metrics.rename(columns={'Value': 'base'})
+            merged_eval['target'] = target_metrics['Value'].values
+            
+            # Set Metric as index
+            merged_eval = merged_eval.set_index('Metric')
+            eval_results_dict[y_val] = merged_eval
+    
+    return eval_results_dict
+
+
 def model_comparison(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
-                        x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
-                        num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True):
+                    x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
+                    num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True, eval_data=None, func_name=None):
     """
     Run GAMLSS models in parallel or sequentially for multiple outcome variables and compile results.
 
@@ -188,12 +257,14 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
     - `force_overwrite`: Whether to overwrite existing cached results (default: False)
     - `save_models`: Whether to save fitted models (default: False)
     - `use_multiprocessing`: Whether to use multiprocessing (default: True)
-
+    - `eval_data`: DataFrame for evaluation (default: None, no evaluation performed)
+    - `func_name`: Name of the function to use for evaluation (default: None, uses the one from the model)
 
     Returns:
-    - tuple: (comparison_df, summary_df)
+    - tuple: (comparison_df, summary_df) or (comparison_df, summary_df, eval_results) if eval_data provided
         comparison_df (pd.DataFrame): Comparison of base and target models.
         summary_df (pd.DataFrame): Summary of best models and their differences.
+        eval_results (dict): Evaluation results for each y_val (only if eval_data provided)
     """
 
     # Set up folders and logging
@@ -213,13 +284,17 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
     keep_logs(log_folder, 'log_file.log', save_log)
 
-
     if num_cores is None:
         num_cores = 4
         
     logging.info(f"Using {'multiprocessing' if use_multiprocessing else 'for loop'} for processing")
     if use_multiprocessing:
         logging.info(f"Using {num_cores} cores for multiprocessing")
+
+    # Extract func_name if evaluation is requested
+    if eval_data is not None:
+        func_name = extract_func_name_from_model(create_model_func)
+        logging.info(f"Detected distribution family: {func_name}")
 
     # Check which y_vals are already processed
     processed_y_vals = [y_val for y_val in y_val_columns 
@@ -232,19 +307,28 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            args = [(y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models) for y_val in to_process_y_vals]
-            new_results = pool.map(model_comparison_wrapper, args)
+            args = [(y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, func_name) for y_val in to_process_y_vals]
+            new_results = pool.map(model_comparison_wrapper_with_eval, args)
     else:
         new_results = []
         for y_val in tqdm(to_process_y_vals, desc="Processing y_vals"):
-            result = model_comparison_wrapper((y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models))
+            result = model_comparison_wrapper_with_eval((y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, func_name))
             new_results.append(result)
 
     # Load cached results
     cached_results = []
     for y_val in processed_y_vals:
         with open(os.path.join(cache_dir, f"{y_val}_result.pkl"), 'rb') as f:
-            cached_results.append(pickle.load(f))
+            cached_result = pickle.load(f)
+        
+        # Load cached evaluation results if they exist
+        eval_cache_file = os.path.join(cache_dir, f"{y_val}_eval_result.pkl")
+        if eval_data is not None and os.path.exists(eval_cache_file):
+            with open(eval_cache_file, 'rb') as f:
+                cached_eval = pickle.load(f)
+            cached_result['eval_results'] = cached_eval
+        
+        cached_results.append(cached_result)
 
     results = cached_results + new_results
 
@@ -275,16 +359,34 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
     comparison_df['AIC_diff'] = comparison_df['base_AIC'] - comparison_df['target_AIC']
     comparison_df['BIC_diff'] = comparison_df['base_BIC'] - comparison_df['target_BIC']
 
-                                            
     summary_df = pd.DataFrame(summary_results, columns=['y_val', 'Best_Model_AIC', 'AIC_Diff',
                                                         'Best_Model_BIC', 'BIC_Diff'])
 
+    # Save main results
     comparison_df.to_csv(os.path.join(main_folder, 'comparison_df.csv'), index=False)
     summary_df.to_csv(os.path.join(main_folder, 'summary_df.csv'), index=False)
 
+    # Process and save evaluation results if available
+    eval_results = None
+    if eval_data is not None:
+        logging.info("Processing evaluation results...")
+        
+        eval_results = process_model_comparison_eval_results(results, y_val_columns)
+        
+        if eval_results:
+            # Save evaluation results
+            eval_results_folder = os.path.join(main_folder, 'evaluation_results')
+            os.makedirs(eval_results_folder, exist_ok=True)
+            
+            for y_val, eval_df in eval_results.items():
+                eval_df.to_csv(os.path.join(eval_results_folder, f'{y_val}_evaluation.csv'))
+            
+            logging.info(f"Evaluation results saved to {eval_results_folder}")
 
-
-    return comparison_df, summary_df
+    if eval_results is not None:
+        return comparison_df, summary_df, eval_results
+    else:
+        return comparison_df, summary_df
 
 
 
@@ -299,19 +401,61 @@ import pickle
 import logging
 import rpy2.robjects as robjects
 from rpy2.robjects.packages import importr
-
+import re
+import inspect
 stats = importr('stats')
 
-def run_single_y_val(args):
-    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names = args
+import re
+import inspect
+
+def extract_func_name_from_model(create_model_func):
+    """
+    Extract the family/distribution name from the create_model_func by inspecting its source code.
+    """
+    try:
+        # Get the source code of the create_model_func
+        source = inspect.getsource(create_model_func)
+        
+        # Use regex to find family = SOMETHING()
+        pattern = r'family\s*=\s*([A-Z]+)\s*\(\)'
+        match = re.search(pattern, source)
+        
+        if match:
+            return match.group(1)
+        else:
+            return 'SHASH'  # Default fallback
+            
+    except Exception as e:
+        logging.warning(f"Could not extract func_name automatically: {e}")
+        return 'SHASH'  # Default fallback
+
+
+def run_single_y_val_with_eval(args):
+    """
+    Modified version of run_single_y_val that also runs evaluation immediately after fitting.
+    """
+    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, func_name = args
+    
     cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
+    eval_cache_file = os.path.join(cache_dir, f"{y_val}_eval_result.pkl")
+    
+    # Check if both results and evaluations are cached
     if os.path.exists(cache_file) and not force_overwrite:
         logging.info(f"Loading cached result for {y_val}")
         with open(cache_file, 'rb') as f:
-            return pickle.load(f)
+            cached_result = pickle.load(f)
+        
+        cached_eval = None
+        if eval_data is not None and os.path.exists(eval_cache_file):
+            with open(eval_cache_file, 'rb') as f:
+                cached_eval = pickle.load(f)
+        
+        return cached_result, cached_eval
     
     logging.info(f"Processing {y_val}")
     results = []
+    eval_results = []
+    
     for i, (formula, formula_name) in enumerate(zip(formulas, formula_names), 1):
         model_name = f"model_{y_val}_{formula_name}"
         model_func = create_model_func(
@@ -324,9 +468,12 @@ def run_single_y_val(args):
             tau_formula=formula['tau_formula']
         )
         model = model_func(df_train)
+        
+        # Calculate AIC, BIC, and convergence
         aic = stats.AIC(robjects.r[model.model_name])[0]
         bic = stats.BIC(robjects.r[model.model_name])[0]
         converged = robjects.r[model.model_name].rx2('converged')[0]
+        
         results.append({
             'formula': formula_name,
             'AIC': aic,
@@ -334,18 +481,77 @@ def run_single_y_val(args):
             'converged': converged
         })
         
+        # Run evaluation immediately while R object exists
+        if eval_data is not None:
+            try:
+                eval_result = model.evaluate(eval_data, df_train, func_name=func_name)
+                eval_results.append({
+                    'formula': formula_name,
+                    'eval_metrics': eval_result
+                })
+                logging.info(f"Successfully evaluated {formula_name} for {y_val}")
+            except Exception as e:
+                logging.error(f"Error evaluating model {formula_name} for {y_val}: {e}")
+                # Create dummy results with NaN values
+                dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+                dummy_result = pd.DataFrame({
+                    'Metric': dummy_metrics,
+                    'Value': [np.nan] * len(dummy_metrics)
+                })
+                eval_results.append({
+                    'formula': formula_name,
+                    'eval_metrics': dummy_result
+                })
+        
+        # Save model if requested
         if save_models:
             model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
     
+    # Cache results
     with open(cache_file, 'wb') as f:
         pickle.dump(results, f)
     
-    return results
+    # Cache evaluation results if any
+    if eval_data is not None and eval_results:
+        with open(eval_cache_file, 'wb') as f:
+            pickle.dump(eval_results, f)
+    
+    return results, eval_results if eval_data is not None else None
+
+
+def process_evaluation_results(all_eval_results, y_val_columns, formula_names):
+    """
+    Process evaluation results into the desired format.
+    """
+    eval_results_dict = {}
+    
+    for i, y_val in enumerate(y_val_columns):
+        if i < len(all_eval_results) and all_eval_results[i] is not None:
+            eval_data_for_y = all_eval_results[i]
+            
+            # Create DataFrame with metrics as rows and formulas as columns
+            if eval_data_for_y:
+                # Start with the first formula's metrics
+                merged_eval = eval_data_for_y[0]['eval_metrics'].copy()
+                merged_eval = merged_eval.rename(columns={'Value': eval_data_for_y[0]['formula']})
+                
+                # Add other formulas as columns
+                for j in range(1, len(eval_data_for_y)):
+                    formula_name = eval_data_for_y[j]['formula']
+                    formula_metrics = eval_data_for_y[j]['eval_metrics']
+                    merged_eval[formula_name] = formula_metrics['Value'].values
+                
+                # Set Metric as index
+                merged_eval = merged_eval.set_index('Metric')
+                eval_results_dict[y_val] = merged_eval
+    
+    return eval_results_dict
+
 
 def run_multiple_formula_models(create_model_func, y_val_columns, df_train, formulas, 
                                 x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
                                 num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True,
-                                formula_names=None): 
+                                formula_names=None, eval_data=None, func_name=None): 
     """
     The `run_multiple_formula_models` function allows you to compare multiple GAMLSS model formulas across different y-values. It supports parallel processing for efficiency.
 
@@ -363,8 +569,9 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     - `save_models`: Whether to save fitted models (default: False)
     - `use_multiprocessing`: Whether to use multiprocessing (default: True)
     - `formula_names`: List of names for the formulas (default: None, uses "formula1", "formula2", etc.)
+    - `eval_data`: DataFrame for evaluation (default: None, no evaluation performed)
+    - `func_name`: Name of the function to use for evaluation (default: None, uses the one from the model)
     """
-
 
     # Set up folders and logging
     if main_folder is None:
@@ -384,13 +591,11 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     if save_models:
         os.makedirs(save_dir, exist_ok=True)      
 
-
     if num_cores is None:
         num_cores = 4
         
     if save_log:
         keep_logs(log_folder, 'log_file.log', save_log)
-
 
     if num_cores is None:
         num_cores = mp.cpu_count()
@@ -402,21 +607,31 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     if formula_names is None:
         formula_names = [f"formula{i}" for i in range(1, len(formulas) + 1)]
     
-    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names) 
+    # Extract func_name if evaluation is requested
+    if eval_data is not None:
+        if func_name is None:
+            func_name = extract_func_name_from_model(create_model_func)
+            logging.info(f"Detected distribution family: {func_name}")
+
+    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, func_name) 
                  for y_val in y_val_columns]
 
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            all_results = list(tqdm(pool.imap(run_single_y_val, args_list), total=len(y_val_columns)))
+            all_results = list(tqdm(pool.imap(run_single_y_val_with_eval, args_list), total=len(y_val_columns)))
     else:
-        all_results = [run_single_y_val(args) for args in tqdm(args_list)]
+        all_results = [run_single_y_val_with_eval(args) for args in tqdm(args_list)]
+
+    # Separate results and evaluation results
+    results_only = [result[0] for result in all_results]
+    eval_results_only = [result[1] for result in all_results] if eval_data is not None else None
 
     # Prepare comparison DataFrame
     comparison_data = []
     convergence_data = []
     summary_data = []
 
-    for y_val, results in zip(y_val_columns, all_results):
+    for y_val, results in zip(y_val_columns, results_only):
         row = {'y_val': y_val}
         conv_row = {'y_val': y_val}
         for result in results:
@@ -450,8 +665,26 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     convergence_df.to_csv(os.path.join(main_folder, 'convergence_df.csv'), index=False)
     summary_df.to_csv(os.path.join(main_folder, 'summary_df.csv'), index=False)
 
-    return comparison_df, convergence_df, summary_df
+    # Process and save evaluation results if available
+    eval_results = None
+    if eval_data is not None and eval_results_only:
+        logging.info("Processing evaluation results...")
+        
+        eval_results = process_evaluation_results(eval_results_only, y_val_columns, formula_names)
+        
+        # Save evaluation results
+        eval_results_folder = os.path.join(main_folder, 'evaluation_results')
+        os.makedirs(eval_results_folder, exist_ok=True)
+        
+        for y_val, eval_df in eval_results.items():
+            eval_df.to_csv(os.path.join(eval_results_folder, f'{y_val}_evaluation.csv'))
+        
+        logging.info(f"Evaluation results saved to {eval_results_folder}")
 
+    if eval_results is not None:
+        return comparison_df, convergence_df, summary_df, eval_results
+    else:
+        return comparison_df, convergence_df, summary_df
 
 
 
@@ -461,8 +694,10 @@ import time
 
 
 def run_single_permutation(args):
-    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir = args
-    
+    """
+    Run a single permutation with optional evaluation.
+    """
+    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, func_name, eval_permutations = args
     
     start_time = time.time()
     logging.info(f"Starting permutation for {y_val} with seed {seed}")
@@ -512,10 +747,39 @@ def run_single_permutation(args):
             'Converged_base': robjects.r[m_base.model_name].rx2('converged')[0]
         }
         
+        # Evaluate permuted models if requested
+        if eval_permutations and eval_data is not None and func_name is not None:
+            logging.info(f"Evaluating permuted models for {y_val} with seed {seed}")
+            
+            # Evaluate base model
+            try:
+                base_eval = m_base.evaluate(eval_data, permuted_data, func_name=func_name)
+                result['eval_base'] = base_eval
+            except Exception as e:
+                logging.error(f"Error evaluating permuted base model for {y_val} seed {seed}: {e}")
+                dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+                dummy_result = pd.DataFrame({
+                    'Metric': dummy_metrics,
+                    'Value': [np.nan] * len(dummy_metrics)
+                })
+                result['eval_base'] = dummy_result
+            
+            # Evaluate target model
+            try:
+                target_eval = m_target.evaluate(eval_data, permuted_data, func_name=func_name)
+                result['eval_target'] = target_eval
+            except Exception as e:
+                logging.error(f"Error evaluating permuted target model for {y_val} seed {seed}: {e}")
+                dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+                dummy_result = pd.DataFrame({
+                    'Metric': dummy_metrics,
+                    'Value': [np.nan] * len(dummy_metrics)
+                })
+                result['eval_target'] = dummy_result
+        
         if save_models and save_dir:
             m_base.save_model(os.path.join(save_dir, f"{m_base.model_name}.rds"))
             m_target.save_model(os.path.join(save_dir, f"{m_target.model_name}.rds"))
-
 
         end_time = time.time()
         logging.info(f"Permutation completed successfully for {y_val} with seed {seed}. Time taken: {end_time - start_time:.2f} seconds")
@@ -529,12 +793,15 @@ def run_single_permutation(args):
         return None
 
 
-
-def run_permutation_test(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                         x_vals, n_permutations, num_cores, permutation_seeds, use_multiprocessing=True, save_models=False, save_dir=None):
-    
+def run_permutation_test_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
+                                  x_vals, n_permutations, num_cores, permutation_seeds, use_multiprocessing=True, 
+                                  save_models=False, save_dir=None, eval_data=None, func_name=None, eval_permutations=False):
+    """
+    Run permutation test with optional evaluation of unshuffled models and optionally permuted models.
+    """
     
     logging.info(f"Starting permutation test for {y_val} with {n_permutations} permutations")
+    logging.info(f"Eval permutations: {eval_permutations}")
 
     # Ensure additional_features is a list
     if isinstance(additional_features, str):
@@ -566,17 +833,49 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
     m_base_unshuffled = model_base_unshuffled(df_train)
     m_target_unshuffled = model_target_unshuffled(df_train)
 
-    if save_models and save_dir:
-        m_base_unshuffled.save_model(os.path.join(save_dir, f"{m_base_unshuffled.model_name}.rds"))
-        m_target_unshuffled.save_model(os.path.join(save_dir, f"{m_target_unshuffled.model_name}.rds"))
-
-
+    # Calculate unshuffled model metrics
     aic_target_unshuffled = stats.AIC(robjects.r[m_target_unshuffled.model_name])[0]
     aic_base_unshuffled = stats.AIC(robjects.r[m_base_unshuffled.model_name])[0]
     bic_target_unshuffled = stats.BIC(robjects.r[m_target_unshuffled.model_name])[0]
     bic_base_unshuffled = stats.BIC(robjects.r[m_base_unshuffled.model_name])[0]
     aic_diff_unshuffled = aic_base_unshuffled - aic_target_unshuffled
     bic_diff_unshuffled = bic_base_unshuffled - bic_target_unshuffled
+
+    # Run evaluations on unshuffled models if eval_data is provided
+    eval_results_unshuffled = {}
+    if eval_data is not None and func_name is not None:
+        # Evaluate base model
+        try:
+            base_eval = m_base_unshuffled.evaluate(eval_data, df_train, func_name=func_name)
+            eval_results_unshuffled['base'] = base_eval
+            logging.info(f"Successfully evaluated unshuffled base model for {y_val}")
+        except Exception as e:
+            logging.error(f"Error evaluating unshuffled base model for {y_val}: {e}")
+            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+            dummy_result = pd.DataFrame({
+                'Metric': dummy_metrics,
+                'Value': [np.nan] * len(dummy_metrics)
+            })
+            eval_results_unshuffled['base'] = dummy_result
+        
+        # Evaluate target model
+        try:
+            target_eval = m_target_unshuffled.evaluate(eval_data, df_train, func_name=func_name)
+            eval_results_unshuffled['target'] = target_eval
+            logging.info(f"Successfully evaluated unshuffled target model for {y_val}")
+        except Exception as e:
+            logging.error(f"Error evaluating unshuffled target model for {y_val}: {e}")
+            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic']
+            dummy_result = pd.DataFrame({
+                'Metric': dummy_metrics,
+                'Value': [np.nan] * len(dummy_metrics)
+            })
+            eval_results_unshuffled['target'] = dummy_result
+
+    # Save unshuffled models if requested
+    if save_models and save_dir:
+        m_base_unshuffled.save_model(os.path.join(save_dir, f"{m_base_unshuffled.model_name}.rds"))
+        m_target_unshuffled.save_model(os.path.join(save_dir, f"{m_target_unshuffled.model_name}.rds"))
 
     # Prepare permuted datasets
     permuted_datasets = []
@@ -589,13 +888,13 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
     # Run permutations
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir) 
+            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, func_name, eval_permutations) 
                          for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations])]
             results = pool.map(run_single_permutation, args_list)
     else:
         results = []
         for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations]):
-            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir)
+            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, func_name, eval_permutations)
             results.append(run_single_permutation(args))
 
     # Filter out None results (failed permutations)
@@ -603,7 +902,20 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
 
     # Process results
     if valid_results:
-        permutation_df = pd.DataFrame(valid_results)
+        # Extract basic permutation results (AIC/BIC)
+        basic_results = []
+        eval_results_permuted = {'base': [], 'target': []} if eval_permutations else None
+        
+        for result in valid_results:
+            basic_result = {k: v for k, v in result.items() if not k.startswith('eval_')}
+            basic_results.append(basic_result)
+            
+            # Collect evaluation results if eval_permutations is True
+            if eval_permutations and 'eval_base' in result and 'eval_target' in result:
+                eval_results_permuted['base'].append(result['eval_base'])
+                eval_results_permuted['target'].append(result['eval_target'])
+        
+        permutation_df = pd.DataFrame(basic_results)
         permutation_diff_aic = permutation_df['AIC_base'] - permutation_df['AIC_target']
         permutation_diff_bic = permutation_df['BIC_base'] - permutation_df['BIC_target']
         
@@ -623,10 +935,25 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
             'Permuted BIC_diff': list(permutation_diff_bic),
             'P-value (AIC)': p_value_aic,
             'P-value (BIC)': p_value_bic,
-            'Convergence Rate': [convergence_rate_target, convergence_rate_base]
+            'Convergence Rate': [convergence_rate_target, convergence_rate_base],
+            'eval_results_unshuffled': eval_results_unshuffled if eval_data is not None else None,
+            'eval_results_permuted': eval_results_permuted if eval_permutations else None
         }
     else:
-        perm_result = None
+        perm_result = {
+            'y_val': y_val,
+            'Unshuffled AIC_target': aic_target_unshuffled,
+            'Unshuffled AIC_base': aic_base_unshuffled,
+            'Unshuffled AIC_diff': aic_diff_unshuffled,
+            'Unshuffled BIC_diff': bic_diff_unshuffled,
+            'Permuted AIC_diff': [],
+            'Permuted BIC_diff': [],
+            'P-value (AIC)': np.nan,
+            'P-value (BIC)': np.nan,
+            'Convergence Rate': [np.nan, np.nan],
+            'eval_results_unshuffled': eval_results_unshuffled if eval_data is not None else None,
+            'eval_results_permuted': None
+        }
         logging.warning(f"No valid permutations for {y_val}")
 
     # Clean up R environment
@@ -638,11 +965,103 @@ def run_permutation_test(create_model_func, y_val, df_train, additional_features
     return perm_result
 
 
+def process_permutation_eval_results(permutation_results, eval_permutations=False):
+    """
+    Process evaluation results from permutation testing into the desired format.
+    """
+    eval_results_dict = {}
+    permuted_eval_results_dict = {} if eval_permutations else None
     
+    for y_val, result_data in permutation_results.items():
+        # Process unshuffled evaluation results
+        eval_data_unshuffled = result_data.get('eval_results_unshuffled')
+        
+        if eval_data_unshuffled and 'base' in eval_data_unshuffled and 'target' in eval_data_unshuffled:
+            # Create DataFrame with metrics as rows and models as columns
+            base_metrics = eval_data_unshuffled['base'].copy()
+            target_metrics = eval_data_unshuffled['target'].copy()
+            
+            # Merge base and target results
+            merged_eval = base_metrics.rename(columns={'Value': 'base'})
+            merged_eval['target'] = target_metrics['Value'].values
+            
+            # Set Metric as index
+            merged_eval = merged_eval.set_index('Metric')
+            eval_results_dict[y_val] = merged_eval
+        
+        # Process permuted evaluation results if available
+        if eval_permutations:
+            eval_data_permuted = result_data.get('eval_results_permuted')
+            
+            if eval_data_permuted and eval_data_permuted['base'] and eval_data_permuted['target']:
+                # Process permuted evaluation results into summary statistics
+                base_permuted = eval_data_permuted['base']
+                target_permuted = eval_data_permuted['target']
+                
+                if base_permuted and target_permuted:
+                    # Get metric names from first result
+                    metrics = base_permuted[0]['Metric'].values
+                    
+                    # Calculate summary stats for each metric
+                    permuted_summary = {}
+                    for metric in metrics:
+                        base_values = [df[df['Metric'] == metric]['Value'].iloc[0] for df in base_permuted]
+                        target_values = [df[df['Metric'] == metric]['Value'].iloc[0] for df in target_permuted]
+                        
+                        # Filter out NaN values
+                        base_values = [v for v in base_values if not pd.isna(v)]
+                        target_values = [v for v in target_values if not pd.isna(v)]
+                        
+                        if base_values and target_values:
+                            permuted_summary[metric] = {
+                                'base_mean': np.mean(base_values),
+                                'base_std': np.std(base_values),
+                                'target_mean': np.mean(target_values),
+                                'target_std': np.std(target_values),
+                                'base_values': base_values,
+                                'target_values': target_values
+                            }
+                    
+                    permuted_eval_results_dict[y_val] = permuted_summary
+    
+    if eval_permutations:
+        return eval_results_dict, permuted_eval_results_dict
+    else:
+        return eval_results_dict
+
+
 def run_models_with_permutation(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
                                 x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
                                 num_cores=None, force_overwrite=False, n_permutations=None, random_seed=None,
-                                use_multiprocessing=True, save_models=False):
+                                use_multiprocessing=True, save_models=False, eval_data=None, eval_permutations=False, func_name=None):
+    """
+    Run GAMLSS models with permutation testing and optional evaluation.
+
+    Parameters:
+    - `create_model_func`: Function to create a GAMLSS model
+    - `y_val_columns`: List of y-value column names to model
+    - `df_train`: Training dataframe
+    - `additional_features`: Additional features to include in the target model
+    - `base_formula`: Dictionary specifying the base model formula
+    - `target_formula`: Dictionary specifying the target model formula
+    - `x_vals`: List of predictor variables (default: ['age', 'sex', 'site'])
+    - `main_folder`: Folder for saving results and logs (default: 'results')
+    - `save_log`: Whether to save logs (default: True)
+    - `num_cores`: Number of CPU cores to use for multiprocessing
+    - `force_overwrite`: Whether to overwrite existing cached results (default: False)
+    - `n_permutations`: Number of permutations to perform
+    - `random_seed`: Seed for random number generator (default: 0)
+    - `use_multiprocessing`: Whether to use multiprocessing for permutations (default: True)
+    - `save_models`: Whether to save fitted models (default: False)
+    - `eval_data`: DataFrame for evaluation (default: None, no evaluation performed)
+    - `eval_permutations`: Whether to evaluate each permutation (default: False, only evaluates unshuffled models)
+    - `func_name`: Name of the function to use for evaluation (default: None, uses the one from the model)
+
+    Returns:
+    - permutation_df: DataFrame with permutation test results
+    - eval_results: Dictionary with unshuffled evaluation results (only if eval_data provided)
+    - permuted_eval_results: Dictionary with permuted evaluation results (only if eval_data and eval_permutations provided)
+    """
 
     # Set up folders and logging
     if main_folder is None:
@@ -662,13 +1081,13 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     if save_models:
         os.makedirs(save_dir, exist_ok=True)      
 
-
     if save_log:
         keep_logs(log_folder, 'log_file.log', save_log)
     
     logging.info(f"Main folder: {main_folder}")
     logging.info(f"Cache folder: {cache_dir}")
     logging.info(f"Log folder: {log_folder}")
+    logging.info(f"Evaluate permutations: {eval_permutations}")
     
     if num_cores is None:
         num_cores = mp.cpu_count()
@@ -687,30 +1106,53 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         permutation_seeds = None
         logging.info("No permutations requested")
     
+    # Extract func_name if evaluation is requested
+    if eval_data is not None:
+        if func_name is None:
+            func_name = extract_func_name_from_model(create_model_func)
+            logging.info(f"Detected distribution family: {func_name}")
+    
     permutation_results = {}
     
     for y_val in tqdm(y_val_columns, desc="Processing y_val columns"):
         cache_file = os.path.join(cache_dir, f"{y_val}_perm_result.pkl")
+        eval_cache_file = os.path.join(cache_dir, f"{y_val}_perm_eval_result.pkl")
         
         if os.path.exists(cache_file) and not force_overwrite:
             logging.info(f"Loading cached permutation result for {y_val}")
             with open(cache_file, 'rb') as f:
                 perm_result = pickle.load(f)
+            
+            # Load cached evaluation results if they exist
+            if eval_data is not None and os.path.exists(eval_cache_file):
+                with open(eval_cache_file, 'rb') as f:
+                    cached_eval = pickle.load(f)
+                perm_result.update(cached_eval)
         else:
             logging.info(f"Processing permutation for {y_val}")
             
-            # Run permutation test
+            # Run permutation test with evaluation
             if n_permutations is not None:
-                perm_result = run_permutation_test(create_model_func, y_val, df_train, additional_features, 
-                                                base_formula, target_formula, x_vals, 
-                                                n_permutations, num_cores, permutation_seeds,
-                                                use_multiprocessing=use_multiprocessing,
-                                                save_models=save_models,
-                                                save_dir=save_dir)
+                perm_result = run_permutation_test_with_eval(create_model_func, y_val, df_train, additional_features, 
+                                                           base_formula, target_formula, x_vals, 
+                                                           n_permutations, num_cores, permutation_seeds,
+                                                           use_multiprocessing=use_multiprocessing,
+                                                           save_models=save_models,
+                                                           save_dir=save_dir,
+                                                           eval_data=eval_data,
+                                                           func_name=func_name,
+                                                           eval_permutations=eval_permutations)
                 
-                # Cache the permutation results
+                # Cache the main permutation results (without eval_results to avoid duplication)
+                main_result = {k: v for k, v in perm_result.items() if not k.startswith('eval_results')}
                 with open(cache_file, 'wb') as f:
-                    pickle.dump(perm_result, f)
+                    pickle.dump(main_result, f)
+                
+                # Cache evaluation results separately if any
+                eval_results_to_cache = {k: v for k, v in perm_result.items() if k.startswith('eval_results')}
+                if eval_results_to_cache:
+                    with open(eval_cache_file, 'wb') as f:
+                        pickle.dump(eval_results_to_cache, f)
                 
                 logging.info(f"Cached permutation results for {y_val}")
             else:
@@ -719,9 +1161,14 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         if perm_result is not None:
             permutation_results[y_val] = perm_result
 
-    # Save results
+    # Save main permutation results
     if permutation_results:
-        permutation_df = pd.DataFrame(permutation_results).T
+        # Create DataFrame without eval_results columns
+        permutation_data = {}
+        for y_val, result in permutation_results.items():
+            permutation_data[y_val] = {k: v for k, v in result.items() if not k.startswith('eval_results')}
+        
+        permutation_df = pd.DataFrame(permutation_data).T
         # Ensure y_val is the first column
         cols = permutation_df.columns.tolist()
         cols.insert(0, cols.pop(cols.index('y_val')))
@@ -730,4 +1177,58 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         permutation_df.to_csv(os.path.join(main_folder, 'permutation_results.csv'), index=False)
         logging.info(f"Saved permutation results to {os.path.join(main_folder, 'permutation_results.csv')}")
 
-    return permutation_df if permutation_results else None
+        # Process and save evaluation results if available
+        eval_results = None
+        permuted_eval_results = None
+        
+        if eval_data is not None:
+            logging.info("Processing evaluation results...")
+            
+            if eval_permutations:
+                eval_results, permuted_eval_results = process_permutation_eval_results(permutation_results, eval_permutations=True)
+            else:
+                eval_results = process_permutation_eval_results(permutation_results, eval_permutations=False)
+            
+            if eval_results:
+                # Save unshuffled evaluation results
+                eval_results_folder = os.path.join(main_folder, 'evaluation_results')
+                os.makedirs(eval_results_folder, exist_ok=True)
+                
+                for y_val, eval_df in eval_results.items():
+                    eval_df.to_csv(os.path.join(eval_results_folder, f'{y_val}_unshuffled_evaluation.csv'))
+                
+                logging.info(f"Unshuffled evaluation results saved to {eval_results_folder}")
+            
+            if permuted_eval_results:
+                # Save permuted evaluation results summary
+                permuted_eval_folder = os.path.join(main_folder, 'permuted_evaluation_results')
+                os.makedirs(permuted_eval_folder, exist_ok=True)
+                
+                for y_val, permuted_summary in permuted_eval_results.items():
+                    # Convert to DataFrame for easier saving
+                    summary_rows = []
+                    for metric, stats in permuted_summary.items():
+                        summary_rows.append({
+                            'Metric': metric,
+                            'Base_Mean': stats['base_mean'],
+                            'Base_Std': stats['base_std'],
+                            'Target_Mean': stats['target_mean'],
+                            'Target_Std': stats['target_std']
+                        })
+                    summary_df = pd.DataFrame(summary_rows)
+                    summary_df.to_csv(os.path.join(permuted_eval_folder, f'{y_val}_permuted_evaluation_summary.csv'), index=False)
+                
+                logging.info(f"Permuted evaluation results saved to {permuted_eval_folder}")
+
+        # Return results based on what was computed
+        return_values = [permutation_df]
+        
+        if eval_results is not None:
+            return_values.append(eval_results)
+            
+        if permuted_eval_results is not None:
+            return_values.append(permuted_eval_results)
+        
+        return tuple(return_values) if len(return_values) > 1 else return_values[0]
+    else:
+        return None
