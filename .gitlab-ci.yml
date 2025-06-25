@@ -3,13 +3,15 @@ image: python:3.10
 pages:
   stage: deploy
   script:
-    - pip install jupyter-book
+    - pip install --upgrade pip
+    - pip install jupyter-book sphinx
     - cd docs
     - jupyter-book build .
-    - mkdir -p ../public
-    - cp -r _build/html/* ../public/
+    - cd ..
+    - mkdir -p public
+    - cp -r docs/_build/html/* public/
   artifacts:
     paths:
       - public
-  only:
-    - main
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
