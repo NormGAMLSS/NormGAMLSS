@@ -35,3 +35,13 @@ repository:
 html:
   use_issues_button: true
   use_repository_button: true
+
+# Add this to your existing _config.yml
+parse:
+  myst_enable_extensions:
+    - colon_fence
+    - deflist
+    - html_admonition
+    - linkify
+    - substitution
+    - tasklist

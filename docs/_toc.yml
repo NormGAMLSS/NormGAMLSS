@@ -1,9 +1,28 @@
-# Table of contents
-# Learn more at https://jupyterbook.org/customize/toc.html
-
 format: jb-book
 root: intro
 chapters:
 - file: content
-- file: quick_module_use
-- file: references
+- file: markdown
+- file: notebooks
+- file: markdown-notebooks
+- title: GAMLSS Tutorial
+  file: tutorial
+  sections:
+  - file: structuring_data
+  - file: data_preprocessing
+  - file: fitting_models
+  - file: saving_loading_models
+  - file: model_diagnostics
+  - file: model_predictions
+  - file: model_evaluation
+  - file: z_score_calculation
+  - file: z_score_plotting
+  - file: centiles_calculation
+  - file: centiles_plotting
+  - file: continuous_centiles
+  - file: centile_positions
+  - file: multiple_formula_comparison
+  - file: base_target_comparison
+  - file: permutation_testing
+  - file: brain_surface_visualization
+  - file: multisite_transfer
