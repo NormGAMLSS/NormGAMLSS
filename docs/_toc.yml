@@ -1,28 +1,62 @@
 format: jb-book
 root: intro
-chapters:
-- file: content
-- file: markdown
-- file: notebooks
-- file: markdown-notebooks
-- title: GAMLSS Tutorial
-  file: tutorial
-  sections:
-  - file: structuring_data
-  - file: data_preprocessing
-  - file: fitting_models
-  - file: saving_loading_models
-  - file: model_diagnostics
-  - file: model_predictions
-  - file: model_evaluation
-  - file: z_score_calculation
-  - file: z_score_plotting
-  - file: centiles_calculation
-  - file: centiles_plotting
-  - file: continuous_centiles
-  - file: centile_positions
-  - file: multiple_formula_comparison
-  - file: base_target_comparison
-  - file: permutation_testing
-  - file: brain_surface_visualization
-  - file: multisite_transfer
+parts:
+- caption: Getting Started
+  chapters:
+  - file: content
+  - file: markdown
+  - file: notebooks
+  - file: markdown-notebooks
+  - file: installation
+  - file: quick_start
+- caption: Understanding GAMLSS
+  chapters:
+  - file: gamlss_theory
+  - file: distributions_overview
+  - file: link_functions
+- caption: R Integration
+  chapters:
+  - file: rpy2_setup
+  - file: using_r_packages
+  - file: important_r_functions
+- caption: Basic Usage
+  chapters:
+  - file: notebooks/structuring_data
+  - file: notebooks/data_preprocessing
+- caption: Model Specification
+  chapters:
+  - file: formula_syntax
+  - file: random_effects
+  - file: smoothing_terms
+  - file: advanced_formulas
+- caption: Model Fitting and Diagnostics
+  chapters:
+  - file: notebooks/fitting_models
+  - file: notebooks/model_diagnostics
+- caption: Model Evaluation
+  chapters:
+  - file: notebooks/model_predictions
+  - file: notebooks/model_evaluation
+  - file: notebooks/z_score_calculation
+  - file: notebooks/z_score_plotting
+  - file: notebooks/centiles_calculation
+  - file: notebooks/centiles_plotting
+  - file: notebooks/continuous_centiles
+  - file: notebooks/centile_positions
+- caption: Advanced Features
+  chapters:
+  - file: model_comparison
+  - file: notebooks/saving_loading_models
+  - file: notebooks/multiple_formula_comparison
+  - file: notebooks/base_target_comparison
+  - file: notebooks/permutation_testing
+- caption: Practical Applications
+  chapters:
+  - file: notebooks/brain_surface_visualization
+  - file: notebooks/multisite_transfer
+- caption: Troubleshooting
+  chapters:
+  - file: common_issues
+  - file: random_effects_troubleshooting
+  - file: convergence_problems
+  - file: faq

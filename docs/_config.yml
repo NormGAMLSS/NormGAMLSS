@@ -1,47 +1,68 @@
-#######################################################################################
-# A default configuration that will be loaded for all jupyter books
-# See the documentation for help and more options: 
-# https://jupyterbook.org/customize/config.html
-
-#######################################################################################
 # Book settings
-title                       : GAMLSS-Python Documentation  # The title of the book. Will be placed in the left navbar.
-author                      : nsharma3150  # The author of the book
-copyright                   : "2025"  # Copyright year to be placed in the footer
-logo                        : logo.png  # A path to the book logo
+title: GAMLSS Tutorial Documentation
+author: Nitin
+logo: logo.png
 
-# Force re-execution of notebooks on each build.
-# See https://jupyterbook.org/content/execute.html
+# Execution settings - WORKING ✅
 execute:
-  execute_notebooks: force
+  execute_notebooks: "off"
+  cache: ""
+  exclude_patterns: ["*.ipynb"]
+  timeout: -1
+  allow_errors: false
 
-# Define the name of the latex output file for PDF builds
-latex:
-  latex_documents:
-    targetname: book.tex
-
-# Add a bibtex file so that we can create citations
-bibtex_bibfiles:
-  - references.bib
-
-# Information about where the book exists on the web
-repository:
-  url: https://github.com/nsharma3150/GAMLSS-Python Documentation  # Online location of your book
-  path_to_book: docs  # Optional path to your book, relative to the repository root
-  branch: main  # Which branch of the repository should be used when creating links (optional)
-
-# Add GitHub buttons to your book
-# See https://jupyterbook.org/customize/config.html#add-a-link-to-your-repository
+# HTML settings
 html:
   use_issues_button: true
   use_repository_button: true
 
-# Add this to your existing _config.yml
+# Repository settings
+repository:
+  url: https://github.com/nsharma3150/GAMLSS-python
+  path_to_book: "docs"
+  branch: main
+
+# Build optimization
+only_build_toc_files: true
+
+# MyST Markdown settings
 parse:
   myst_enable_extensions:
+    - html_image
+    - html_admonition
     - colon_fence
     - deflist
-    - html_admonition
-    - linkify
+    - dollarmath
+    - amsmath
     - substitution
-    - tasklist
+  myst_heading_anchors: 2
+
+# Sphinx configuration - SIMPLIFIED FOR NOTEBOOK FILES
+sphinx:
+  config:
+    # Execution settings
+    nb_execution_mode: "off"
+    nb_execution_allow_errors: false
+    nb_execution_excludepatterns: ["*.ipynb", "**/*.ipynb"]
+    nb_execution_timeout: -1
+    
+    # HTML theme options
+    html_theme_options:
+      show_navbar_depth: 2
+    html_scaled_image_link: false
+    html_show_sourcelink: false
+    
+    # Suppress warnings
+    suppress_warnings: 
+      - "myst.xref_missing"
+      - "mystnb.config"
+
+# Exclude patterns
+exclude_patterns:
+  - _build
+  - Thumbs.db
+  - .DS_Store
+  - "**.ipynb_checkpoints"
+  - ".pytest_cache"
+  - "__pycache__"
+  - ".jupyter_cache"

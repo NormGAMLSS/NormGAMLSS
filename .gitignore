@@ -30,6 +30,7 @@ lifespan_code/
 functions/temp.py
 functions/temp_functions.py
 docs/_build/
+docs/notebooks
 
 # Other files
 Rplots.pdf
