@@ -1,39 +1,30 @@
 format: jb-book
 root: intro
+
 parts:
 - caption: Getting Started
   chapters:
-  - file: content
-  - file: markdown
-  - file: notebooks
-  - file: markdown-notebooks
   - file: installation
   - file: quick_start
-- caption: Understanding GAMLSS
+
+- caption: Data Setup and Preprocessing
   chapters:
-  - file: gamlss_theory
-  - file: distributions_overview
-  - file: link_functions
-- caption: R Integration
-  chapters:
-  - file: rpy2_setup
-  - file: using_r_packages
-  - file: important_r_functions
-- caption: Basic Usage
-  chapters:
+  - file: notebooks/setup_imports
+  - file: data_and_setup_theory
   - file: notebooks/structuring_data
   - file: notebooks/data_preprocessing
-- caption: Model Specification
+
+- caption: Model Specification and Fitting
   chapters:
-  - file: formula_syntax
-  - file: random_effects
-  - file: smoothing_terms
-  - file: advanced_formulas
-- caption: Model Fitting and Diagnostics
-  chapters:
+  - file: gamlss_theory
+  - file: formulas_and_syntax
   - file: notebooks/fitting_models
+  - file: notebooks/saving_loading_models
   - file: notebooks/model_diagnostics
-- caption: Model Evaluation
+  - file: diagnostics_summary
+  - file: diagnostics_plot_summary
+
+- caption: Model Evaluation and Predictions
   chapters:
   - file: notebooks/model_predictions
   - file: notebooks/model_evaluation
@@ -43,20 +34,20 @@ parts:
   - file: notebooks/centiles_plotting
   - file: notebooks/continuous_centiles
   - file: notebooks/centile_positions
-- caption: Advanced Features
+
+- caption: Model Management and Comparison
   chapters:
-  - file: model_comparison
-  - file: notebooks/saving_loading_models
   - file: notebooks/multiple_formula_comparison
   - file: notebooks/base_target_comparison
+  - file: notebooks/base_target_visualization
   - file: notebooks/permutation_testing
-- caption: Practical Applications
-  chapters:
   - file: notebooks/brain_surface_visualization
-  - file: notebooks/multisite_transfer
-- caption: Troubleshooting
+
+- caption: Advanced Applications
   chapters:
-  - file: common_issues
-  - file: random_effects_troubleshooting
-  - file: convergence_problems
-  - file: faq
+  - file: notebooks/multisite_transfer
+
+- caption: Reference and Troubleshooting
+  chapters:
+  - file: r_integration_reference
+  - file: troubleshooting
