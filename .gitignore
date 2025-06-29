@@ -29,8 +29,6 @@ lifespan_code/
 # Specific files in functions folder to ignore
 functions/temp.py
 functions/temp_functions.py
-docs/_build/
-docs/notebooks
 
 # Other files
 Rplots.pdf
