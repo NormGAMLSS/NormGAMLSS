@@ -29,31 +29,30 @@ jobs:
     - name: Encrypt ALL HTML files and prepare site
       run: |
         cd docs/_build/html
-        mkdir -p encrypted
+        mkdir -p final_encrypted
         
-        # Copy ALL asset directories
-        cp -r _images encrypted/
-        cp -r _sources encrypted/
-        cp -r _sphinx_design_static encrypted/
-        cp -r _static encrypted/
-        cp -r notebooks encrypted/
+        # Copy ONLY non-HTML assets first
+        cp -r _images final_encrypted/
+        cp -r _sources final_encrypted/
+        cp -r _sphinx_design_static final_encrypted/
+        cp -r _static final_encrypted/
         
         # Copy additional files
-        cp *.js encrypted/ 2>/dev/null || true
-        cp objects.inv encrypted/ 2>/dev/null || true
-        cp searchindex.js encrypted/ 2>/dev/null || true
+        cp *.js final_encrypted/ 2>/dev/null || true
+        cp objects.inv final_encrypted/ 2>/dev/null || true
+        cp searchindex.js final_encrypted/ 2>/dev/null || true
         
-        # Copy logo and assets from docs root
-        cp ../../logo.png encrypted/
-        cp ../../plot.png encrypted/ 2>/dev/null || true
+        # Copy logo from docs root
+        cp ../../logo.png final_encrypted/
+        cp ../../plot.png final_encrypted/ 2>/dev/null || true
         
-        # Encrypt ALL HTML files (including in subdirectories)
-        find . -name "*.html" -type f | while read file; do
-          # Create the directory structure in encrypted/
+        # Encrypt ALL HTML files (this creates directory structure)
+        find . -name "*.html" -type f -not -path "./final_encrypted/*" -not -path "./test_*" -not -path "./encrypted/*" | while read file; do
+          echo "Encrypting: $file"
           dir=$(dirname "$file")
-          mkdir -p "encrypted/$dir"
-          # Encrypt the file
-          staticrypt "$file" -p ${{ secrets.SITE_PASSWORD }} -o "encrypted/$dir/"
+          target_dir="final_encrypted/$dir"
+          mkdir -p "$target_dir"
+          staticrypt "$file" -p ${{ secrets.SITE_PASSWORD }} -d "$target_dir"
         done
         
     - name: Setup GitHub Pages
@@ -62,7 +61,7 @@ jobs:
     - name: Upload encrypted site
       uses: actions/upload-pages-artifact@v3
       with:
-        path: docs/_build/html/encrypted
+        path: docs/_build/html/final_encrypted
         
     - name: Deploy to GitHub Pages
       uses: actions/deploy-pages@v4
