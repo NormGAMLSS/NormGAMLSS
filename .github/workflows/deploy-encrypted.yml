@@ -31,7 +31,7 @@ jobs:
         cd docs/_build/html
         mkdir -p encrypted
         
-        # Copy ALL asset directories (we know this works from your test)
+        # Copy ALL asset directories
         cp -r _images encrypted/
         cp -r _sources encrypted/
         cp -r _sphinx_design_static encrypted/
@@ -47,9 +47,13 @@ jobs:
         cp ../../logo.png encrypted/
         cp ../../plot.png encrypted/ 2>/dev/null || true
         
-        # Encrypt ALL HTML files
-        for file in *.html; do
-          staticrypt "$file" -p ${{ secrets.SITE_PASSWORD }} -o encrypted/
+        # Encrypt ALL HTML files (including in subdirectories)
+        find . -name "*.html" -type f | while read file; do
+          # Create the directory structure in encrypted/
+          dir=$(dirname "$file")
+          mkdir -p "encrypted/$dir"
+          # Encrypt the file
+          staticrypt "$file" -p ${{ secrets.SITE_PASSWORD }} -o "encrypted/$dir/"
         done
         
     - name: Setup GitHub Pages
