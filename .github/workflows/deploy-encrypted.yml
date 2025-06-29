@@ -31,14 +31,23 @@ jobs:
         cd docs/_build/html
         mkdir -p encrypted
         
-        # Copy all non-HTML files (CSS, JS, images, etc.)
-        cp -r _static encrypted/ 2>/dev/null || true
+        # Copy ALL asset directories
         cp -r _images encrypted/ 2>/dev/null || true
         cp -r _sources encrypted/ 2>/dev/null || true
         cp -r _sphinx_design_static encrypted/ 2>/dev/null || true
+        cp -r _static encrypted/ 2>/dev/null || true
         cp -r notebooks encrypted/ 2>/dev/null || true
+        
+        # Copy any additional files
         cp *.js encrypted/ 2>/dev/null || true
+        cp *.png encrypted/ 2>/dev/null || true
+        cp *.pdf encrypted/ 2>/dev/null || true
         cp objects.inv encrypted/ 2>/dev/null || true
+        cp searchindex.js encrypted/ 2>/dev/null || true
+        
+        # Copy logo from docs root
+        cp ../../logo.png encrypted/ 2>/dev/null || true
+        cp ../../plot.png encrypted/ 2>/dev/null || true
         
         # Encrypt ALL HTML files
         for file in *.html; do
