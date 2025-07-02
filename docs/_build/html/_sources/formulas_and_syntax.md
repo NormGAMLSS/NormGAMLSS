@@ -47,8 +47,6 @@ y ~ re(random=~1|as.factor(site))
 
 ## Complete Example
 
-From your documentation:
-
 ```python
 model <- gamlss(
     y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
@@ -109,7 +107,7 @@ model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site))
 - The effect of age is allowed to differ completely between sex groups
 - The smoothness of each curve is estimated separately
 
-**Without interaction**: Assumes age affects outcome identically regardless of sex
+**Without interaction**: Assumes age affects outcome identically regardless of sex <br>
 **With interaction**: Allows for potentially different age patterns for each sex category
 
 ### One-Hot Encoding in R
@@ -198,11 +196,37 @@ method = mixed(5, 20)  # 5 RS iterations + 20 CG iterations
 
 ## Link Functions
 
-Each parameter uses specific link functions:
-- **mu**: Usually identity link (parameter = linear predictor)
-- **sigma**: Usually log link (ensures positive values)
-- **nu, tau**: Usually log link (ensures positive values)
+Link functions connect the linear predictor to the parameter scale.
 
-**Important for predictions**: When getting predictions, you need to apply inverse link functions to get actual parameter values. This is automated in the `predict_all()` function.
+### Common Link Functions
 
-This systematic approach allows testing which parameters benefit from additional predictors.
+From your model output, you'll see:
+
+#### Identity Link
+```
+Mu link function: identity
+```
+- No transformation: parameter = linear predictor
+- Used for location parameters that can be any real number
+
+#### Log Link  
+```
+Sigma link function: log
+```
+- Ensures positive values: log(parameter) = linear predictor
+- To get actual value: parameter = exp(estimate)
+- Used for scale parameters (sigma, tau)
+
+### Important Note
+
+**Always apply inverse link to get actual parameter values:**
+
+```python
+# For log link
+actual_sigma = exp(coefficient_estimate)
+
+# For identity link  
+actual_mu = coefficient_estimate
+```
+
+This is automatically handled in the `predict_all` function, but important to know for interpretation.

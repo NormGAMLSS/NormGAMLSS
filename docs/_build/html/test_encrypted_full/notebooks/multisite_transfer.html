@@ -1,0 +1,2077 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Multisite Model Transfer &#8212; GAMLSS Tutorial Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="../_static/doctools.js?v=9a2dae69"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="../_static/togglebutton.js?v=4a39c7ea"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="../_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'notebooks/multisite_transfer';</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="R Integration Reference" href="../r_integration_reference.html" />
+    <link rel="prev" title="Brain Surface Visualization" href="brain_surface_visualization.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../intro.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.png" class="logo__image only-light" alt="GAMLSS Tutorial Documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="GAMLSS Tutorial Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quick_start.html">Quick Start Guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Data Setup and Preprocessing</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="setup_imports.html">Setup and Imports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../data_and_setup_theory.html">Understanding R Integration and External Packages</a></li>
+<li class="toctree-l1"><a class="reference internal" href="structuring_data.html">Structuring Data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data_preprocessing.html">Data Preprocessing</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Specification and Fitting</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../gamlss_theory.html">GAMLSS Theory and Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../formulas_and_syntax.html">GAMLSS Formula Reference and Syntax</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitting_models.html">Fitting GAMLSS Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="saving_loading_models.html">Saving and Loading Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
+<li class="toctree-l1"><a class="reference internal" href="centile_positions.html">Centile Position Calculation</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Management and Comparison</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Advanced Applications</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Multisite Model Transfer</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference and Troubleshooting</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/notebooks/multisite_transfer.ipynb" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.ipynb</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Multisite Model Transfer</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">multisite_transfer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demostrate the working of this function</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#we-can-also-plot-the-z-score-as-follows">We can also plot the z score as follows</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="multisite-model-transfer">
+<span id="multisite-transfer"></span><h1>Multisite Model Transfer<a class="headerlink" href="#multisite-model-transfer" title="Link to this heading">#</a></h1>
+<section id="id1">
+<h2>multisite_transfer<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>main_model_path</strong> : str
+Path to the main GAMLSS model</p></li>
+<li><p><strong>main_traindata</strong> : pandas.DataFrame
+Training dataset for the main model</p></li>
+<li><p><strong>df2</strong> : pandas.DataFrame
+Test dataset</p></li>
+<li><p><strong>new_sites</strong> : list of str
+List of new sites to transfer to</p></li>
+<li><p><strong>selected_sites</strong> : str or list of str
+Single proxy site or list of proxy sites (same length as new_sites)</p></li>
+<li><p><strong>fractions</strong> : float or list of float
+Single fraction or list of fractions (same length as new_sites)</p></li>
+<li><p><strong>y_val</strong> : str
+Name of the target variable</p></li>
+<li><p><strong>x_vals</strong> : list of str
+List of predictor variable names</p></li>
+<li><p><strong>iterations</strong> : int, default=100
+Number of iterations for the adjustment model</p></li>
+<li><p><strong>save_folder</strong> : str, optional
+Folder path to save results</p></li>
+<li><p><strong>file_name</strong> : str, optional
+File name to save results</p></li>
+</ul>
+<p><strong>Returns:</strong></p>
+<ul class="simple">
+<li><p><strong>results</strong> : dict
+Dictionary with each new site as key containing:</p>
+<ul>
+<li><p>‘unadjusted_predictions’: Original predictions using main model</p></li>
+<li><p>‘adjusted_predictions’: Predictions after site-specific adjustment</p></li>
+<li><p>‘z_scores’: Z-scores from adjusted predictions</p></li>
+<li><p>‘train_set_index’: Indices of samples used for training adjustment</p></li>
+<li><p>‘selected_site’: Proxy site used for transfer</p></li>
+<li><p>‘fraction’: Fraction of data used for adjustment</p></li>
+</ul>
+</li>
+</ul>
+<p><strong>Notes:</strong>
+Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences.</p>
+<p><strong>Process:</strong></p>
+<ol class="arabic simple">
+<li><p>Loads main GAMLSS model</p></li>
+<li><p>For each new site:</p>
+<ul class="simple">
+<li><p>Prepares subset of healthy samples</p></li>
+<li><p>Gets original predictions using main model</p></li>
+<li><p>Fits adjustment model using GAMLSS on subset</p></li>
+<li><p>Applies adjustments to original predictions</p></li>
+<li><p>Calculates z-scores for adjusted predictions</p></li>
+</ul>
+</li>
+</ol>
+<p><strong>Examples:</strong></p>
+</section>
+<section id="creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">
+<h2>Creating data with outliers in the test domain to clearly demostrate the working of this function<a class="headerlink" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function" title="Link to this heading">#</a></h2>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Function to generate random site ID</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_random_site_id</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
+    <span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">letters</span> <span class="o">=</span> <span class="n">string</span><span class="o">.</span><span class="n">ascii_uppercase</span>
+    <span class="k">return</span> <span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">letters</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">length</span><span class="p">))</span>
+
+<span class="c1"># Generate train dataset</span>
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">n_train</span> <span class="o">=</span> <span class="mi">1000</span>
+<span class="n">train_sites_seeds</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span>
+<span class="n">train_sites</span> <span class="o">=</span> <span class="p">[</span><span class="n">generate_random_site_id</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">train_sites_seeds</span><span class="p">]</span>
+<span class="n">age_train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+<span class="n">sex_train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">n_train</span><span class="p">)</span>
+<span class="n">feature_volume_train1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+
+<span class="n">y_thickness_train1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_train</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train1</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+
+<span class="n">train_data</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">&#39;site&#39;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">train_sites</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_train</span><span class="p">),</span>
+    <span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="n">sex_train</span><span class="p">,</span>
+    <span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="n">age_train</span><span class="p">,</span>
+    <span class="s1">&#39;feature_volume1&#39;</span><span class="p">:</span> <span class="n">feature_volume_train1</span><span class="p">,</span>
+    <span class="s1">&#39;y_thickness1&#39;</span><span class="p">:</span> <span class="n">y_thickness_train1</span>
+<span class="p">}</span>
+<span class="n">train_data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">train_data</span><span class="p">)</span>
+
+<span class="c1"># Generate test dataset</span>
+<span class="n">n_test</span> <span class="o">=</span> <span class="mi">800</span>
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">test_sites_seeds</span> <span class="o">=</span> <span class="n">train_sites_seeds</span> <span class="o">+</span> <span class="p">[</span><span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">]</span>  <span class="c1"># Additional fixed seed for test site</span>
+<span class="n">test_sites</span> <span class="o">=</span> <span class="p">[</span><span class="n">generate_random_site_id</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">test_sites_seeds</span><span class="p">]</span>
+<span class="n">new_site_bool</span> <span class="o">=</span> <span class="p">[</span><span class="n">test_site</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span> <span class="k">for</span> <span class="n">test_site</span> <span class="ow">in</span> <span class="n">test_sites</span><span class="p">]</span>
+<span class="n">new_site</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">test_sites</span><span class="p">)[</span><span class="n">new_site_bool</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;New site: </span><span class="si">{</span><span class="n">new_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="n">age_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
+<span class="n">sex_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">n_test</span><span class="p">)</span>
+<span class="n">feature_volume_test1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
+<span class="n">site_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">test_sites</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_test</span><span class="p">)</span>
+
+<span class="c1"># Create y_thickness for test data</span>
+<span class="n">y_thickness_test1</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">test_site</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">site_test</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">test_site</span> <span class="ow">in</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">():</span>
+        <span class="n">y_thickness_test1</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_test</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_test</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">y_thickness_test1</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">5</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_test</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_test</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">))</span>
+
+<span class="n">y_thickness_test1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y_thickness_test1</span><span class="p">)</span>
+<span class="c1"># Add outliers to the test data</span>
+<span class="n">morbidity_size</span> <span class="o">=</span> <span class="mi">200</span>
+<span class="n">outlier_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">n_test</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">morbidity_size</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">y_thickness_test1</span><span class="p">[</span><span class="n">outlier_indices</span><span class="p">[:(</span><span class="n">morbidity_size</span><span class="o">//</span><span class="mi">2</span><span class="p">)]]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="n">morbidity_size</span><span class="o">//</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># Positive outliers for y_thickness1</span>
+<span class="n">y_thickness_test1</span><span class="p">[</span><span class="n">outlier_indices</span><span class="p">[(</span><span class="n">morbidity_size</span><span class="o">//</span><span class="mi">2</span><span class="p">):]]</span> <span class="o">-=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">,</span> <span class="n">morbidity_size</span><span class="o">//</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># Negative outliers for y_thickness1</span>
+
+<span class="n">morbidities</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;None&#39;</span><span class="p">,</span> <span class="s1">&#39;Schizo&#39;</span><span class="p">,</span> <span class="s1">&#39;Dementia&#39;</span><span class="p">,</span> <span class="s1">&#39;MDD&#39;</span><span class="p">]</span>
+<span class="n">affected_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_test</span><span class="p">,</span> <span class="s1">&#39;None&#39;</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
+<span class="n">affected_test</span><span class="p">[</span><span class="n">outlier_indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">morbidities</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">size</span><span class="o">=</span><span class="n">morbidity_size</span><span class="p">)</span>  <span class="c1"># Assign morbidities only to outliers</span>
+
+
+
+<span class="c1">#affected_test = np.full(len(y_thickness_test1), &#39;None&#39;, dtype=object)</span>
+
+<span class="n">test_data</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">&#39;site&#39;</span><span class="p">:</span> <span class="n">site_test</span><span class="p">,</span>
+    <span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="n">sex_test</span><span class="p">,</span>
+    <span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="n">age_test</span><span class="p">,</span>
+    <span class="s1">&#39;feature_volume1&#39;</span><span class="p">:</span> <span class="n">feature_volume_test1</span><span class="p">,</span>
+    <span class="s1">&#39;y_thickness1&#39;</span><span class="p">:</span> <span class="n">y_thickness_test1</span><span class="p">,</span>
+    <span class="s1">&#39;affected&#39;</span><span class="p">:</span> <span class="n">affected_test</span>
+<span class="p">}</span>
+
+
+<span class="n">df2</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">test_data</span><span class="p">)</span>
+
+<span class="c1"># Print the datasets</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Training Dataset:&quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">train_data</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Testing Dataset:&quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">df2</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+
+<span class="c1"># Print information about the new site</span>
+<span class="n">new_site_data</span> <span class="o">=</span> <span class="n">df2</span><span class="p">[</span><span class="n">df2</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">new_site</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">New Site (</span><span class="si">{</span><span class="n">new_site</span><span class="si">}</span><span class="s2">) Data:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">new_site_data</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span>
+
+<span class="c1"># Print information about the new site</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Train Sites Data:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">train_data</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span>
+
+<span class="c1"># Print unique sites</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Unique sites in training data:&quot;</span><span class="p">,</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Unique sites in testing data:&quot;</span><span class="p">,</span> <span class="n">df2</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>New site: [&#39;ZSCPY&#39; &#39;KEMUB&#39; &#39;HLMEG&#39; &#39;OTLIE&#39;]
+Training Dataset:
+</pre></div>
+</div>
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>site</th>
+      <th>sex</th>
+      <th>age</th>
+      <th>feature_volume1</th>
+      <th>y_thickness1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>ESZYC</td>
+      <td>0</td>
+      <td>56</td>
+      <td>848.209032</td>
+      <td>13.175779</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>ESZYC</td>
+      <td>0</td>
+      <td>69</td>
+      <td>1092.409469</td>
+      <td>16.387903</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>HJDXM</td>
+      <td>1</td>
+      <td>46</td>
+      <td>877.039611</td>
+      <td>13.144556</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>HJDXM</td>
+      <td>0</td>
+      <td>32</td>
+      <td>846.112808</td>
+      <td>12.153800</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>BCCLF</td>
+      <td>0</td>
+      <td>60</td>
+      <td>968.705064</td>
+      <td>14.735787</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Testing Dataset:
+</pre></div>
+</div>
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>site</th>
+      <th>sex</th>
+      <th>age</th>
+      <th>feature_volume1</th>
+      <th>y_thickness1</th>
+      <th>affected</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>BCCLF</td>
+      <td>1</td>
+      <td>56</td>
+      <td>1043.157758</td>
+      <td>15.379592</td>
+      <td>None</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>ZSCPY</td>
+      <td>0</td>
+      <td>69</td>
+      <td>951.722279</td>
+      <td>18.786483</td>
+      <td>None</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>ESZYC</td>
+      <td>1</td>
+      <td>46</td>
+      <td>1097.699861</td>
+      <td>18.396045</td>
+      <td>MDD</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>HSREL</td>
+      <td>0</td>
+      <td>32</td>
+      <td>882.231923</td>
+      <td>9.405865</td>
+      <td>Schizo</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>BCCLF</td>
+      <td>0</td>
+      <td>60</td>
+      <td>1115.115955</td>
+      <td>16.073244</td>
+      <td>None</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>New Site ([&#39;ZSCPY&#39; &#39;KEMUB&#39; &#39;HLMEG&#39; &#39;OTLIE&#39;]) Data:
+              sex         age  feature_volume1  y_thickness1
+count  350.000000  350.000000       350.000000    350.000000
+mean     0.488571   49.491429      1003.921014     17.593706
+std      0.500585   17.537800       113.941801      2.073066
+min      0.000000   18.000000       800.095009     11.593685
+25%      0.000000   37.000000       908.203552     16.212195
+50%      0.000000   50.000000      1010.411119     17.764245
+75%      1.000000   64.000000      1103.549995     19.055891
+max      1.000000   79.000000      1199.741400     23.054111
+
+Train Sites Data:
+               sex          age  feature_volume1  y_thickness1
+count  1000.000000  1000.000000      1000.000000   1000.000000
+mean      0.477000    49.857000       997.722567     14.525074
+std       0.499721    18.114267       114.789096      1.494410
+min       0.000000    18.000000       800.095009     11.049746
+25%       0.000000    35.000000       894.786788     13.420992
+50%       0.000000    50.000000      1001.379019     14.507608
+75%       1.000000    66.000000      1097.348225     15.630687
+max       1.000000    79.000000      1198.534310     18.063049
+
+Unique sites in training data: [&#39;ESZYC&#39; &#39;HJDXM&#39; &#39;BCCLF&#39; &#39;TIXLZ&#39; &#39;HSREL&#39;]
+Unique sites in testing data: [&#39;BCCLF&#39; &#39;ZSCPY&#39; &#39;ESZYC&#39; &#39;HSREL&#39; &#39;KEMUB&#39; &#39;HJDXM&#39; &#39;HLMEG&#39; &#39;TIXLZ&#39; &#39;OTLIE&#39;]
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">df2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Number of unique sites in the training set: 5
+Number of unique sites in the test set: 9
+Test sites not present in the training set: [&#39;OTLIE&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;, &#39;ZSCPY&#39;]
+Number of extra sites: 4
+</pre></div>
+</div>
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>site</th>
+      <th>Length</th>
+      <th>Healthy</th>
+      <th>Morbidities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>OTLIE</td>
+      <td>90</td>
+      <td>72</td>
+      <td>Len: 18, ['MDD', 'Dementia', 'Schizo']</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>HLMEG</td>
+      <td>91</td>
+      <td>71</td>
+      <td>Len: 20, ['MDD', 'Dementia', 'Schizo']</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>KEMUB</td>
+      <td>80</td>
+      <td>61</td>
+      <td>Len: 19, ['Schizo', 'Dementia', 'MDD']</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>ZSCPY</td>
+      <td>89</td>
+      <td>60</td>
+      <td>Len: 29, ['MDD', 'Schizo', 'Dementia']</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Suggestion: Use 20% of &#39;None&#39; samples from extra sites in the training data.
+This can be done by calling the &#39;add_extra_site_data&#39; function.
+</pre></div>
+</div>
+</div>
+</div>
+<section id="first-we-need-the-main-model-and-save-it">
+<h3>First we need the main model and save it<a class="headerlink" href="#first-we-need-the-main-model-and-save-it" title="Link to this heading">#</a></h3>
+<p>We will be using this model as our base model, utilized to be finetuned our data from new sites to be transferred</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Defining x and y variables for GAMLASS</span>
+<span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
+<span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">]</span>
+<span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">columns</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">y_val</span><span class="p">])</span>
+
+<span class="c1"># Selecting the columns for the training data</span>
+<span class="n">df1</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+
+<span class="c1"># Create an instance of the Gamlss class</span>
+<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;main_model&#39;</span>
+<span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
+
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
+    <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) +  re(random=~1|site),</span>
+<span class="s2">        sigma.formula = ~ pb(age) +  re(random=~1|site),</span>
+<span class="s2">        nu.formula = ~ 1,</span>
+<span class="s2">        tau.formula = ~ 1,</span>
+<span class="s2">        family = SHASH(),</span>
+<span class="s2">        method = RS(100)</span>
+<span class="s2">    )</span>
+<span class="s2">    &quot;&quot;&quot;</span><span class="p">,</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">df1</span>
+<span class="p">)</span>
+
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="s2">&quot;../../results/site_transfer_main_model.rds&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 1: Global Deviance = 3420.213 
+GAMLSS-RS iteration 2: Global Deviance = 3345.571 
+GAMLSS-RS iteration 3: Global Deviance = 3290.712 
+GAMLSS-RS iteration 4: Global Deviance = 3248.825 
+GAMLSS-RS iteration 5: Global Deviance = 3215.946 
+GAMLSS-RS iteration 6: Global Deviance = 3189.66 
+GAMLSS-RS iteration 7: Global Deviance = 3168.274 
+GAMLSS-RS iteration 8: Global Deviance = 3150.327 
+GAMLSS-RS iteration 9: Global Deviance = 3135.151 
+GAMLSS-RS iteration 10: Global Deviance = 3122.272 
+GAMLSS-RS iteration 11: Global Deviance = 3111.045 
+GAMLSS-RS iteration 12: Global Deviance = 3101.287 
+GAMLSS-RS iteration 13: Global Deviance = 3092.857 
+GAMLSS-RS iteration 14: Global Deviance = 3085.385 
+GAMLSS-RS iteration 15: Global Deviance = 3078.716 
+GAMLSS-RS iteration 16: Global Deviance = 3072.736 
+GAMLSS-RS iteration 17: Global Deviance = 3067.25 
+GAMLSS-RS iteration 18: Global Deviance = 3062.255 
+GAMLSS-RS iteration 19: Global Deviance = 3057.687 
+GAMLSS-RS iteration 20: Global Deviance = 3053.517 
+GAMLSS-RS iteration 21: Global Deviance = 3049.787 
+GAMLSS-RS iteration 22: Global Deviance = 3046.309 
+GAMLSS-RS iteration 23: Global Deviance = 3043.112 
+GAMLSS-RS iteration 24: Global Deviance = 3040.095 
+GAMLSS-RS iteration 25: Global Deviance = 3037.365 
+GAMLSS-RS iteration 26: Global Deviance = 3034.839 
+GAMLSS-RS iteration 27: Global Deviance = 3032.497 
+GAMLSS-RS iteration 28: Global Deviance = 3030.292 
+GAMLSS-RS iteration 29: Global Deviance = 3028.202 
+GAMLSS-RS iteration 30: Global Deviance = 3026.188 
+GAMLSS-RS iteration 31: Global Deviance = 3024.294 
+GAMLSS-RS iteration 32: Global Deviance = 3022.513 
+GAMLSS-RS iteration 33: Global Deviance = 3020.835 
+GAMLSS-RS iteration 34: Global Deviance = 3019.253 
+GAMLSS-RS iteration 35: Global Deviance = 3018.703 
+GAMLSS-RS iteration 36: Global Deviance = 3017.714 
+GAMLSS-RS iteration 37: Global Deviance = 3016.24 
+GAMLSS-RS iteration 38: Global Deviance = 3014.875 
+GAMLSS-RS iteration 39: Global Deviance = 3013.622 
+GAMLSS-RS iteration 40: Global Deviance = 3012.443 
+GAMLSS-RS iteration 41: Global Deviance = 3011.351 
+GAMLSS-RS iteration 42: Global Deviance = 3010.311 
+GAMLSS-RS iteration 43: Global Deviance = 3009.321 
+GAMLSS-RS iteration 44: Global Deviance = 3008.375 
+GAMLSS-RS iteration 45: Global Deviance = 3007.47 
+GAMLSS-RS iteration 46: Global Deviance = 3006.601 
+GAMLSS-RS iteration 47: Global Deviance = 3005.768 
+GAMLSS-RS iteration 48: Global Deviance = 3004.967 
+GAMLSS-RS iteration 49: Global Deviance = 3004.197 
+GAMLSS-RS iteration 50: Global Deviance = 3003.455 
+GAMLSS-RS iteration 51: Global Deviance = 3002.055 
+GAMLSS-RS iteration 52: Global Deviance = 3001.356 
+GAMLSS-RS iteration 53: Global Deviance = 3000.714 
+GAMLSS-RS iteration 54: Global Deviance = 2999.495 
+GAMLSS-RS iteration 55: Global Deviance = 2998.887 
+GAMLSS-RS iteration 56: Global Deviance = 2998.335 
+GAMLSS-RS iteration 57: Global Deviance = 2997.802 
+GAMLSS-RS iteration 58: Global Deviance = 2997.286 
+GAMLSS-RS iteration 59: Global Deviance = 2996.786 
+GAMLSS-RS iteration 60: Global Deviance = 2996.302 
+GAMLSS-RS iteration 61: Global Deviance = 2995.832 
+GAMLSS-RS iteration 62: Global Deviance = 2995.375 
+GAMLSS-RS iteration 63: Global Deviance = 2994.932 
+GAMLSS-RS iteration 64: Global Deviance = 2994.501 
+GAMLSS-RS iteration 65: Global Deviance = 2994.081 
+GAMLSS-RS iteration 66: Global Deviance = 2993.674 
+GAMLSS-RS iteration 67: Global Deviance = 2993.277 
+GAMLSS-RS iteration 68: Global Deviance = 2992.891 
+GAMLSS-RS iteration 69: Global Deviance = 2992.514 
+GAMLSS-RS iteration 70: Global Deviance = 2992.148 
+GAMLSS-RS iteration 71: Global Deviance = 2991.791 
+GAMLSS-RS iteration 72: Global Deviance = 2991.443 
+GAMLSS-RS iteration 73: Global Deviance = 2991.103 
+GAMLSS-RS iteration 74: Global Deviance = 2990.772 
+GAMLSS-RS iteration 75: Global Deviance = 2990.449 
+GAMLSS-RS iteration 76: Global Deviance = 2990.134 
+GAMLSS-RS iteration 77: Global Deviance = 2989.826 
+GAMLSS-RS iteration 78: Global Deviance = 2989.525 
+GAMLSS-RS iteration 79: Global Deviance = 2989.235 
+GAMLSS-RS iteration 80: Global Deviance = 2988.932 
+GAMLSS-RS iteration 81: Global Deviance = 2988.635 
+GAMLSS-RS iteration 82: Global Deviance = 2988.345 
+GAMLSS-RS iteration 83: Global Deviance = 2988.061 
+GAMLSS-RS iteration 84: Global Deviance = 2987.783 
+GAMLSS-RS iteration 85: Global Deviance = 2987.512 
+GAMLSS-RS iteration 86: Global Deviance = 2987.247 
+GAMLSS-RS iteration 87: Global Deviance = 2986.988 
+GAMLSS-RS iteration 88: Global Deviance = 2986.734 
+GAMLSS-RS iteration 89: Global Deviance = 2986.486 
+GAMLSS-RS iteration 90: Global Deviance = 2986.244 
+GAMLSS-RS iteration 91: Global Deviance = 2986.007 
+GAMLSS-RS iteration 92: Global Deviance = 2985.775 
+GAMLSS-RS iteration 93: Global Deviance = 2985.548 
+GAMLSS-RS iteration 94: Global Deviance = 2985.326 
+GAMLSS-RS iteration 95: Global Deviance = 2985.109 
+GAMLSS-RS iteration 96: Global Deviance = 2984.896 
+GAMLSS-RS iteration 97: Global Deviance = 2984.687 
+GAMLSS-RS iteration 98: Global Deviance = 2984.483 
+GAMLSS-RS iteration 99: Global Deviance = 2984.283 
+GAMLSS-RS iteration 100: Global Deviance = 2984.1 
+2025-06-27 16:16:56,932 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:16:56,934 - WARNING - R[write to console]: Warning message:
+
+2025-06-27 16:16:56,934 - WARNING - R[write to console]: In RS(100) :
+2025-06-27 16:16:56,935 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+
+Model saved to ../../results/site_transfer_main_model.rds
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Function for site transfer is imported from this file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Setting up the code files</span>
+<span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
+<span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">]</span>
+<span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">columns</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">y_val</span><span class="p">])</span>
+
+<span class="n">main_model_path</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_main_model.rds&quot;</span>
+<span class="n">main_traindata</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+
+<span class="n">new_sites</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;OTLIE&#39;</span><span class="p">,</span> <span class="s1">&#39;KEMUB&#39;</span><span class="p">,</span> <span class="s1">&#39;ZSCPY&#39;</span><span class="p">,</span> <span class="s1">&#39;HLMEG&#39;</span><span class="p">]</span>
+<span class="n">selected_sites</span> <span class="o">=</span> <span class="s1">&#39;HJDXM&#39;</span> <span class="c1"># or list of sites of same length as new_site</span>
+<span class="n">fractions</span><span class="o">=</span><span class="mf">0.2</span> <span class="c1"># or list of fractions of same length as new_site</span>
+<span class="n">iterations</span><span class="o">=</span><span class="mi">50</span>
+
+<span class="c1"># Saving the results</span>
+<span class="n">save_folder</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_results&quot;</span>
+<span class="n">file_name</span> <span class="o">=</span> <span class="s2">&quot;multi_site_transfer_results.pkl&quot;</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">results</span> <span class="o">=</span> <span class="n">multisite_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">df2</span><span class="p">,</span> <span class="n">new_sites</span><span class="p">,</span> <span class="n">selected_sites</span><span class="p">,</span> <span class="n">fractions</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">save_folder</span><span class="p">,</span> <span class="n">file_name</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>0it [00:00, ?it/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: OTLIE, selected_site: HJDXM, fraction: 0.2
+2025-06-27 16:16:59,816 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:16:59,817 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:16:59,841 - WARNING - R[write to console]: 1: 
+2025-06-27 16:16:59,846 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+2025-06-27 16:16:59,852 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:16:59,857 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+2025-06-27 16:16:59,863 - WARNING - R[write to console]: 2: 
+2025-06-27 16:16:59,868 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+2025-06-27 16:16:59,872 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:16:59,877 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+2025-06-27 16:16:59,881 - WARNING - R[write to console]: 3: 
+2025-06-27 16:16:59,885 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+2025-06-27 16:16:59,889 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:16:59,907 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+2025-06-27 16:16:59,911 - WARNING - R[write to console]: 4: 
+2025-06-27 16:16:59,917 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+2025-06-27 16:16:59,938 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:16:59,944 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+2025-06-27 16:16:59,948 - WARNING - R[write to console]: 5: 
+2025-06-27 16:16:59,958 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+2025-06-27 16:16:59,964 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:16:59,968 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
+Number of healthy samples in site OTLIE: 72/90
+Samples used for training the adjustment model for site OTLIE: 14/90
+
+2025-06-27 16:17:00,082 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:00,083 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:00,094 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:00,115 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:00,120 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,125 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,131 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:00,135 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:00,141 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,146 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,151 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:00,156 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:00,160 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,165 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,260 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:00,261 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:00,267 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:00,272 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:00,293 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,298 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,308 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:00,313 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:00,318 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,322 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,350 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:00,359 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:00,387 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,392 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+GAMLSS-RS iteration 1: Global Deviance = 37.7475 
+GAMLSS-RS iteration 2: Global Deviance = 37.7138 
+GAMLSS-RS iteration 3: Global Deviance = 37.6642 
+GAMLSS-RS iteration 4: Global Deviance = 37.6518 
+GAMLSS-RS iteration 5: Global Deviance = 37.6393 
+GAMLSS-RS iteration 6: Global Deviance = 37.6303 
+GAMLSS-RS iteration 7: Global Deviance = 37.6237 
+GAMLSS-RS iteration 8: Global Deviance = 37.6192 
+GAMLSS-RS iteration 9: Global Deviance = 37.6167 
+GAMLSS-RS iteration 10: Global Deviance = 37.6143 
+GAMLSS-RS iteration 11: Global Deviance = 37.6119 
+GAMLSS-RS iteration 12: Global Deviance = 37.6106 
+GAMLSS-RS iteration 13: Global Deviance = 37.6101 
+func_name: pSHASH
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>1it [00:00,  1.28it/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: KEMUB, selected_site: HJDXM, fraction: 0.2
+Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
+Number of healthy samples in site KEMUB: 61/80
+Samples used for training the adjustment model for site KEMUB: 12/80
+
+2025-06-27 16:17:00,678 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:00,679 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:00,685 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:00,691 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:00,765 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,769 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,775 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:00,780 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:00,785 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,790 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,815 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:00,826 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:00,830 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,835 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,939 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:00,940 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:00,946 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:00,950 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:00,955 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:00,961 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:00,965 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:01,217 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:01,222 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:01,227 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:01,232 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:01,236 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:01,241 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:01,246 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+GAMLSS-RS iteration 1: Global Deviance = 38.8123 
+GAMLSS-RS iteration 2: Global Deviance = 37.6835 
+GAMLSS-RS iteration 3: Global Deviance = 37.0146 
+GAMLSS-RS iteration 4: Global Deviance = 36.4962 
+GAMLSS-RS iteration 5: Global Deviance = 36.061 
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 6: Global Deviance = 35.6803 
+GAMLSS-RS iteration 7: Global Deviance = 35.3595 
+GAMLSS-RS iteration 8: Global Deviance = 35.0997 
+GAMLSS-RS iteration 9: Global Deviance = 34.8751 
+GAMLSS-RS iteration 10: Global Deviance = 34.6767 
+GAMLSS-RS iteration 11: Global Deviance = 34.4848 
+GAMLSS-RS iteration 12: Global Deviance = 34.3218 
+GAMLSS-RS iteration 13: Global Deviance = 34.1762 
+GAMLSS-RS iteration 14: Global Deviance = 34.0428 
+GAMLSS-RS iteration 15: Global Deviance = 33.9181 
+GAMLSS-RS iteration 16: Global Deviance = 33.8075 
+GAMLSS-RS iteration 17: Global Deviance = 33.6972 
+GAMLSS-RS iteration 18: Global Deviance = 33.6004 
+GAMLSS-RS iteration 19: Global Deviance = 33.5117 
+GAMLSS-RS iteration 20: Global Deviance = 33.4304 
+GAMLSS-RS iteration 21: Global Deviance = 33.355 
+GAMLSS-RS iteration 22: Global Deviance = 33.286 
+GAMLSS-RS iteration 23: Global Deviance = 33.22 
+GAMLSS-RS iteration 24: Global Deviance = 33.1625 
+GAMLSS-RS iteration 25: Global Deviance = 33.1033 
+GAMLSS-RS iteration 26: Global Deviance = 33.05 
+GAMLSS-RS iteration 27: Global Deviance = 32.9997 
+GAMLSS-RS iteration 28: Global Deviance = 32.9539 
+GAMLSS-RS iteration 29: Global Deviance = 32.9101 
+GAMLSS-RS iteration 30: Global Deviance = 32.8682 
+GAMLSS-RS iteration 31: Global Deviance = 32.8331 
+GAMLSS-RS iteration 32: Global Deviance = 32.7935 
+GAMLSS-RS iteration 33: Global Deviance = 32.8759 
+GAMLSS-RS iteration 34: Global Deviance = 32.7738 
+GAMLSS-RS iteration 35: Global Deviance = 32.7409 
+GAMLSS-RS iteration 36: Global Deviance = 32.7122 
+GAMLSS-RS iteration 37: Global Deviance = 32.6851 
+GAMLSS-RS iteration 38: Global Deviance = 32.6596 
+GAMLSS-RS iteration 39: Global Deviance = 32.6439 
+GAMLSS-RS iteration 40: Global Deviance = 32.6277 
+GAMLSS-RS iteration 41: Global Deviance = 32.6072 
+GAMLSS-RS iteration 42: Global Deviance = 32.587 
+GAMLSS-RS iteration 43: Global Deviance = 32.5679 
+GAMLSS-RS iteration 44: Global Deviance = 32.5484 
+GAMLSS-RS iteration 45: Global Deviance = 32.5301 
+GAMLSS-RS iteration 46: Global Deviance = 32.5121 
+GAMLSS-RS iteration 47: Global Deviance = 32.4946 
+GAMLSS-RS iteration 48: Global Deviance = 32.4775 
+GAMLSS-RS iteration 49: Global Deviance = 32.4609 
+GAMLSS-RS iteration 50: Global Deviance = 32.4449 
+2025-06-27 16:17:01,702 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:01,703 - WARNING - R[write to console]: Warning message:
+
+2025-06-27 16:17:01,708 - WARNING - R[write to console]: In RS(50) :
+2025-06-27 16:17:01,713 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+
+func_name: pSHASH
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2it [00:01,  1.04s/it]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: ZSCPY, selected_site: HJDXM, fraction: 0.2
+Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
+Number of healthy samples in site ZSCPY: 60/89
+Samples used for training the adjustment model for site ZSCPY: 12/89
+
+2025-06-27 16:17:01,920 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:01,921 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:01,940 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:01,952 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:01,957 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:01,961 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:01,965 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:02,012 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:02,049 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,054 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,059 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:02,077 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:02,081 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,086 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,206 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:02,207 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:02,286 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:02,292 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:02,297 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,301 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,306 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:02,317 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:02,322 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,327 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,332 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:02,336 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:02,341 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,346 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+GAMLSS-RS iteration 1: Global Deviance = 29.7197 
+GAMLSS-RS iteration 2: Global Deviance = 29.7071 
+GAMLSS-RS iteration 3: Global Deviance = 29.6907 
+GAMLSS-RS iteration 4: Global Deviance = 29.6767 
+GAMLSS-RS iteration 5: Global Deviance = 29.6666 
+GAMLSS-RS iteration 6: Global Deviance = 29.6573 
+GAMLSS-RS iteration 7: Global Deviance = 29.6536 
+GAMLSS-RS iteration 8: Global Deviance = 29.6456 
+GAMLSS-RS iteration 9: Global Deviance = 29.6407 
+GAMLSS-RS iteration 10: Global Deviance = 29.6366 
+GAMLSS-RS iteration 11: Global Deviance = 29.6346 
+GAMLSS-RS iteration 12: Global Deviance = 29.629 
+GAMLSS-RS iteration 13: Global Deviance = 29.6276 
+GAMLSS-RS iteration 14: Global Deviance = 29.6243 
+GAMLSS-RS iteration 15: Global Deviance = 29.623 
+GAMLSS-RS iteration 16: Global Deviance = 29.6209 
+GAMLSS-RS iteration 17: Global Deviance = 29.6198 
+GAMLSS-RS iteration 18: Global Deviance = 29.6159 
+GAMLSS-RS iteration 19: Global Deviance = 29.6147 
+GAMLSS-RS iteration 20: Global Deviance = 29.6147 
+func_name: pSHASH
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>3it [00:02,  1.10it/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: HLMEG, selected_site: HJDXM, fraction: 0.2
+Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
+Number of healthy samples in site HLMEG: 71/91
+Samples used for training the adjustment model for site HLMEG: 14/91
+
+2025-06-27 16:17:02,664 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:02,665 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:02,689 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:02,710 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:02,716 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,721 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,726 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:02,731 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:02,736 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,740 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,745 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:02,750 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:02,754 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,759 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,865 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:02,866 - WARNING - R[write to console]: Warning messages:
+
+2025-06-27 16:17:02,872 - WARNING - R[write to console]: 1: 
+2025-06-27 16:17:02,875 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
+2025-06-27 16:17:02,880 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,885 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,889 - WARNING - R[write to console]: 2: 
+2025-06-27 16:17:02,894 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
+2025-06-27 16:17:02,900 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,905 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+2025-06-27 16:17:02,908 - WARNING - R[write to console]: 3: 
+2025-06-27 16:17:02,913 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
+2025-06-27 16:17:02,918 - WARNING - R[write to console]: 
+ 
+2025-06-27 16:17:02,922 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
+ used to achieve &#39;safe&#39; predictions 
+ 
+
+GAMLSS-RS iteration 1: Global Deviance = 52.6851 
+GAMLSS-RS iteration 2: Global Deviance = 51.6187 
+GAMLSS-RS iteration 3: Global Deviance = 50.8327 
+GAMLSS-RS iteration 4: Global Deviance = 50.188 
+GAMLSS-RS iteration 5: Global Deviance = 49.6401 
+GAMLSS-RS iteration 6: Global Deviance = 49.1744 
+GAMLSS-RS iteration 7: Global Deviance = 48.7882 
+GAMLSS-RS iteration 8: Global Deviance = 48.4396 
+GAMLSS-RS iteration 9: Global Deviance = 48.1591 
+GAMLSS-RS iteration 10: Global Deviance = 47.9175 
+GAMLSS-RS iteration 11: Global Deviance = 47.6932 
+GAMLSS-RS iteration 12: Global Deviance = 47.4958 
+GAMLSS-RS iteration 13: Global Deviance = 47.32 
+GAMLSS-RS iteration 14: Global Deviance = 47.1502 
+GAMLSS-RS iteration 15: Global Deviance = 47.0009 
+GAMLSS-RS iteration 16: Global Deviance = 46.8667 
+GAMLSS-RS iteration 17: Global Deviance = 46.7456 
+GAMLSS-RS iteration 18: Global Deviance = 46.6375 
+GAMLSS-RS iteration 19: Global Deviance = 46.5393 
+GAMLSS-RS iteration 20: Global Deviance = 46.4494 
+GAMLSS-RS iteration 21: Global Deviance = 46.367 
+GAMLSS-RS iteration 22: Global Deviance = 46.2915 
+GAMLSS-RS iteration 23: Global Deviance = 46.2222 
+GAMLSS-RS iteration 24: Global Deviance = 46.1588 
+GAMLSS-RS iteration 25: Global Deviance = 46.0991 
+GAMLSS-RS iteration 26: Global Deviance = 46.043 
+GAMLSS-RS iteration 27: Global Deviance = 45.9905 
+GAMLSS-RS iteration 28: Global Deviance = 45.9418 
+GAMLSS-RS iteration 29: Global Deviance = 45.8984 
+GAMLSS-RS iteration 30: Global Deviance = 45.8578 
+GAMLSS-RS iteration 31: Global Deviance = 45.8206 
+GAMLSS-RS iteration 32: Global Deviance = 45.7855 
+GAMLSS-RS iteration 33: Global Deviance = 45.7525 
+GAMLSS-RS iteration 34: Global Deviance = 45.7215 
+GAMLSS-RS iteration 35: Global Deviance = 45.6923 
+GAMLSS-RS iteration 36: Global Deviance = 45.6647 
+GAMLSS-RS iteration 37: Global Deviance = 45.6387 
+GAMLSS-RS iteration 38: Global Deviance = 45.6141 
+GAMLSS-RS iteration 39: Global Deviance = 45.5908 
+GAMLSS-RS iteration 40: Global Deviance = 45.5688 
+GAMLSS-RS iteration 41: Global Deviance = 45.5478 
+GAMLSS-RS iteration 42: Global Deviance = 45.5279 
+GAMLSS-RS iteration 43: Global Deviance = 45.509 
+GAMLSS-RS iteration 44: Global Deviance = 45.4909 
+GAMLSS-RS iteration 45: Global Deviance = 45.4737 
+GAMLSS-RS iteration 46: Global Deviance = 45.4573 
+GAMLSS-RS iteration 47: Global Deviance = 45.4416 
+GAMLSS-RS iteration 48: Global Deviance = 45.4267 
+GAMLSS-RS iteration 49: Global Deviance = 45.4123 
+GAMLSS-RS iteration 50: Global Deviance = 45.3986 
+2025-06-27 16:17:03,370 - WARNING - R[write to console]: In addition: 
+2025-06-27 16:17:03,371 - WARNING - R[write to console]: Warning message:
+
+2025-06-27 16:17:03,378 - WARNING - R[write to console]: In RS(50) :
+2025-06-27 16:17:03,382 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+
+func_name: pSHASH
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>4it [00:03,  1.09it/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Results saved to ../../results/site_transfer_results/multi_site_transfer_results.pkl
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="verifying-if-the-predictions-has-been-adjusted-or-not">
+<h3>Verifying if the predictions has been adjusted or not<a class="headerlink" href="#verifying-if-the-predictions-has-been-adjusted-or-not" title="Link to this heading">#</a></h3>
+<p>Please observe the mu value as while creating the data we set it to high and there we can see the change</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">results</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{&#39;OTLIE&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   13.998543    3.895138  2.946685  2.884764
+  2   13.375169    3.866917  2.946685  2.884764
+  3   15.920689    3.980818  2.946685  2.884764
+  4   16.024592    3.985409  2.946685  2.884764
+  5   15.453129    3.960193  2.946685  2.884764
+  ..        ...         ...       ...       ...
+  86  14.621926    3.923232  2.946685  2.884764
+  87  14.050491    3.897486  2.946685  2.884764
+  88  14.362180    3.911550  2.946685  2.884764
+  89  13.946595    3.892790  2.946685  2.884764
+  90  15.972640    3.983113  2.946685  2.884764
+  
+  [90 rows x 4 columns],
+  &#39;adjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   17.501724    3.948596  3.084862  3.059157
+  2   16.878350    3.920374  3.084862  3.059157
+  3   19.423870    4.034275  3.084862  3.059157
+  4   19.527772    4.038866  3.084862  3.059157
+  5   18.956309    4.013651  3.084862  3.059157
+  ..        ...         ...       ...       ...
+  86  18.125106    3.976689  3.084862  3.059157
+  87  17.553672    3.950944  3.084862  3.059157
+  88  17.865361    3.965007  3.084862  3.059157
+  89  17.449776    3.946247  3.084862  3.059157
+  90  19.475821    4.036570  3.084862  3.059157
+  
+  [90 rows x 4 columns],
+  &#39;z_scores&#39;: array([  3.72252279,  -0.17801038,  -0.48128716,   0.27929695,
+           0.5789706 , -11.33095418,   1.28865262,  -0.26896446,
+                  inf,  -0.98819313,   0.65653012,   0.60711664,
+           0.15681581,   0.20423312,   0.24364247,  -1.65042596,
+           0.58266829,   0.04327149,   0.22701492,   0.08160174,
+           0.02205748, -14.0229024 , -12.16154055,   1.57931401,
+          -0.05529642,   0.20317221,   0.93008919,  -1.17761181,
+           1.07137357,  -3.03552685,  -0.10524344,   0.39134785,
+           0.95663476,   0.34500212,  -0.73476672,  -1.14178091,
+          -1.48339965,  -3.74059258,  -0.10456268,   0.86912825,
+           0.507774  ,   1.04186953,  -0.33862762,  -0.21697111,
+          -0.31869795,   0.2368221 ,          inf,          inf,
+           1.34162728,  -2.27291239,   0.41209426,   0.1240737 ,
+           3.37051934,  -0.1327973 ,  -2.40456919,  -5.66664256,
+           0.18558197,  -7.65312274,  -1.8743442 ,   5.88386097,
+          -0.13501683,  -3.02562616,  -9.07076606,   0.06461539,
+           0.87692866,  -1.19278657,  -9.67207502,   0.54359105,
+           4.68711651,  -2.80898303,  -0.06092934,  -0.55065698,
+          -0.72309123,  -1.62947747,  -0.50061506,   0.31796229,
+           0.95165101,  -2.1983396 ,   0.03801473,   3.42658464,
+          -2.35517772,  -0.45349632,   0.67406019,   0.56896645,
+          -0.25436127,   0.461102  ,   1.0308113 ,   0.19858214,
+          -2.69513802,  -0.29165289]),
+  &#39;train_set_index&#39;: [73,
+   710,
+   248,
+   13,
+   326,
+   612,
+   118,
+   431,
+   124,
+   657,
+   586,
+   358,
+   114,
+   539],
+  &#39;selected_site&#39;: &#39;HJDXM&#39;,
+  &#39;fraction&#39;: 0.2},
+ &#39;KEMUB&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   13.219326    3.859859  2.946685  2.884764
+  2   13.375169    3.866917  2.946685  2.884764
+  3   14.050491    3.897486  2.946685  2.884764
+  4   12.959586    3.848108  2.946685  2.884764
+  5   15.089475    3.944100  2.946685  2.884764
+  ..        ...         ...       ...       ...
+  76  14.466078    3.916228  2.946685  2.884764
+  77  14.725825    3.927889  2.946685  2.884764
+  78  14.933625    3.937169  2.946685  2.884764
+  79  16.024592    3.985409  2.946685  2.884764
+  80  15.557030    3.964777  2.946685  2.884764
+  
+  [80 rows x 4 columns],
+  &#39;adjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   15.136795    4.574764  4.361881  3.464261
+  2   15.292639    4.581822  4.361881  3.464261
+  3   15.967961    4.612391  4.361881  3.464261
+  4   14.877055    4.563013  4.361881  3.464261
+  5   17.006944    4.659005  4.361881  3.464261
+  ..        ...         ...       ...       ...
+  76  16.383547    4.631133  4.361881  3.464261
+  77  16.643294    4.642794  4.361881  3.464261
+  78  16.851094    4.652075  4.361881  3.464261
+  79  17.942061    4.700314  4.361881  3.464261
+  80  17.474500    4.679682  4.361881  3.464261
+  
+  [80 rows x 4 columns],
+  &#39;z_scores&#39;: array([  1.4903651 ,   3.34342226, -16.40970686,  -9.18833405,
+           0.94171563,   0.12654461,   0.73999698,   2.08158273,
+           1.59159305,   0.83880451,   1.27930055,   0.75244857,
+          -0.31874074,          inf,   1.79584084,  -0.91893972,
+          -0.32933091,   3.46541208,          inf,  -2.29038749,
+          -0.23693747, -12.65244721,   2.40442068,   2.55118008,
+           1.04822197,   0.71495591,   2.32437389,          inf,
+          -0.53412505,  -0.87028642,   0.87959308,   1.23571839,
+           2.45451497,   0.35466199,   4.10979252,  -0.52609877,
+           1.69038003,   0.22604648,   0.3484281 ,  -0.89085104,
+                  inf,  -0.88188153,   0.62141311,   2.68459379,
+          -0.52473276,   5.96505403,   1.43602321,   3.9525305 ,
+           1.73497298,   2.97044657,   4.86546074,  -0.55628589,
+           1.17940803,  -0.45315441,   0.42201927,   2.74097676,
+                  inf,   1.79986835,  -9.65375441,   1.0849801 ,
+           1.44789117,   0.43624253,   2.03984188,  -9.86582756,
+           3.65941593,  -0.85208639,   0.30690952,   3.62065808,
+           3.21203183,   0.89826711,   3.36539338,   1.44813459,
+           1.20873425,  -6.84492395,   1.20044188,  -0.151635  ,
+           0.27603568,   0.05382253,   0.70292752,  -3.30808844]),
+  &#39;train_set_index&#39;: [5, 57, 587, 385, 146, 696, 425, 649, 144, 499, 400, 768],
+  &#39;selected_site&#39;: &#39;HJDXM&#39;,
+  &#39;fraction&#39;: 0.2},
+ &#39;ZSCPY&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   15.505079    3.962485  2.946685  2.884764
+  2   14.829725    3.932535  2.946685  2.884764
+  3   12.907637    3.845761  2.946685  2.884764
+  4   13.427117    3.869270  2.946685  2.884764
+  5   15.816786    3.976232  2.946685  2.884764
+  ..        ...         ...       ...       ...
+  85  13.842700    3.888090  2.946685  2.884764
+  86  15.297276    3.953308  2.946685  2.884764
+  87  14.102439    3.899833  2.946685  2.884764
+  88  13.790752    3.885739  2.946685  2.884764
+  89  14.414129    3.913890  2.946685  2.884764
+  
+  [89 rows x 4 columns],
+  &#39;adjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   18.513017    4.006386  3.088292   3.04684
+  2   17.837663    3.976436  3.088292   3.04684
+  3   15.915576    3.889662  3.088292   3.04684
+  4   16.435055    3.913171  3.088292   3.04684
+  5   18.824724    4.020133  3.088292   3.04684
+  ..        ...         ...       ...       ...
+  85  16.850638    3.931991  3.088292   3.04684
+  86  18.305215    3.997209  3.088292   3.04684
+  87  17.110377    3.943734  3.088292   3.04684
+  88  16.798690    3.929640  3.088292   3.04684
+  89  17.422067    3.957791  3.088292   3.04684
+  
+  [89 rows x 4 columns],
+  &#39;z_scores&#39;: array([ 0.21045386,         inf,  2.5476899 , -1.17865419,  2.71754145,
+          0.01605855,  1.84904849,  1.4886105 , -0.09249711,  0.30445955,
+          2.22998632, -1.52297843,  1.25751452, -2.73908357,  0.37030079,
+         -0.31725308, -2.2862284 , -0.0397785 ,  3.23504773,  2.24162193,
+          0.16330226,  0.19840937, -1.74692636, -0.40376765, -5.29122629,
+          0.42277491, -3.14668112,  2.3243871 ,  3.23674976,  2.85503821,
+          6.53759593,  4.16163382,  1.16822521, -1.37181659, -1.2786168 ,
+          0.57174324, -0.80755105,  1.54046617,         inf, -2.91391415,
+          2.2253064 ,  0.0180121 ,  1.036709  ,         inf,  1.61590463,
+         -1.48053549, -0.5431609 , -8.77329212, -1.75376949,  3.68483104,
+         -0.3476757 , -2.16146369, -2.65826378, -0.85794973,  0.41785025,
+          4.87465465, -0.02276626,  0.03104912, -5.24835256,  0.42987597,
+          0.02913737, -3.49562851, -2.37972072,  0.19804624, -9.65117484,
+          3.07620476, -0.3002073 ,  0.01817219, -2.24651871, -0.89435627,
+          0.03700658,  0.60104771, -0.49978917,  0.18426607,  0.07906824,
+          1.61599882,  7.71150254, -0.59329686, -1.60261622, -1.5539974 ,
+          1.89111553, -0.89650476,  2.00915484, -0.84607806,  0.68457313,
+         -2.17840397, -0.61087274, -1.40028763, -1.04413072]),
+  &#39;train_set_index&#39;: [1, 61, 517, 632, 148, 754, 500, 669, 138, 774, 644, 684],
+  &#39;selected_site&#39;: &#39;HJDXM&#39;,
+  &#39;fraction&#39;: 0.2},
+ &#39;HLMEG&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   13.894648    3.890440  2.946685  2.884764
+  2   14.673875    3.925562  2.946685  2.884764
+  3   15.557030    3.964777  2.946685  2.884764
+  4   14.362180    3.911550  2.946685  2.884764
+  5   14.777775    3.930214  2.946685  2.884764
+  ..        ...         ...       ...       ...
+  87  15.349227    3.955604  2.946685  2.884764
+  88  15.349227    3.955604  2.946685  2.884764
+  89  13.427117    3.869270  2.946685  2.884764
+  90  14.258283    3.906866  2.946685  2.884764
+  91  15.816786    3.976232  2.946685  2.884764
+  
+  [91 rows x 4 columns],
+  &#39;adjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+  1   16.625777    4.895586  4.065907  3.637693
+  2   17.405005    4.930707  4.065907  3.637693
+  3   18.288160    4.969923  4.065907  3.637693
+  4   17.093310    4.916696  4.065907  3.637693
+  5   17.508904    4.935359  4.065907  3.637693
+  ..        ...         ...       ...       ...
+  87  18.080357    4.960750  4.065907  3.637693
+  88  18.080357    4.960750  4.065907  3.637693
+  89  16.158247    4.874415  4.065907  3.637693
+  90  16.989413    4.912012  4.065907  3.637693
+  91  18.547916    4.981377  4.065907  3.637693
+  
+  [91 rows x 4 columns],
+  &#39;z_scores&#39;: array([ 1.00964739e-02, -6.87752833e+00, -2.02706336e+00,  4.08761885e-01,
+          1.84608302e+00, -4.16740963e+00,  5.09003391e+00, -1.15923459e-01,
+          1.16717014e+00, -4.59666895e-01, -4.94609451e-01,  2.03541046e+00,
+          1.06431377e+00, -1.71955892e+00,  2.61843116e+00, -6.03469444e-02,
+         -1.05723535e+00,  1.43723192e-01,  2.41274454e-01,  2.77958230e-01,
+          4.79778830e-01,  6.45705438e-02, -1.59655323e+00, -1.92570098e+00,
+         -1.94343627e+00,  1.00898293e+00, -5.69376247e+00,  4.74511337e-01,
+                     inf, -2.20078346e+00, -2.79525135e-01,  1.76256721e+00,
+         -4.85382240e-01,  2.91172468e+00, -1.30126362e+00,  2.28683086e+00,
+                     inf, -5.92306145e-01, -1.29985225e+01, -4.20142090e-02,
+          1.15961158e+00,  2.01515298e+00,  1.70019720e+00, -4.43482538e-01,
+         -3.62552235e-01,  6.93829501e+00,  1.52041522e+00,  6.44220462e-01,
+         -6.11480231e-01,  1.12364434e+00,  1.14460867e-01,  1.25925025e+00,
+         -5.34120711e+00,  9.68231404e-02, -8.87469382e-01,  1.22732823e+00,
+          1.90466268e+00, -1.37345030e+00,  1.81932302e+00,  2.56887757e+00,
+         -2.58825711e-01, -1.71529482e+00,  2.56421773e-02,  4.61268678e-01,
+         -4.14811063e-01,  1.41417099e+00, -1.34085955e+00,  2.39354858e+00,
+          1.86825137e+00,  1.09251973e+00,  2.04206188e+00,  7.57409317e-01,
+          5.39668960e-01, -1.94874287e+00,  3.82491816e+00, -6.63696586e-01,
+         -1.58829870e+00, -1.09102000e+00,  6.92260884e+00,  2.66482462e+00,
+          1.39598098e+00, -3.99832672e-01,  8.22350280e-01, -7.66057974e+00,
+                     inf, -1.61688336e+00, -4.70990744e+00,  7.54118173e-01,
+          4.16485915e-02,  2.55320135e+00,  6.32453788e-01]),
+  &#39;train_set_index&#39;: [265,
+   7,
+   557,
+   117,
+   641,
+   234,
+   199,
+   430,
+   542,
+   205,
+   371,
+   195,
+   704,
+   131],
+  &#39;selected_site&#39;: &#39;HJDXM&#39;,
+  &#39;fraction&#39;: 0.2}}
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># To access results for a specific site:</span>
+<span class="n">exp_site</span> <span class="o">=</span> <span class="s1">&#39;ZSCPY&#39;</span>
+<span class="n">exp_results</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="n">exp_site</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">exp_results</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>dict_keys([&#39;unadjusted_predictions&#39;, &#39;adjusted_predictions&#39;, &#39;z_scores&#39;, &#39;train_set_index&#39;, &#39;selected_site&#39;, &#39;fraction&#39;])
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;unadjusted_predictions&#39;</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>mu_pred</th>
+      <th>sigma_pred</th>
+      <th>nu_pred</th>
+      <th>tau_pred</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>15.505079</td>
+      <td>3.962485</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>14.829725</td>
+      <td>3.932535</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>12.907637</td>
+      <td>3.845761</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>13.427117</td>
+      <td>3.869270</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>15.816786</td>
+      <td>3.976232</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>...</th>
+      <td>...</td>
+      <td>...</td>
+      <td>...</td>
+      <td>...</td>
+    </tr>
+    <tr>
+      <th>85</th>
+      <td>13.842700</td>
+      <td>3.888090</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>86</th>
+      <td>15.297276</td>
+      <td>3.953308</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>87</th>
+      <td>14.102439</td>
+      <td>3.899833</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>88</th>
+      <td>13.790752</td>
+      <td>3.885739</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+    <tr>
+      <th>89</th>
+      <td>14.414129</td>
+      <td>3.913890</td>
+      <td>2.946685</td>
+      <td>2.884764</td>
+    </tr>
+  </tbody>
+</table>
+<p>89 rows × 4 columns</p>
+</div></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;adjusted_predictions&#39;</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>mu_pred</th>
+      <th>sigma_pred</th>
+      <th>nu_pred</th>
+      <th>tau_pred</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>18.513017</td>
+      <td>4.006386</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>17.837663</td>
+      <td>3.976436</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>15.915576</td>
+      <td>3.889662</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>16.435055</td>
+      <td>3.913171</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>18.824724</td>
+      <td>4.020133</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>...</th>
+      <td>...</td>
+      <td>...</td>
+      <td>...</td>
+      <td>...</td>
+    </tr>
+    <tr>
+      <th>85</th>
+      <td>16.850638</td>
+      <td>3.931991</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>86</th>
+      <td>18.305215</td>
+      <td>3.997209</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>87</th>
+      <td>17.110377</td>
+      <td>3.943734</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>88</th>
+      <td>16.798690</td>
+      <td>3.929640</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+    <tr>
+      <th>89</th>
+      <td>17.422067</td>
+      <td>3.957791</td>
+      <td>3.088292</td>
+      <td>3.04684</td>
+    </tr>
+  </tbody>
+</table>
+<p>89 rows × 4 columns</p>
+</div></div></div>
+</div>
+</section>
+<section id="we-can-also-plot-the-z-score-as-follows">
+<h3>We can also plot the z score as follows<a class="headerlink" href="#we-can-also-plot-the-z-score-as-follows" title="Link to this heading">#</a></h3>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">site_df2</span> <span class="o">=</span> <span class="n">df2</span><span class="p">[</span><span class="n">df2</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plot_z_scores_site</span><span class="p">(</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;z_scores&#39;</span><span class="p">],</span> <span class="n">site_df2</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">site_df2</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/810750fe453c8b2ae9aa76a28e015b3b8af2fa06540518d5ec31526feb584317.png" src="../_images/810750fe453c8b2ae9aa76a28e015b3b8af2fa06540518d5ec31526feb584317.png" />
+</div>
+</div>
+</section>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./notebooks"
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="brain_surface_visualization.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Brain Surface Visualization</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../r_integration_reference.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">R Integration Reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">multisite_transfer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demostrate the working of this function</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#we-can-also-plot-the-z-score-as-follows">We can also plot the z score as follows</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Nitin
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

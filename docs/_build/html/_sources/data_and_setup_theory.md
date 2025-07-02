@@ -2,6 +2,19 @@
 
 This chapter covers the R integration aspects and available packages that complement the practical notebooks.
 
+## Model Name Configuration
+
+> **💡 Best Practice:** 
+> Set your model name as a variable at the beginning to use consistently throughout your analysis:
+> ```python
+> # Set this to match the model_name you used when creating your Gamlss instance
+> model_name = 'my_model'  # Change this to match your actual model name
+> 
+> # Example: If you created your model like this:
+> # model = Gamlss(model_name='my_custom_model', ...)
+> # Then set: model_name = 'my_custom_model'
+> ```
+
 ## External R Packages Available
 
 Beyond the core `gamlss`, `base`, and `stats` packages, several additional R packages extend GAMLSS functionality:
@@ -40,20 +53,20 @@ function_help = robjects.r('help(AIC)')
 stats = importr('stats')
 base = importr('base')
 
-# Use the function
-bic = stats.BIC(robjects.r['model_name'])[0]
-model_summary = base.summary(robjects.r['model_name'])
+# Use the function with your model
+bic = stats.BIC(robjects.r[model_name])[0]
+model_summary = base.summary(robjects.r[model_name])
 ```
 
 **Method 2: Direct R calls**
 ```python
 # Direct call (sometimes has display issues)
-robjects.r['BIC']("model_shash")
+robjects.r['BIC'](robjects.r[model_name])
 
 # For Python output, wrap with pandas2ri
 import rpy2.robjects.pandas2ri as pandas2ri
 pandas2ri.activate()
-result = pandas2ri.rpy2py(robjects.r['BIC'](robjects.r['model_shash']))
+result = pandas2ri.rpy2py(robjects.r['BIC'](robjects.r[model_name]))
 ```
 
 ## Plotting R Graphics in Python
@@ -68,7 +81,7 @@ grdevices = importr('grDevices')
 grdevices.png(file="plot.png", width=600, height=400)
 
 # Your plotting code here
-base.plot(robjects.r['model_name'])
+base.plot(robjects.r[model_name])
 
 # Close device and display
 grdevices.dev_off()
@@ -77,15 +90,21 @@ Image(filename='plot.png')
 
 ## Getting Model Parameters
 
+**Set your model name first:**
+```python
+# Change this to match your actual model name from Gamlss(model_name='...')
+model_name = 'my_model'
+```
+
 **View all available parameters:**
 ```python
-keys = robjects.r.names(robjects.r['model_name'])
+keys = robjects.r.names(robjects.r[model_name])
 print(keys)
 ```
 
 **Access specific parameters:**
 ```python
-aic_value = robjects.r['model_name'].rx2('aic')[0]
-coefficients = robjects.r['model_name'].rx2('mu.coefficients')
-global_deviance = robjects.r['model_name'].rx2('G.deviance')[0]
+aic_value = robjects.r[model_name].rx2('aic')[0]
+coefficients = robjects.r[model_name].rx2('mu.coefficients')
+global_deviance = robjects.r[model_name].rx2('G.deviance')[0]
 ```

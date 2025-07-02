@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -367,6 +367,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-name-configuration">Model Name Configuration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#external-r-packages-available">External R Packages Available</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-ways-of-using-r-functions">Two Ways of Using R Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plotting-r-graphics-in-python">Plotting R Graphics in Python</a></li>
@@ -385,6 +386,21 @@ document.write(`
   <section class="tex2jax_ignore mathjax_ignore" id="understanding-r-integration-and-external-packages">
 <h1>Understanding R Integration and External Packages<a class="headerlink" href="#understanding-r-integration-and-external-packages" title="Link to this heading">#</a></h1>
 <p>This chapter covers the R integration aspects and available packages that complement the practical notebooks.</p>
+<section id="model-name-configuration">
+<h2>Model Name Configuration<a class="headerlink" href="#model-name-configuration" title="Link to this heading">#</a></h2>
+<blockquote>
+<div><p><strong>💡 Best Practice:</strong>
+Set your model name as a variable at the beginning to use consistently throughout your analysis:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Set this to match the model_name you used when creating your Gamlss instance</span>
+<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;my_model&#39;</span>  <span class="c1"># Change this to match your actual model name</span>
+
+<span class="c1"># Example: If you created your model like this:</span>
+<span class="c1"># model = Gamlss(model_name=&#39;my_custom_model&#39;, ...)</span>
+<span class="c1"># Then set: model_name = &#39;my_custom_model&#39;</span>
+</pre></div>
+</div>
+</div></blockquote>
+</section>
 <section id="external-r-packages-available">
 <h2>External R Packages Available<a class="headerlink" href="#external-r-packages-available" title="Link to this heading">#</a></h2>
 <p>Beyond the core <code class="docutils literal notranslate"><span class="pre">gamlss</span></code>, <code class="docutils literal notranslate"><span class="pre">base</span></code>, and <code class="docutils literal notranslate"><span class="pre">stats</span></code> packages, several additional R packages extend GAMLSS functionality:</p>
@@ -421,19 +437,19 @@ document.write(`
 <span class="n">stats</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;stats&#39;</span><span class="p">)</span>
 <span class="n">base</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;base&#39;</span><span class="p">)</span>
 
-<span class="c1"># Use the function</span>
-<span class="n">bic</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">BIC</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">model_summary</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">])</span>
+<span class="c1"># Use the function with your model</span>
+<span class="n">bic</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">BIC</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">model_summary</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
 </pre></div>
 </div>
 <p><strong>Method 2: Direct R calls</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Direct call (sometimes has display issues)</span>
-<span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;BIC&#39;</span><span class="p">](</span><span class="s2">&quot;model_shash&quot;</span><span class="p">)</span>
+<span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;BIC&#39;</span><span class="p">](</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
 
 <span class="c1"># For Python output, wrap with pandas2ri</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects.pandas2ri</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pandas2ri</span>
 <span class="n">pandas2ri</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">pandas2ri</span><span class="o">.</span><span class="n">rpy2py</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;BIC&#39;</span><span class="p">](</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_shash&#39;</span><span class="p">]))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">pandas2ri</span><span class="o">.</span><span class="n">rpy2py</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;BIC&#39;</span><span class="p">](</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]))</span>
 </pre></div>
 </div>
 </section>
@@ -448,7 +464,7 @@ document.write(`
 <span class="n">grdevices</span><span class="o">.</span><span class="n">png</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="s2">&quot;plot.png&quot;</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">600</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
 
 <span class="c1"># Your plotting code here</span>
-<span class="n">base</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">])</span>
+<span class="n">base</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
 
 <span class="c1"># Close device and display</span>
 <span class="n">grdevices</span><span class="o">.</span><span class="n">dev_off</span><span class="p">()</span>
@@ -458,15 +474,20 @@ document.write(`
 </section>
 <section id="getting-model-parameters">
 <h2>Getting Model Parameters<a class="headerlink" href="#getting-model-parameters" title="Link to this heading">#</a></h2>
+<p><strong>Set your model name first:</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Change this to match your actual model name from Gamlss(model_name=&#39;...&#39;)</span>
+<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;my_model&#39;</span>
+</pre></div>
+</div>
 <p><strong>View all available parameters:</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">keys</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="o">.</span><span class="n">names</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">])</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">keys</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="o">.</span><span class="n">names</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>Access specific parameters:</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">aic_value</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;aic&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">coefficients</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;mu.coefficients&#39;</span><span class="p">)</span>
-<span class="n">global_deviance</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;G.deviance&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">aic_value</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;aic&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">coefficients</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;mu.coefficients&#39;</span><span class="p">)</span>
+<span class="n">global_deviance</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;G.deviance&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 </pre></div>
 </div>
 </section>
@@ -536,6 +557,7 @@ document.write(`
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-name-configuration">Model Name Configuration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#external-r-packages-available">External R Packages Available</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-ways-of-using-r-functions">Two Ways of Using R Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plotting-r-graphics-in-python">Plotting R Graphics in Python</a></li>

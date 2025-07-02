@@ -123,7 +123,7 @@ R version: R version 4.x.x (...)
 
 ### Option 1: Clone from Repository
 ```bash
-git clone <repository-url>
+git clone https://github.com/nsharma3150/GAMLSS-python
 cd GAMLSS-python
 ```
 

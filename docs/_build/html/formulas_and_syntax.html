@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -405,7 +405,15 @@ document.write(`
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#method-examples">Method Examples</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#link-functions">Link Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#link-functions">Link Functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-link-functions">Common Link Functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#identity-link">Identity Link</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#log-link">Log Link</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#important-note">Important Note</a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -471,7 +479,6 @@ document.write(`
 </section>
 <section id="complete-example">
 <h2>Complete Example<a class="headerlink" href="#complete-example" title="Link to this heading">#</a></h2>
-<p>From your documentation:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span>
     <span class="n">y</span> <span class="o">~</span> <span class="n">pb</span><span class="p">(</span><span class="n">age</span><span class="p">,</span> <span class="n">by</span> <span class="o">=</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">))</span> <span class="o">+</span> <span class="n">re</span><span class="p">(</span><span class="n">random</span><span class="o">=~</span><span class="mi">1</span><span class="o">|</span><span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">)),</span>
     <span class="n">sigma</span><span class="o">.</span><span class="n">formula</span> <span class="o">=</span> <span class="o">~</span> <span class="n">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="n">re</span><span class="p">(</span><span class="n">random</span><span class="o">=~</span><span class="mi">1</span><span class="o">|</span><span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">)),</span>
@@ -538,7 +545,7 @@ document.write(`
 <li><p>The effect of age is allowed to differ completely between sex groups</p></li>
 <li><p>The smoothness of each curve is estimated separately</p></li>
 </ul>
-<p><strong>Without interaction</strong>: Assumes age affects outcome identically regardless of sex
+<p><strong>Without interaction</strong>: Assumes age affects outcome identically regardless of sex <br>
 <strong>With interaction</strong>: Allows for potentially different age patterns for each sex category</p>
 </section>
 <section id="one-hot-encoding-in-r">
@@ -642,14 +649,44 @@ document.write(`
 </section>
 <section id="link-functions">
 <h2>Link Functions<a class="headerlink" href="#link-functions" title="Link to this heading">#</a></h2>
-<p>Each parameter uses specific link functions:</p>
+<p>Link functions connect the linear predictor to the parameter scale.</p>
+<section id="common-link-functions">
+<h3>Common Link Functions<a class="headerlink" href="#common-link-functions" title="Link to this heading">#</a></h3>
+<p>From your model output, you’ll see:</p>
+<section id="identity-link">
+<h4>Identity Link<a class="headerlink" href="#identity-link" title="Link to this heading">#</a></h4>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Mu</span> <span class="n">link</span> <span class="n">function</span><span class="p">:</span> <span class="n">identity</span>
+</pre></div>
+</div>
 <ul class="simple">
-<li><p><strong>mu</strong>: Usually identity link (parameter = linear predictor)</p></li>
-<li><p><strong>sigma</strong>: Usually log link (ensures positive values)</p></li>
-<li><p><strong>nu, tau</strong>: Usually log link (ensures positive values)</p></li>
+<li><p>No transformation: parameter = linear predictor</p></li>
+<li><p>Used for location parameters that can be any real number</p></li>
 </ul>
-<p><strong>Important for predictions</strong>: When getting predictions, you need to apply inverse link functions to get actual parameter values. This is automated in the <code class="docutils literal notranslate"><span class="pre">predict_all()</span></code> function.</p>
-<p>This systematic approach allows testing which parameters benefit from additional predictors.</p>
+</section>
+<section id="log-link">
+<h4>Log Link<a class="headerlink" href="#log-link" title="Link to this heading">#</a></h4>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Sigma</span> <span class="n">link</span> <span class="n">function</span><span class="p">:</span> <span class="n">log</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p>Ensures positive values: log(parameter) = linear predictor</p></li>
+<li><p>To get actual value: parameter = exp(estimate)</p></li>
+<li><p>Used for scale parameters (sigma, tau)</p></li>
+</ul>
+</section>
+</section>
+<section id="important-note">
+<h3>Important Note<a class="headerlink" href="#important-note" title="Link to this heading">#</a></h3>
+<p><strong>Always apply inverse link to get actual parameter values:</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># For log link</span>
+<span class="n">actual_sigma</span> <span class="o">=</span> <span class="n">exp</span><span class="p">(</span><span class="n">coefficient_estimate</span><span class="p">)</span>
+
+<span class="c1"># For identity link  </span>
+<span class="n">actual_mu</span> <span class="o">=</span> <span class="n">coefficient_estimate</span>
+</pre></div>
+</div>
+<p>This is automatically handled in the <code class="docutils literal notranslate"><span class="pre">predict_all</span></code> function, but important to know for interpretation.</p>
+</section>
 </section>
 </section>
 
@@ -755,7 +792,15 @@ document.write(`
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#method-examples">Method Examples</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#link-functions">Link Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#link-functions">Link Functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-link-functions">Common Link Functions</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#identity-link">Identity Link</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#log-link">Log Link</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#important-note">Important Note</a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
