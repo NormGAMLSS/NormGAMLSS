@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,7 +368,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#predict-all">predict_all</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-predict-all">gamlass_main.Gamlss.<br/><strong>predict_all</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -381,26 +382,25 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="model-predictions">
 <span id="id1"></span><h1>Model Predictions<a class="headerlink" href="#model-predictions" title="Link to this heading">#</a></h1>
-<section id="predict-all">
-<h2>predict_all<a class="headerlink" href="#predict-all" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>test_data</strong> : pandas.DataFrame
-DataFrame containing the test data</p></li>
-<li><p><strong>train_data</strong> : pandas.DataFrame
-DataFrame containing the training data</p></li>
-<li><p><strong>transform</strong> : bool, default=True
-Whether to apply transformations (response vs link scale)</p></li>
-<li><p><strong>verbose</strong> : bool, default=False
-Whether to print model summary and transformation details</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>predictions</strong> : pandas.DataFrame
-DataFrame with predicted values for available parameters (mu, sigma, nu, tau)</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Generates predictions from the fitted GAMLSS model. When transform=True, predictions are on the response scale; when False, on the link scale.</p>
+<section id="gamlass-main-gamlss-predict-all">
+<h2>gamlass_main.Gamlss.<br><strong>predict_all</strong><a class="headerlink" href="#gamlass-main-gamlss-predict-all" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">predict_all</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Generates predictions from the fitted GAMLSS model. When transform=True, predictions are on the response scale; when False, on the link scale.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data</p>
+<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply transformations (response vs link scale)</p>
+<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to print model summary and transformation details</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>predictions</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame with predicted values for available parameters (mu, sigma, nu, tau)</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -678,7 +678,7 @@ Generates predictions from the fitted GAMLSS model. When transform=True, predict
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#predict-all">predict_all</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-predict-all">gamlass_main.Gamlss.<br/><strong>predict_all</strong></a></li>
 </ul>
   </nav></div>
 

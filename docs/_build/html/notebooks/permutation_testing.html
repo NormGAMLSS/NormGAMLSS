@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,7 +368,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run-models-with-permutation">run_models_with_permutation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-utils-run-models-with-permutation">model_utils.<br/><strong>run_models_with_permutation</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -381,66 +382,67 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="permutation-testing">
 <span id="id1"></span><h1>Permutation Testing<a class="headerlink" href="#permutation-testing" title="Link to this heading">#</a></h1>
-<section id="run-models-with-permutation">
-<h2>run_models_with_permutation<a class="headerlink" href="#run-models-with-permutation" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>create_model_func</strong> : callable
-Function to create a GAMLSS model</p></li>
-<li><p><strong>y_val_columns</strong> : list of str
-List of y-value column names to model</p></li>
-<li><p><strong>df_train</strong> : pandas.DataFrame
-Training dataframe</p></li>
-<li><p><strong>additional_features</strong> : list of str
-Additional features to include in the target model</p></li>
-<li><p><strong>base_formula</strong> : dict
-Dictionary specifying the base model formula</p></li>
-<li><p><strong>target_formula</strong> : dict
-Dictionary specifying the target model formula</p></li>
-<li><p><strong>x_vals</strong> : list of str, default=[‘age’, ‘sex’, ‘site’]
-List of predictor variables</p></li>
-<li><p><strong>main_folder</strong> : str, default=’results’
-Folder for saving results and logs</p></li>
-<li><p><strong>save_log</strong> : bool, default=True
-Whether to save logs</p></li>
-<li><p><strong>num_cores</strong> : int, optional
-Number of CPU cores for multiprocessing</p></li>
-<li><p><strong>force_overwrite</strong> : bool, default=False
-Whether to overwrite existing cached results</p></li>
-<li><p><strong>n_permutations</strong> : int, optional
-Number of permutations to perform</p></li>
-<li><p><strong>random_seed</strong> : int, default=0
-Seed for random number generator</p></li>
-<li><p><strong>use_multiprocessing</strong> : bool, default=True
-Whether to use multiprocessing for permutations</p></li>
-<li><p><strong>save_models</strong> : bool, default=False
-Whether to save fitted models</p></li>
-<li><p><strong>eval_data</strong> : pandas.DataFrame, optional
-DataFrame for evaluation</p></li>
-<li><p><strong>eval_permutations</strong> : bool, default=False
-Whether to evaluate each permutation</p></li>
-<li><p><strong>func_name</strong> : str, optional
-Distribution family name for evaluation</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>permutation_df</strong> : pandas.DataFrame
-Permutation test results with p-values and convergence rates</p></li>
-<li><p><strong>eval_results</strong> : dict, optional
-Unshuffled evaluation results (if eval_data provided)</p></li>
-<li><p><strong>permuted_eval_results</strong> : dict, optional
-Permuted evaluation results (if eval_data and eval_permutations provided)</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Performs permutation tests to assess the significance of additional features by randomly shuffling the target variable and comparing AIC/BIC differences. Low p-values (&lt; 0.05) suggest significant improvement.</p>
-<p><strong>Process:</strong></p>
-<ol class="arabic simple">
-<li><p>Fits base and target models on original data</p></li>
-<li><p>Calculates original AIC and BIC differences</p></li>
-<li><p>Performs multiple permutations by shuffling y-values</p></li>
-<li><p>Fits models on each permuted dataset</p></li>
-<li><p>Computes p-values by comparing original to permuted differences</p></li>
-</ol>
+<section id="model-utils-run-models-with-permutation">
+<h2>model_utils.<br><strong>run_models_with_permutation</strong><a class="headerlink" href="#model-utils-run-models-with-permutation" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">run_models_with_permutation</span><span class="p">(</span><span class="n">create_model_func</span><span class="p">,</span> <span class="n">y_val_columns</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">additional_features</span><span class="p">,</span> 
+                            <span class="n">base_formula</span><span class="p">,</span> <span class="n">target_formula</span><span class="p">,</span> <span class="n">x_vals</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">],</span> 
+                            <span class="n">main_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_log</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">num_cores</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">force_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> 
+                            <span class="n">n_permutations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">random_seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">use_multiprocessing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> 
+                            <span class="n">save_models</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">eval_data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eval_permutations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Performs permutation tests to assess the significance of additional features by randomly shuffling the target variable and comparing AIC/BIC differences. Low p-values (&lt; 0.05) suggest significant improvement.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Process:</strong></span></p>
+<p>        1. Fits base and target models on original data <br>
+        2. Calculates original AIC and BIC differences <br>
+        3. Performs multiple permutations by shuffling y-values <br>
+        4. Fits models on each permuted dataset <br>
+        5. Computes p-values by comparing original to permuted differences</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>create_model_func</strong> : <em><strong>callable</strong></em> <br>
+            Function to create a GAMLSS model</p>
+<p>        <strong>y_val_columns</strong> : <em><strong>list of str</strong></em> <br>
+            List of y-value column names to model</p>
+<p>        <strong>df_train</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Training dataframe</p>
+<p>        <strong>additional_features</strong> : <em><strong>list of str</strong></em> <br>
+            Additional features to include in the target model</p>
+<p>        <strong>base_formula</strong> : <em><strong>dict</strong></em> <br>
+            Dictionary specifying the base model formula</p>
+<p>        <strong>target_formula</strong> : <em><strong>dict</strong></em> <br>
+            Dictionary specifying the target model formula</p>
+<p>        <strong>x_vals</strong> : <em><strong>list of str</strong></em>, <em>default=[‘age’, ‘sex’, ‘site’]</em> <br>
+            List of predictor variables</p>
+<p>        <strong>main_folder</strong> : <em><strong>str</strong></em>, <em>default=’results’</em> <br>
+            Folder for saving results and logs</p>
+<p>        <strong>save_log</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to save logs</p>
+<p>        <strong>num_cores</strong> : <em><strong>int</strong></em>, <em>optional</em> <br>
+            Number of CPU cores for multiprocessing</p>
+<p>        <strong>force_overwrite</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to overwrite existing cached results</p>
+<p>        <strong>n_permutations</strong> : <em><strong>int</strong></em>, <em>optional</em> <br>
+            Number of permutations to perform</p>
+<p>        <strong>random_seed</strong> : <em><strong>int</strong></em>, <em>default=0</em> <br>
+            Seed for random number generator</p>
+<p>        <strong>use_multiprocessing</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to use multiprocessing for permutations</p>
+<p>        <strong>save_models</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to save fitted models</p>
+<p>        <strong>eval_data</strong> : <em><strong>pandas.DataFrame</strong></em>, <em>optional</em> <br>
+            DataFrame for evaluation</p>
+<p>        <strong>eval_permutations</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to evaluate each permutation</p>
+<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Distribution family name for evaluation</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>permutation_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Permutation test results with p-values and convergence rates</p>
+<p>        <strong>eval_results</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
+            Unshuffled evaluation results (if eval_data provided)</p>
+<p>        <strong>permuted_eval_results</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
+            Permuted evaluation results (if eval_data and eval_permutations provided)</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1711,7 +1713,7 @@ Model saved to ../../results/permutation_test/model_cache/saved_models/model_y_t
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run-models-with-permutation">run_models_with_permutation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-utils-run-models-with-permutation">model_utils.<br/><strong>run_models_with_permutation</strong></a></li>
 </ul>
   </nav></div>
 

@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -368,8 +369,8 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-persistence">Model Persistence</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#save-model">save_model</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#load-model-class-method">load_model (class method)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-save-model">gamlass_main.Gamlss.<br/><strong>save_model</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-load-model-class-method">gamlass_main.Gamlss.<br/><strong>load_model</strong> (class method)</a></li>
 </ul>
             </nav>
         </div>
@@ -385,23 +386,21 @@ document.write(`
 <span id="saving-loading-models"></span><h1>Saving and Loading Models<a class="headerlink" href="#saving-and-loading-models" title="Link to this heading">#</a></h1>
 <section id="model-persistence">
 <h2>Model Persistence<a class="headerlink" href="#model-persistence" title="Link to this heading">#</a></h2>
-<p><strong>Description:</strong>
-GAMLSS models can be saved and loaded for later use, enabling reproducible analysis and model deployment across sessions.</p>
+<p>GAMLSS models can be saved and loaded for later use, enabling reproducible analysis and model deployment across sessions.</p>
 </section>
-<section id="save-model">
-<h2>save_model<a class="headerlink" href="#save-model" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>file_path</strong> : str
-Path where the model will be saved (.rds extension added automatically)</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>None</strong> : None
-Saves the model to the specified file path</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Uses R’s <code class="docutils literal notranslate"><span class="pre">saveRDS</span></code> function to save the complete GAMLSS model object, including all fitted parameters, formulas, and metadata. The saved model can be loaded in future sessions.</p>
+<section id="gamlass-main-gamlss-save-model">
+<h2>gamlass_main.Gamlss.<br><strong>save_model</strong><a class="headerlink" href="#gamlass-main-gamlss-save-model" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">save_model</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Uses R’s <code class="docutils literal notranslate"><span class="pre">saveRDS</span></code> function to save the complete GAMLSS model object, including all fitted parameters, formulas, and metadata. The saved model can be loaded in future sessions.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>file_path</strong> : <em><strong>str</strong></em> <br>
+            Path where the model will be saved (.rds extension added automatically)</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
+            Saves the model to the specified file path</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -417,20 +416,19 @@ Uses R’s <code class="docutils literal notranslate"><span class="pre">saveRDS<
 </div>
 </div>
 </section>
-<section id="load-model-class-method">
-<h2>load_model (class method)<a class="headerlink" href="#load-model-class-method" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>file_path</strong> : str
-Path to the saved model file</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>model</strong> : Gamlss
-New Gamlss instance with the loaded model</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Loads a previously saved GAMLSS model using R’s <code class="docutils literal notranslate"><span class="pre">readRDS</span></code> function. Automatically extracts model metadata including variable names and formulas to recreate the Python wrapper.</p>
+<section id="gamlass-main-gamlss-load-model-class-method">
+<h2>gamlass_main.Gamlss.<br><strong>load_model</strong> (class method)<a class="headerlink" href="#gamlass-main-gamlss-load-model-class-method" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">load_model</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Loads a previously saved GAMLSS model using R’s <code class="docutils literal notranslate"><span class="pre">readRDS</span></code> function. Automatically extracts model metadata including variable names and formulas to recreate the Python wrapper.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>file_path</strong> : <em><strong>str</strong></em> <br>
+            Path to the saved model file</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>model</strong> : <em><strong>Gamlss</strong></em> <br>
+            New Gamlss instance with the loaded model</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -527,8 +525,8 @@ Loads a previously saved GAMLSS model using R’s <code class="docutils literal 
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-persistence">Model Persistence</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#save-model">save_model</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#load-model-class-method">load_model (class method)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-save-model">gamlass_main.Gamlss.<br/><strong>save_model</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-load-model-class-method">gamlass_main.Gamlss.<br/><strong>load_model</strong> (class method)</a></li>
 </ul>
   </nav></div>
 

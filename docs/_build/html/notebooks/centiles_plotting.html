@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,7 +368,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plot-centiles">plot_centiles</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-centiles">gamlass_main.Gamlss.<br/><strong>plot_centiles</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -381,50 +382,53 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="centiles-plotting">
 <span id="id1"></span><h1>Centiles Plotting<a class="headerlink" href="#centiles-plotting" title="Link to this heading">#</a></h1>
-<section id="plot-centiles">
-<h2>plot_centiles<a class="headerlink" href="#plot-centiles" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>test_data</strong> : pandas.DataFrame
-DataFrame containing the test data</p></li>
-<li><p><strong>train_data</strong> : pandas.DataFrame
-DataFrame containing the training data</p></li>
-<li><p><strong>centiles</strong> : list, default=[3, 10, 25, 50, 75, 90, 97]
-List of centiles to plot</p></li>
-<li><p><strong>func_name</strong> : str, default=’SHASH’
-Distribution type</p></li>
-<li><p><strong>affected</strong> : numpy.ndarray, optional
-Array indicating affected status</p></li>
-<li><p><strong>variables_to_split</strong> : dict, optional
-Dictionary of variables and values to create separate plots</p></li>
-<li><p><strong>raw_subset</strong> : bool or str, default=False
-Whether to use data subset (if string, column name for filtering)</p></li>
-<li><p><strong>x_axis</strong> : dict, default={‘age’: ‘Age’}
-Dictionary mapping column name to display label for x-axis</p></li>
-<li><p><strong>additional_global_vars</strong> : list, optional
-Column names to include as global variables</p></li>
-<li><p><strong>plot_scatter</strong> : bool, default=True
-Whether to show scatter points</p></li>
-<li><p><strong>scatter_data</strong> : pandas.DataFrame, optional
-Custom data for scatter plot</p></li>
-<li><p><strong>figsize</strong> : tuple, default=(8, 5)
-Figure size</p></li>
-<li><p><strong>save_image</strong> : str, optional
-Folder path to save image</p></li>
-<li><p><strong>file_name</strong> : str, optional
-File name for saved image</p></li>
-<li><p><strong>dpi</strong> : int, default=300
-DPI for saved image</p></li>
-<li><p><strong>font_size</strong> : list, default=[12, 10, 10, 8]
-Font sizes for [title, x-axis, y-axis, legend]</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>None</strong> : None
-Displays centile plots</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Creates centile curve plots showing how the distribution changes across variables. Can create separate plots for different variable combinations when variables_to_split is specified.</p>
+<section id="gamlass-main-gamlss-plot-centiles">
+<h2>gamlass_main.Gamlss.<br><strong>plot_centiles</strong><a class="headerlink" href="#gamlass-main-gamlss-plot-centiles" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">centiles</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
+              <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">variables_to_split</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+              <span class="n">raw_subset</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span> <span class="n">additional_global_vars</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+              <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">scatter_data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+              <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>    Creates centile curve plots showing how the distribution changes across variables. Can create separate plots for different variable combinations when variables_to_split is specified.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data</p>
+<p>        <strong>centiles</strong> : <em><strong>list</strong></em>, <em>default=[3, 10, 25, 50, 75, 90, 97]</em> <br>
+            List of centiles to plot</p>
+<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
+            Distribution type</p>
+<p>        <strong>affected</strong> : <em><strong>numpy.ndarray</strong></em>, <em>optional</em> <br>
+            Array indicating affected status</p>
+<p>        <strong>variables_to_split</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
+            Dictionary of variables and values to create separate plots</p>
+<p>        <strong>raw_subset</strong> : <em><strong>bool or str</strong></em>, <em>default=False</em> <br>
+            Whether to use data subset (if string, column name for filtering)</p>
+<p>        <strong>x_axis</strong> : <em><strong>dict</strong></em>, <em>default={‘age’: ‘Age’}</em> <br>
+            Dictionary mapping column name to display label for x-axis</p>
+<p>        <strong>additional_global_vars</strong> : <em><strong>list</strong></em>, <em>optional</em> <br>
+            Column names to include as global variables</p>
+<p>        <strong>plot_scatter</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to show scatter points</p>
+<p>        <strong>scatter_data</strong> : <em><strong>pandas.DataFrame</strong></em>, <em>optional</em> <br>
+            Custom data for scatter plot</p>
+<p>        <strong>figsize</strong> : <em><strong>tuple</strong></em>, <em>default=(8, 5)</em> <br>
+            Figure size</p>
+<p>        <strong>save_image</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Folder path to save image</p>
+<p>        <strong>file_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            File name for saved image</p>
+<p>        <strong>dpi</strong> : <em><strong>int</strong></em>, <em>default=300</em> <br>
+            DPI for saved image</p>
+<p>        <strong>font_size</strong> : <em><strong>list</strong></em>, <em>default=[12, 10, 10, 8]</em> <br>
+            Font sizes for [title, x-axis, y-axis, legend]</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
+            Displays centile plots</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -557,7 +561,7 @@ sex: 1
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plot-centiles">plot_centiles</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-centiles">gamlass_main.Gamlss.<br/><strong>plot_centiles</strong></a></li>
 </ul>
   </nav></div>
 

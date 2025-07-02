@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,7 +368,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#get-centile-position">get_centile_position</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-get-centile-position">gamlass_main.Gamlss.<br/><strong>get_centile_position</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -381,34 +382,31 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="centile-position-calculation">
 <span id="centile-positions"></span><h1>Centile Position Calculation<a class="headerlink" href="#centile-position-calculation" title="Link to this heading">#</a></h1>
-<section id="get-centile-position">
-<h2>get_centile_position<a class="headerlink" href="#get-centile-position" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>test_data</strong> : pandas.DataFrame
-DataFrame containing the test data with predictor variables</p></li>
-<li><p><strong>train_data</strong> : pandas.DataFrame
-DataFrame containing the training data</p></li>
-<li><p><strong>observed_values</strong> : array-like, optional
-Specific values to calculate centile positions for (if None, uses test_data y values)</p></li>
-<li><p><strong>func_name</strong> : str, default=’SHASH’
-Distribution type</p></li>
-<li><p><strong>mode</strong> : str, optional
-Calculation method: ‘individual’, ‘matrix’, ‘average’, or None for auto-selection</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>percentiles</strong> : numpy.ndarray
-Percentile positions (0-100 scale) with shape depending on mode</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Calculates what percentile each observed value corresponds to within the model’s estimated distribution. This is the inverse of centile calculation.</p>
-<p><strong>Mode Options:</strong></p>
-<ul class="simple">
-<li><p><strong>‘individual’</strong>: One percentile per test data row using its own parameters</p></li>
-<li><p><strong>‘matrix’</strong>: Each observed value against each parameter set (2D output)</p></li>
-<li><p><strong>‘average’</strong>: Single percentile per observed value using average parameters</p></li>
-</ul>
+<section id="gamlass-main-gamlss-get-centile-position">
+<h2>gamlass_main.Gamlss.<br><strong>get_centile_position</strong><a class="headerlink" href="#gamlass-main-gamlss-get-centile-position" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">observed_values</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Calculates what percentile each observed value corresponds to within the model’s estimated distribution. This is the inverse of centile calculation.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data with predictor variables</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data</p>
+<p>        <strong>observed_values</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
+            Specific values to calculate centile positions for (if None, uses test_data y values)</p>
+<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
+            Distribution type</p>
+<p>        <strong>mode</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Calculation method: ‘individual’, ‘matrix’, ‘average’, or None for auto-selection</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>percentiles</strong> : <em><strong>numpy.ndarray</strong></em> <br>
+            Percentile positions (0-100 scale) with shape depending on mode</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Mode Options:</strong></span></p>
+<p>        <strong>‘individual’</strong> : One percentile per test data row using its own parameters <br>
+        <strong>‘matrix’</strong> : Each observed value against each parameter set (2D output) <br>
+        <strong>‘average’</strong> : Single percentile per observed value using average parameters</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -542,7 +540,7 @@ Difference: [0.00026146 0.         0.00024863]
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#get-centile-position">get_centile_position</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-get-centile-position">gamlass_main.Gamlss.<br/><strong>get_centile_position</strong></a></li>
 </ul>
   </nav></div>
 

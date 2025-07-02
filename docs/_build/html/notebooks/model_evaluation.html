@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,7 +368,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate">evaluate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate">gamlass_main.Gamlss.<br/><strong>evaluate</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -381,26 +382,12 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="model-evaluation-metrics">
 <span id="model-evaluation"></span><h1>Model Evaluation Metrics<a class="headerlink" href="#model-evaluation-metrics" title="Link to this heading">#</a></h1>
-<section id="evaluate">
-<h2>evaluate<a class="headerlink" href="#evaluate" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>test_data</strong> : pandas.DataFrame
-DataFrame containing the test data for evaluation</p></li>
-<li><p><strong>train_data</strong> : pandas.DataFrame
-DataFrame containing the training data used for model fitting</p></li>
-<li><p><strong>func_name</strong> : str, default=’SHASH’
-Distribution family name</p></li>
-<li><p><strong>handle_outliers</strong> : bool, default=True
-Whether to apply censoring for extreme values at 1st and 99th percentiles</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>results_df</strong> : pandas.DataFrame
-DataFrame with two columns: ‘Metric’ and ‘Value’ containing six evaluation metrics</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
+<section id="gamlass-main-gamlss-evaluate">
+<h2>gamlass_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
 <ol class="arabic simple">
 <li><p><strong>Z_Scores_Mean</strong>: Mean of randomized quantile residuals (should ≈ 0)</p></li>
 <li><p><strong>Z_Scores_SD</strong>: Standard deviation of randomized quantile residuals (should ≈ 1)</p></li>
@@ -409,6 +396,19 @@ Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
 <li><p><strong>Kurtosis</strong>: Bias-corrected excess kurtosis (values close to 0 indicate appropriate tail behavior)</p></li>
 <li><p><strong>Normality_Test_Statistic</strong>: Adaptive normality test (Shapiro-Wilk for n≤5000, Anderson-Darling for n&gt;5000)</p></li>
 </ol>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data for evaluation</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data used for model fitting</p>
+<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
+            Distribution family name</p>
+<p>        <strong>handle_outliers</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply censoring for extreme values at 1st and 99th percentiles</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame with two columns: ‘Metric’ and ‘Value’ containing six evaluation metrics</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -542,7 +542,7 @@ Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluate">evaluate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate">gamlass_main.Gamlss.<br/><strong>evaluate</strong></a></li>
 </ul>
   </nav></div>
 

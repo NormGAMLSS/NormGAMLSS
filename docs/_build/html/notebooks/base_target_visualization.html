@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -373,7 +374,7 @@ document.write(`
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas">Optional Pre-processing: In case want to change the names of the y_val variable to match the atlas</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rename-y-vals">rename_y_vals</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-rename-y-vals">utils.<br/><strong>rename_y_vals</strong></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#visualizing-the-data">Visualizing the data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-models-from-batch-operations">Loading Models from Batch Operations</a></li>
 </ul>
@@ -447,24 +448,23 @@ This section demonstrates how to:</p>
 <p><strong>NOTE</strong>: The plotting code is robust enough to detect the similar names, so use this function only if the names of features are very different from that of atlas. Otherwise you can just skip this step</p>
 </section>
 </section>
-<section id="rename-y-vals">
-<h2>rename_y_vals<a class="headerlink" href="#rename-y-vals" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>df</strong> : pandas.DataFrame
-DataFrame containing y_val column</p></li>
-<li><p><strong>old_names</strong> : list of str
-List of current y_val names</p></li>
-<li><p><strong>new_names</strong> : list of str
-List of new y_val names to replace old ones</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>df</strong> : pandas.DataFrame
-DataFrame with renamed y_val variables</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Renames y_val variables in DataFrame to match atlas naming conventions. Use this only if your feature names are very different from atlas names.</p>
+<section id="utils-rename-y-vals">
+<h2>utils.<br><strong>rename_y_vals</strong><a class="headerlink" href="#utils-rename-y-vals" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rename_y_vals</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">old_names</span><span class="p">,</span> <span class="n">new_names</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Renames y_val variables in DataFrame to match atlas naming conventions. Use this only if your feature names are very different from atlas names.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing y_val column</p>
+<p>        <strong>old_names</strong> : <em><strong>list of str</strong></em> <br>
+            List of current y_val names</p>
+<p>        <strong>new_names</strong> : <em><strong>list of str</strong></em> <br>
+            List of new y_val names to replace old ones</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame with renamed y_val variables</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1442,8 +1442,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 </section>
 <section id="loading-models-from-batch-operations">
 <h2>Loading Models from Batch Operations<a class="headerlink" href="#loading-models-from-batch-operations" title="Link to this heading">#</a></h2>
-<p><strong>Description:</strong>
-When using batch operations like <code class="docutils literal notranslate"><span class="pre">model_comparison</span></code> or <code class="docutils literal notranslate"><span class="pre">run_models_with_permutation</span></code>, models are automatically saved in organized directory structures.</p>
+<p>When using batch operations like <code class="docutils literal notranslate"><span class="pre">run_multiple_formula_models</span></code>, <code class="docutils literal notranslate"><span class="pre">model_comparison</span></code>, or <code class="docutils literal notranslate"><span class="pre">run_models_with_permutation</span></code>, models are automatically saved in organized directory structures.</p>
 <p><strong>Model Naming Convention:</strong></p>
 <ul class="simple">
 <li><p><strong>Formula comparison</strong>: <code class="docutils literal notranslate"><span class="pre">&quot;model_{y_val}_{formula_name}.rds&quot;</span></code></p></li>
@@ -1543,7 +1542,7 @@ When using batch operations like <code class="docutils literal notranslate"><spa
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas">Optional Pre-processing: In case want to change the names of the y_val variable to match the atlas</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rename-y-vals">rename_y_vals</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-rename-y-vals">utils.<br/><strong>rename_y_vals</strong></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#visualizing-the-data">Visualizing the data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-models-from-batch-operations">Loading Models from Batch Operations</a></li>
 </ul>

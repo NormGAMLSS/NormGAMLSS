@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -384,16 +385,28 @@ document.write(`
 <span id="id1"></span><h1>Structuring Data<a class="headerlink" href="#structuring-data" title="Link to this heading">#</a></h1>
 <section id="input-dataset-requirements">
 <h2>Input Dataset Requirements<a class="headerlink" href="#input-dataset-requirements" title="Link to this heading">#</a></h2>
-<p><strong>Training Dataset Format:</strong></p>
+<p><strong>Core Requirements (Flexible):</strong></p>
 <ul class="simple">
-<li><p>Must contain columns: <code class="docutils literal notranslate"><span class="pre">'site'</span></code>, <code class="docutils literal notranslate"><span class="pre">'sex'</span></code>, <code class="docutils literal notranslate"><span class="pre">'age'</span></code>, and feature columns</p></li>
-<li><p>All predictor variables should be properly formatted</p></li>
+<li><p><strong>X values</strong>: Predictor variables (in below example: <code class="docutils literal notranslate"><span class="pre">'site'</span></code>, <code class="docutils literal notranslate"><span class="pre">'age'</span></code>, <code class="docutils literal notranslate"><span class="pre">'sex'</span></code>)</p></li>
+<li><p><strong>Y values</strong>: Outcome variables (feature columns like <code class="docutils literal notranslate"><span class="pre">'y_thickness1'</span></code>, <code class="docutils literal notranslate"><span class="pre">'y_thickness2'</span></code>, etc.)</p></li>
 </ul>
-<p><strong>Testing Dataset Format:</strong></p>
+<p><strong>Optional Requirements:</strong></p>
 <ul class="simple">
-<li><p>Must contain all training columns plus <code class="docutils literal notranslate"><span class="pre">'affected'</span></code> column</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">'affected'</span></code> values: <code class="docutils literal notranslate"><span class="pre">'None'</span></code> for healthy individuals, specific morbidities like <code class="docutils literal notranslate"><span class="pre">'Schizo'</span></code>, <code class="docutils literal notranslate"><span class="pre">'Dementia'</span></code>, <code class="docutils literal notranslate"><span class="pre">'MDD'</span></code></p></li>
+<li><p><strong>Modality column</strong>: Only needed if you want to identify different conditions/groups</p>
+<ul>
+<li><p>Column name is flexible (below used <code class="docutils literal notranslate"><span class="pre">'affected'</span></code> as an example)</p></li>
+<li><p>Healthy subjects should be labeled as <code class="docutils literal notranslate"><span class="pre">'None'</span></code></p></li>
+<li><p>Conditions can be any descriptive names (<code class="docutils literal notranslate"><span class="pre">'Schizo'</span></code>, <code class="docutils literal notranslate"><span class="pre">'Dementia'</span></code>, <code class="docutils literal notranslate"><span class="pre">'MDD'</span></code>, etc.)</p></li>
 </ul>
+</li>
+</ul>
+<p><strong>Key Insights:</strong></p>
+<ol class="arabic simple">
+<li><p>The documentation example shows a specific neuroimaging use case, but the package is more general-purpose</p></li>
+<li><p>The minimum requirement is just predictors (X) and outcomes (Y)</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">'affected'</span></code> column is essentially for stratification/group analysis, not a core modeling requirement</p></li>
+<li><p>This makes the package applicable to various domains beyond neuroimaging</p></li>
+</ol>
 </section>
 <section id="generating-example-data">
 <h2>Generating Example Data<a class="headerlink" href="#generating-example-data" title="Link to this heading">#</a></h2>

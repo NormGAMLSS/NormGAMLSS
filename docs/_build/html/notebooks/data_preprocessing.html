@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,9 +368,9 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-test-sites">check_test_sites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#add-extra-site-data">add_extra_site_data</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#remove-special-characters">remove_special_characters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-check-test-sites">utils.<br/><strong>check_test_sites</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-add-extra-site-data">utils.<br/><strong>add_extra_site_data</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-remove-special-characters">utils.<br/><strong>remove_special_characters</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -383,22 +384,21 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="data-preprocessing">
 <span id="id1"></span><h1>Data Preprocessing<a class="headerlink" href="#data-preprocessing" title="Link to this heading">#</a></h1>
-<section id="check-test-sites">
-<h2>check_test_sites<a class="headerlink" href="#check-test-sites" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>train_data</strong> : pandas.DataFrame
-DataFrame containing the training data with ‘site’ column</p></li>
-<li><p><strong>test_data</strong> : pandas.DataFrame<br />
-DataFrame containing the test data with ‘site’ column</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>None</strong> : None
-Prints site distribution information and recommendations</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Validates that your testing data ‘site’ column is a subset of the training data ‘site’ column. Displays extra sites and their sample distributions.</p>
+<section id="utils-check-test-sites">
+<h2>utils.<br><strong>check_test_sites</strong><a class="headerlink" href="#utils-check-test-sites" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">test_data</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Validates that your testing data ‘site’ column is a subset of the training data ‘site’ column. Displays extra sites and their sample distributions.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data with ‘site’ column</p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data with ‘site’ column</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
+            Prints site distribution information and recommendations</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -468,26 +468,25 @@ This can be done by calling the &#39;add_extra_site_data&#39; function.
 </div>
 </div>
 </section>
-<section id="add-extra-site-data">
-<h2>add_extra_site_data<a class="headerlink" href="#add-extra-site-data" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>train_data</strong> : pandas.DataFrame
-DataFrame containing the training data</p></li>
-<li><p><strong>test_data</strong> : pandas.DataFrame
-DataFrame containing the test data</p></li>
-<li><p><strong>fraction</strong> : float, default=0.2
-Fraction of ‘None’ samples to add from extra sites</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>train_data</strong> : pandas.DataFrame
-Updated training dataset with added samples from extra sites</p></li>
-<li><p><strong>test_data</strong> : pandas.DataFrame
-Updated test dataset with removed samples added to training</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Adds a fraction of healthy (‘None’) samples from extra sites in the test dataset to the training dataset to improve model performance on new sites.</p>
+<section id="utils-add-extra-site-data">
+<h2>utils.<br><strong>add_extra_site_data</strong><a class="headerlink" href="#utils-add-extra-site-data" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">add_extra_site_data</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">test_data</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Adds a fraction of healthy (‘None’) samples from extra sites in the test dataset to the training dataset to improve model performance on new sites.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data</p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data</p>
+<p>        <strong>fraction</strong> : <em><strong>float</strong></em>, <em>default=0.2</em> <br>
+            Fraction of ‘None’ samples to add from extra sites</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Updated training dataset with added samples from extra sites</p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Updated test dataset with removed samples added to training</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -636,22 +635,21 @@ If above set is empty means we successfully added extra site data to train data
 </div></div></div>
 </div>
 </section>
-<section id="remove-special-characters">
-<h2>remove_special_characters<a class="headerlink" href="#remove-special-characters" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>dataframes</strong> : list of pandas.DataFrame
-List of DataFrames to process</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>modified_dfs</strong> : list of pandas.DataFrame
-List of DataFrames with modified column names</p></li>
-<li><p><strong>name_maps</strong> : list of dict
-List of dictionaries mapping new column names to original names</p></li>
-</ul>
-<p><strong>Notes:</strong>
-R library might give errors if your columns have special characters in their names, such as hyphens (“-“), ampersands (”&amp;”), or spaces. This function replaces these special characters with underscores (“_”).</p>
+<section id="utils-remove-special-characters">
+<h2>utils.<br><strong>remove_special_characters</strong><a class="headerlink" href="#utils-remove-special-characters" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">remove_special_characters</span><span class="p">(</span><span class="n">dataframes</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    R library might give errors if your columns have special characters in their names, such as hyphens (“-“), ampersands (”&amp;”), or spaces. This function replaces these special characters with underscores (“_”).</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>dataframes</strong> : <em><strong>list of pandas.DataFrame</strong></em> <br>
+            List of DataFrames to process</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>modified_dfs</strong> : <em><strong>list of pandas.DataFrame</strong></em> <br>
+            List of DataFrames with modified column names</p>
+<p>        <strong>name_maps</strong> : <em><strong>list of dict</strong></em> <br>
+            List of dictionaries mapping new column names to original names</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># For a single dataframe</span>
 <span class="p">[</span><span class="n">modified_df</span><span class="p">],</span> <span class="p">[</span><span class="n">name_map</span><span class="p">]</span> <span class="o">=</span> <span class="n">remove_special_characters</span><span class="p">([</span><span class="n">df</span><span class="p">])</span>
@@ -728,9 +726,9 @@ R library might give errors if your columns have special characters in their nam
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-test-sites">check_test_sites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#add-extra-site-data">add_extra_site_data</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#remove-special-characters">remove_special_characters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-check-test-sites">utils.<br/><strong>check_test_sites</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-add-extra-site-data">utils.<br/><strong>add_extra_site_data</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-remove-special-characters">utils.<br/><strong>remove_special_characters</strong></a></li>
 </ul>
   </nav></div>
 

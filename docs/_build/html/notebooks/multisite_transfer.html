@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,7 +368,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">multisite_transfer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-transfer-utils-multisite-transfer">site_transfer_utils.<br/><strong>multisite_transfer</strong></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demostrate the working of this function</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
@@ -387,62 +388,54 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="multisite-model-transfer">
 <span id="multisite-transfer"></span><h1>Multisite Model Transfer<a class="headerlink" href="#multisite-model-transfer" title="Link to this heading">#</a></h1>
-<section id="id1">
-<h2>multisite_transfer<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>main_model_path</strong> : str
-Path to the main GAMLSS model</p></li>
-<li><p><strong>main_traindata</strong> : pandas.DataFrame
-Training dataset for the main model</p></li>
-<li><p><strong>df2</strong> : pandas.DataFrame
-Test dataset</p></li>
-<li><p><strong>new_sites</strong> : list of str
-List of new sites to transfer to</p></li>
-<li><p><strong>selected_sites</strong> : str or list of str
-Single proxy site or list of proxy sites (same length as new_sites)</p></li>
-<li><p><strong>fractions</strong> : float or list of float
-Single fraction or list of fractions (same length as new_sites)</p></li>
-<li><p><strong>y_val</strong> : str
-Name of the target variable</p></li>
-<li><p><strong>x_vals</strong> : list of str
-List of predictor variable names</p></li>
-<li><p><strong>iterations</strong> : int, default=100
-Number of iterations for the adjustment model</p></li>
-<li><p><strong>save_folder</strong> : str, optional
-Folder path to save results</p></li>
-<li><p><strong>file_name</strong> : str, optional
-File name to save results</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>results</strong> : dict
-Dictionary with each new site as key containing:</p>
-<ul>
-<li><p>‘unadjusted_predictions’: Original predictions using main model</p></li>
-<li><p>‘adjusted_predictions’: Predictions after site-specific adjustment</p></li>
-<li><p>‘z_scores’: Z-scores from adjusted predictions</p></li>
-<li><p>‘train_set_index’: Indices of samples used for training adjustment</p></li>
-<li><p>‘selected_site’: Proxy site used for transfer</p></li>
-<li><p>‘fraction’: Fraction of data used for adjustment</p></li>
-</ul>
-</li>
-</ul>
-<p><strong>Notes:</strong>
-Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences.</p>
-<p><strong>Process:</strong></p>
-<ol class="arabic simple">
-<li><p>Loads main GAMLSS model</p></li>
-<li><p>For each new site:</p>
-<ul class="simple">
-<li><p>Prepares subset of healthy samples</p></li>
-<li><p>Gets original predictions using main model</p></li>
-<li><p>Fits adjustment model using GAMLSS on subset</p></li>
-<li><p>Applies adjustments to original predictions</p></li>
-<li><p>Calculates z-scores for adjusted predictions</p></li>
-</ul>
-</li>
-</ol>
+<section id="site-transfer-utils-multisite-transfer">
+<h2>site_transfer_utils.<br><strong>multisite_transfer</strong><a class="headerlink" href="#site-transfer-utils-multisite-transfer" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">multisite_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">df2</span><span class="p">,</span> <span class="n">new_sites</span><span class="p">,</span> <span class="n">selected_sites</span><span class="p">,</span> <span class="n">fractions</span><span class="p">,</span> 
+                   <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Process:</strong></span></p>
+<p>        1. Loads main GAMLSS model <br>
+        2. For each new site: <br>
+            - Prepares subset of healthy samples <br>
+            - Gets original predictions using main model <br>
+            - Fits adjustment model using GAMLSS on subset <br>
+            - Applies adjustments to original predictions <br>
+            - Calculates z-scores for adjusted predictions</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>main_model_path</strong> : <em><strong>str</strong></em> <br>
+            Path to the main GAMLSS model</p>
+<p>        <strong>main_traindata</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Training dataset for the main model</p>
+<p>        <strong>df2</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Test dataset</p>
+<p>        <strong>new_sites</strong> : <em><strong>list of str</strong></em> <br>
+            List of new sites to transfer to</p>
+<p>        <strong>selected_sites</strong> : <em><strong>str or list of str</strong></em> <br>
+            Single proxy site or list of proxy sites (same length as new_sites)</p>
+<p>        <strong>fractions</strong> : <em><strong>float or list of float</strong></em> <br>
+            Single fraction or list of fractions (same length as new_sites)</p>
+<p>        <strong>y_val</strong> : <em><strong>str</strong></em> <br>
+            Name of the target variable</p>
+<p>        <strong>x_vals</strong> : <em><strong>list of str</strong></em> <br>
+            List of predictor variable names</p>
+<p>        <strong>iterations</strong> : <em><strong>int</strong></em>, <em>default=100</em> <br>
+            Number of iterations for the adjustment model</p>
+<p>        <strong>save_folder</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Folder path to save results</p>
+<p>        <strong>file_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            File name to save results</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>results</strong> : <em><strong>dict</strong></em> <br>
+            Dictionary with each new site as key containing: <br>
+            - ‘unadjusted_predictions’: Original predictions using main model <br>
+            - ‘adjusted_predictions’: Predictions after site-specific adjustment <br>
+            - ‘z_scores’: Z-scores from adjusted predictions <br>
+            - ‘train_set_index’: Indices of samples used for training adjustment <br>
+            - ‘selected_site’: Proxy site used for transfer <br>
+            - ‘fraction’: Fraction of data used for adjustment</p>
+<br>
 <p><strong>Examples:</strong></p>
 </section>
 <section id="creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">
@@ -2013,7 +2006,7 @@ func_name: pSHASH
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">multisite_transfer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-transfer-utils-multisite-transfer">site_transfer_utils.<br/><strong>multisite_transfer</strong></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demostrate the working of this function</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>

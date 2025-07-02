@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -369,8 +370,8 @@ document.write(`
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-summary">Model Summary</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#random-effects-analysis">Random Effects Analysis</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plot-diagnostics">plot_diagnostics</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-diagnostic-plot">gamlss_diagnostic_plot</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-diagnostics">gamlass_main.Gamlss.<br/><strong>plot_diagnostics</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-gamlss-diagnostic-plot">gamlass_main.Gamlss.<br/><strong>gamlss_diagnostic_plot</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -386,8 +387,8 @@ document.write(`
 <span id="model-diagnostics"></span><h1>Model Diagnostics and Summary<a class="headerlink" href="#model-diagnostics-and-summary" title="Link to this heading">#</a></h1>
 <section id="model-summary">
 <h2>Model Summary<a class="headerlink" href="#model-summary" title="Link to this heading">#</a></h2>
-<p><strong>Description:</strong>
-Access detailed model summary information including parameter estimates, standard errors, and model fit statistics.</p>
+<p>Access detailed model summary information including parameter estimates, standard errors, and model fit statistics.</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -469,8 +470,8 @@ pb(age)                      3.795049e-04 0.001359100   0.2792324  7.801226e-01
 </section>
 <section id="random-effects-analysis">
 <h2>Random Effects Analysis<a class="headerlink" href="#random-effects-analysis" title="Link to this heading">#</a></h2>
-<p><strong>Description:</strong>
-Examine random effects parameters to understand model shrinkage and site-specific variations.</p>
+<p>Examine random effects parameters to understand model shrinkage and site-specific variations.</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -528,26 +529,20 @@ $random_specified
 </div>
 </div>
 </section>
-<section id="plot-diagnostics">
-<h2>plot_diagnostics<a class="headerlink" href="#plot-diagnostics" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>self</strong> : Gamlss
-Fitted GAMLSS model instance</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>None</strong> : None
-Displays diagnostic plots</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Creates a 2x2 grid of diagnostic plots including:</p>
-<ol class="arabic simple">
-<li><p><strong>Residuals vs Fitted Values</strong>: Checks for heteroscedasticity and non-linearity</p></li>
-<li><p><strong>Residuals vs Index</strong>: Identifies systematic patterns or outliers</p></li>
-<li><p><strong>Density Estimate</strong>: Shows distribution of quantile residuals with rug plot</p></li>
-<li><p><strong>Normal Q-Q Plot</strong>: Assesses normality of residuals</p></li>
-</ol>
+<section id="gamlass-main-gamlss-plot-diagnostics">
+<h2>gamlass_main.Gamlss.<br><strong>plot_diagnostics</strong><a class="headerlink" href="#gamlass-main-gamlss-plot-diagnostics" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_diagnostics</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>    Creates a 2x2 grid of diagnostic plots including: (1) Residuals vs Fitted Values: Checks for heteroscedasticity and non-linearity, (2) Residuals vs Index: Identifies systematic patterns or outliers, (3) Density Estimate: Shows distribution of quantile residuals with rug plot, (4) Normal Q-Q Plot: Assesses normality of residuals.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>self</strong> : <em><strong>Gamlss</strong></em> <br>
+            Fitted GAMLSS model instance</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
+            Displays diagnostic plots</p>
+<br>
+<p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_diagnostics</span><span class="p">()</span>
@@ -570,20 +565,19 @@ Filliben correlation coefficient  =  0.9900419
 </div>
 </div>
 </section>
-<section id="gamlss-diagnostic-plot">
-<h2>gamlss_diagnostic_plot<a class="headerlink" href="#gamlss-diagnostic-plot" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>self</strong> : Gamlss
-Fitted GAMLSS model instance</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>None</strong> : None
-Displays R’s native diagnostic plots</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Generates R’s built-in GAMLSS diagnostic plots and displays them in the notebook. Provides additional diagnostic information beyond the Python implementation.</p>
+<section id="gamlass-main-gamlss-gamlss-diagnostic-plot">
+<h2>gamlass_main.Gamlss.<br><strong>gamlss_diagnostic_plot</strong><a class="headerlink" href="#gamlass-main-gamlss-gamlss-diagnostic-plot" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_diagnostic_plot</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>    Generates R’s built-in GAMLSS diagnostic plots and displays them in the notebook. Provides additional diagnostic information beyond the Python implementation.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>self</strong> : <em><strong>Gamlss</strong></em> <br>
+            Fitted GAMLSS model instance</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
+            Displays R’s native diagnostic plots</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -675,8 +669,8 @@ Filliben correlation coefficient  =  0.9900419
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-summary">Model Summary</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#random-effects-analysis">Random Effects Analysis</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plot-diagnostics">plot_diagnostics</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-diagnostic-plot">gamlss_diagnostic_plot</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-diagnostics">gamlass_main.Gamlss.<br/><strong>plot_diagnostics</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-gamlss-diagnostic-plot">gamlass_main.Gamlss.<br/><strong>gamlss_diagnostic_plot</strong></a></li>
 </ul>
   </nav></div>
 

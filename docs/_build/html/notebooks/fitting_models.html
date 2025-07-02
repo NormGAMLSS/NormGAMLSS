@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -367,9 +368,9 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-class">Gamlss Class</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#init"><strong>init</strong></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fit">fit</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss">gamlass_main.<br/><strong>Gamlss</strong></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-init">gamlass_main.Gamlss.<br/><strong><strong>init</strong></strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-fit">gamlass_main.Gamlss.<br/><strong>fit</strong></a></li>
 </ul>
 </li>
 </ul>
@@ -385,19 +386,22 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="fitting-gamlss-models">
 <span id="fitting-models"></span><h1>Fitting GAMLSS Models<a class="headerlink" href="#fitting-gamlss-models" title="Link to this heading">#</a></h1>
-<section id="gamlss-class">
-<h2>Gamlss Class<a class="headerlink" href="#gamlss-class" title="Link to this heading">#</a></h2>
-<section id="init">
-<h3><strong>init</strong><a class="headerlink" href="#init" title="Link to this heading">#</a></h3>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>model_name</strong> : str
-Name for the R model object</p></li>
-<li><p><strong>x_vals</strong> : list of str
-List of predictor variable names</p></li>
-<li><p><strong>y_val</strong> : str<br />
-Name of the target variable</p></li>
-</ul>
+<section id="gamlass-main-gamlss">
+<h2>gamlass_main.<br><strong>Gamlss</strong><a class="headerlink" href="#gamlass-main-gamlss" title="Link to this heading">#</a></h2>
+<section id="gamlass-main-gamlss-init">
+<h3>gamlass_main.Gamlss.<br><strong><strong>init</strong></strong><a class="headerlink" href="#gamlass-main-gamlss-init" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Initialize a GAMLSS model instance.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>model_name</strong> : <em><strong>str</strong></em> <br>
+            Name for the R model object</p>
+<p>        <strong>x_vals</strong> : <em><strong>list of str</strong></em> <br>
+            List of predictor variable names</p>
+<p>        <strong>y_val</strong> : <em><strong>str</strong></em> <br>
+            Name of the target variable</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -408,34 +412,34 @@ Name of the target variable</p></li>
 <span class="n">columns</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">y_val</span><span class="p">])</span>
 <span class="c1"># Selecting the columns for the training data</span>
 <span class="n">df_train</span> <span class="o">=</span> <span class="n">train_data1</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+
+<span class="c1"># Create an instance of the Gamlss class</span>
+<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;model_shash&#39;</span>
+<span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 </div>
 </section>
-<section id="fit">
-<h3>fit<a class="headerlink" href="#fit" title="Link to this heading">#</a></h3>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>r_code</strong> : str
-R code as a string, defining the model formula and other arguments</p></li>
-<li><p><strong>data</strong> : pandas.DataFrame
-DataFrame containing the data for fitting the model</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>None</strong> : None
-Fits the model and stores it in R environment</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Fits a GAMLSS model using the provided R code. The R code should contain the complete gamlss() function call with formulas, family, and method specifications.</p>
+<section id="gamlass-main-gamlss-fit">
+<h3>gamlass_main.Gamlss.<br><strong>fit</strong><a class="headerlink" href="#gamlass-main-gamlss-fit" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fit</span><span class="p">(</span><span class="n">r_code</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Fits a GAMLSS model using the provided R code. The R code should contain the complete gamlss() function call with formulas, family, and method specifications.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>r_code</strong> : <em><strong>str</strong></em> <br>
+            R code as a string, defining the model formula and other arguments</p>
+<p>        <strong>data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the data for fitting the model</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
+            Fits the model and stores it in R environment</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Create an instance of the Gamlss class</span>
-<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;model_shash&#39;</span>
-<span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
-
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Fitting GAMLSS model</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
 <span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|site),</span>
@@ -582,9 +586,9 @@ R[write to console]:
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-class">Gamlss Class</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#init"><strong>init</strong></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fit">fit</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss">gamlass_main.<br/><strong>Gamlss</strong></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-init">gamlass_main.Gamlss.<br/><strong><strong>init</strong></strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-fit">gamlass_main.Gamlss.<br/><strong>fit</strong></a></li>
 </ul>
 </li>
 </ul>

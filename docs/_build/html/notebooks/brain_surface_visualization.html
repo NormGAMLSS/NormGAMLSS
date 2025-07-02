@@ -197,7 +197,8 @@
 <li class="toctree-l1"><a class="reference internal" href="model_predictions.html">Model Predictions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_evaluation.html">Model Evaluation Metrics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="z_score_calculation.html">Z-Score Calculation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="z_score_plotting.html">(z-score-plotting)=</a></li>
+
 <li class="toctree-l1"><a class="reference internal" href="centiles_calculation.html">Centiles Calculation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="centiles_plotting.html">Centiles Plotting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
@@ -372,15 +373,14 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#key-functions">Key Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workflow-overview">Workflow Overview</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#output-formats">Output Formats</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-and-visualizing-the-data">Loading and visualizing the data</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-and-visualizing-the-data">Loading and visualizing the data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-convert-string-to-list">utils.<br/><strong>convert_string_to_list</strong></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas">Optional Pre-processing: In case want to change the names of the y_val variable to match the atlas</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#match-regions">match_regions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-match-regions">utils.<br/><strong>match_regions</strong></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#visualizing-the-data">Visualizing the data</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-models-from-batch-operations">Loading Models from Batch Operations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#get-permutation-seeds">get_permutation_seeds</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-get-permutation-seeds">utils.<br/><strong>get_permutation_seeds</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -473,42 +473,34 @@ This section provides tools to:</p>
 <li><p><strong>Interpretation</strong>: Analyze spatial patterns of statistical significance</p></li>
 </ol>
 </section>
-<section id="output-formats">
-<h2>Output Formats<a class="headerlink" href="#output-formats" title="Link to this heading">#</a></h2>
-<p><strong>Interactive Visualizations:</strong></p>
-<ul class="simple">
-<li><p>3D rotatable brain surfaces</p></li>
-<li><p>Hover information and region details</p></li>
-<li><p>Real-time threshold adjustment</p></li>
-</ul>
-<p><strong>Static Figures:</strong></p>
-<ul class="simple">
-<li><p>High-resolution publication images</p></li>
-<li><p>Multiple viewing angles (lateral, medial, etc.)</p></li>
-<li><p>Customizable colormaps and labels</p></li>
-</ul>
-<p><strong>Data Products:</strong></p>
-<ul class="simple">
-<li><p>Region correspondence tables</p></li>
-<li><p>Surface data arrays for custom plotting</p></li>
-<li><p>Similarity scores for quality assessment</p></li>
-</ul>
-</section>
 <section id="loading-and-visualizing-the-data">
 <h2>Loading and visualizing the data<a class="headerlink" href="#loading-and-visualizing-the-data" title="Link to this heading">#</a></h2>
-<div class="cell docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># # Re-loading the saved files</span>
-<span class="c1"># main_folder = r&quot;../../results/permutation_test&quot;</span>
-
-<span class="c1"># permutation_results = pd.read_csv(os.path.join(main_folder, &quot;permutation_results.csv&quot;))</span>
-
-
-<span class="c1"># # Saved csv files have list saved as string, so we need to convert them back to list</span>
-<span class="c1"># permutation_results = convert_string_to_list(permutation_results, column_names= [&quot;Permuted AIC_diff&quot;, &quot;Permuted BIC_diff&quot;])</span>
+</section>
+<section id="utils-convert-string-to-list">
+<h2>utils.<br><strong>convert_string_to_list</strong><a class="headerlink" href="#utils-convert-string-to-list" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">convert_string_to_list</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">column_names</span><span class="p">)</span>
 </pre></div>
 </div>
-</div>
+<p>    Convert a column containing string representations of lists back into actual lists.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            The input DataFrame</p>
+<p>        <strong>column_names</strong> : <em><strong>list of str</strong></em> <br>
+            List of column names to convert</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>df_copy</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            A new DataFrame with the specified columns converted to lists</p>
+<br>
+<p><strong>Examples:</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Re-loading the saved files</span>
+<span class="n">main_folder</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">&quot;../../results/permutation_test&quot;</span>
+
+<span class="n">permutation_results</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">main_folder</span><span class="p">,</span> <span class="s2">&quot;permutation_results.csv&quot;</span><span class="p">))</span>
+
+
+<span class="c1"># Saved csv files have list saved as string, so we need to convert them back to list</span>
+<span class="n">permutation_results</span> <span class="o">=</span> <span class="n">convert_string_to_list</span><span class="p">(</span><span class="n">permutation_results</span><span class="p">,</span> <span class="n">column_names</span><span class="o">=</span> <span class="p">[</span><span class="s2">&quot;Permuted AIC_diff&quot;</span><span class="p">,</span> <span class="s2">&quot;Permuted BIC_diff&quot;</span><span class="p">])</span>
+</pre></div>
 </div>
 <section id="optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas">
 <h3>Optional Pre-processing: In case want to change the names of the y_val variable to match the atlas<a class="headerlink" href="#optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas" title="Link to this heading">#</a></h3>
@@ -774,30 +766,29 @@ Name: y_val, dtype: object
 </div>
 </section>
 </section>
-<section id="match-regions">
-<h2>match_regions<a class="headerlink" href="#match-regions" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>df</strong> : pandas.DataFrame
-DataFrame containing region names and values</p></li>
-<li><p><strong>atlas</strong> : nilearn atlas object, optional
-Atlas object (uses Destrieux surface atlas if None)</p></li>
-<li><p><strong>column</strong> : str, default=’AIC_diff’
-Column name containing values to map</p></li>
-<li><p><strong>region_column</strong> : str, default=’y_val’
-Column name containing region names</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>closest_match_df</strong> : pandas.DataFrame
-DataFrame with matched regions and similarity scores</p></li>
-<li><p><strong>left_surf_data</strong> : numpy.ndarray
-Array of values for left hemisphere surface plotting</p></li>
-<li><p><strong>right_surf_data</strong> : numpy.ndarray
-Array of values for right hemisphere surface plotting</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Matches region names from DataFrame to Destrieux surface atlas regions based on string similarity. Creates surface data arrays suitable for brain visualization with nilearn.</p>
+<section id="utils-match-regions">
+<h2>utils.<br><strong>match_regions</strong><a class="headerlink" href="#utils-match-regions" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">match_regions</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">atlas</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="s1">&#39;AIC_diff&#39;</span><span class="p">,</span> <span class="n">region_column</span><span class="o">=</span><span class="s1">&#39;y_val&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Matches region names from DataFrame to Destrieux surface atlas regions based on string similarity. Creates surface data arrays suitable for brain visualization with nilearn.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing region names and values</p>
+<p>        <strong>atlas</strong> : <em><strong>nilearn atlas object</strong></em>, <em>optional</em> <br>
+            Atlas object (uses Destrieux surface atlas if None)</p>
+<p>        <strong>column</strong> : <em><strong>str</strong></em>, <em>default=’AIC_diff’</em> <br>
+            Column name containing values to map</p>
+<p>        <strong>region_column</strong> : <em><strong>str</strong></em>, <em>default=’y_val’</em> <br>
+            Column name containing region names</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>closest_match_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame with matched regions and similarity scores</p>
+<p>        <strong>left_surf_data</strong> : <em><strong>numpy.ndarray</strong></em> <br>
+            Array of values for left hemisphere surface plotting</p>
+<p>        <strong>right_surf_data</strong> : <em><strong>numpy.ndarray</strong></em> <br>
+            Array of values for right hemisphere surface plotting</p>
+<br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1571,37 +1562,24 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 " width="600" height="400" frameBorder="0"></iframe></div></div>
 </div>
 </section>
-<section id="loading-models-from-batch-operations">
-<h2>Loading Models from Batch Operations<a class="headerlink" href="#loading-models-from-batch-operations" title="Link to this heading">#</a></h2>
-<p><strong>Description:</strong>
-When using batch operations like <code class="docutils literal notranslate"><span class="pre">model_comparison</span></code> or <code class="docutils literal notranslate"><span class="pre">run_models_with_permutation</span></code>, models are automatically saved in organized directory structures.</p>
-<p><strong>Model Naming Convention:</strong></p>
-<ul class="simple">
-<li><p><strong>Formula comparison</strong>: <code class="docutils literal notranslate"><span class="pre">&quot;model_{y_val}_{formula_name}.rds&quot;</span></code></p></li>
-<li><p><strong>Base/Target comparison</strong>: <code class="docutils literal notranslate"><span class="pre">&quot;model_{y_val}_{model_type}.rds&quot;</span></code> where model_type is ‘base’ or ‘target’</p></li>
-<li><p><strong>Permutation testing</strong>: <code class="docutils literal notranslate"><span class="pre">&quot;model_{y_val}_{model_type}_perm_{seed}.rds&quot;</span></code> for permuted models</p></li>
-</ul>
-<p><strong>Note</strong>: The models are saved in <code class="docutils literal notranslate"><span class="pre">{main_folder}/model_cache/saved_models/</span></code></p>
+<section id="utils-get-permutation-seeds">
+<h2>utils.<br><strong>get_permutation_seeds</strong><a class="headerlink" href="#utils-get-permutation-seeds" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">get_permutation_seeds</span><span class="p">(</span><span class="n">main_folder</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">model_type</span><span class="o">=</span><span class="s1">&#39;target&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Scans the saved models directory to find all available permutation seeds for a specific y-value and model type. Useful for identifying which permuted models are available for analysis or loading specific permutation iterations.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>main_folder</strong> : <em><strong>str</strong></em> <br>
+            Main results folder path where permutation models are stored</p>
+<p>        <strong>y_val</strong> : <em><strong>str</strong></em> <br>
+            Outcome variable name to search for</p>
+<p>        <strong>model_type</strong> : <em><strong>str</strong></em>, <em>default=’target’</em> <br>
+            Model type to search for (‘base’ or ‘target’)</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>seeds</strong> : <em><strong>list of int</strong></em> <br>
+            Sorted list of available permutation seeds for the specified model</p>
+<br>
 <p><strong>Examples:</strong></p>
-</section>
-<section id="get-permutation-seeds">
-<h2>get_permutation_seeds<a class="headerlink" href="#get-permutation-seeds" title="Link to this heading">#</a></h2>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>main_folder</strong> : str
-Main results folder path where permutation models are stored</p></li>
-<li><p><strong>y_val</strong> : str
-Outcome variable name to search for</p></li>
-<li><p><strong>model_type</strong> : str, default=’target’
-Model type to search for (‘base’ or ‘target’)</p></li>
-</ul>
-<p><strong>Returns:</strong></p>
-<ul class="simple">
-<li><p><strong>seeds</strong> : list of int
-Sorted list of available permutation seeds for the specified model</p></li>
-</ul>
-<p><strong>Notes:</strong>
-Scans the saved models directory to find all available permutation seeds for a specific y-value and model type. Useful for identifying which permuted models are available for analysis or loading specific permutation iterations.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Load permuted model</span>
@@ -1775,15 +1753,14 @@ Z-score: [-0.89226217  1.14950481 -0.91290214 ...  0.02752479 -1.68803627
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#key-functions">Key Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workflow-overview">Workflow Overview</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#output-formats">Output Formats</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-and-visualizing-the-data">Loading and visualizing the data</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-and-visualizing-the-data">Loading and visualizing the data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-convert-string-to-list">utils.<br/><strong>convert_string_to_list</strong></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas">Optional Pre-processing: In case want to change the names of the y_val variable to match the atlas</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#match-regions">match_regions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-match-regions">utils.<br/><strong>match_regions</strong></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#visualizing-the-data">Visualizing the data</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-models-from-batch-operations">Loading Models from Batch Operations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#get-permutation-seeds">get_permutation_seeds</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#utils-get-permutation-seeds">utils.<br/><strong>get_permutation_seeds</strong></a></li>
 </ul>
   </nav></div>
 
