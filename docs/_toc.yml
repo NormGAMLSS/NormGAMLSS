@@ -20,6 +20,7 @@ parts:
   - file: formulas_and_syntax
   - file: notebooks/fitting_models
   - file: notebooks/saving_loading_models
+  - file: notebooks/deleting_model
   - file: notebooks/model_diagnostics
   - file: diagnostics_summary
   - file: diagnostics_plot_summary

@@ -61,7 +61,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Comprehensive Model Diagnostics Interpretation" href="../diagnostics_summary.html" />
-    <link rel="prev" title="Saving and Loading Models" href="saving_loading_models.html" />
+    <link rel="prev" title="Deleting Model" href="deleting_model.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   </head>
@@ -189,6 +189,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../formulas_and_syntax.html">GAMLSS Formula Reference and Syntax</a></li>
 <li class="toctree-l1"><a class="reference internal" href="fitting_models.html">Fitting GAMLSS Models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="saving_loading_models.html">Saving and Loading Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
 </ul>
@@ -411,7 +412,7 @@ Fitting method: RS(50)
 Mu link function:  identity
 Mu Coefficients:
                               Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)                  11.912127   0.096754   123.1   &lt;2e-16 ***
+(Intercept)                  11.912129   0.096754   123.1   &lt;2e-16 ***
 pb(age, by = as.factor(sex))  0.052115   0.001841    28.3   &lt;2e-16 ***
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -420,7 +421,7 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 Sigma link function:  log
 Sigma Coefficients:
              Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept) 0.9910144  0.0712648  13.906   &lt;2e-16 ***
+(Intercept) 0.9910028  0.0712649  13.906   &lt;2e-16 ***
 pb(age)     0.0003795  0.0013591   0.279     0.78    
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -437,7 +438,7 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 Tau link function:  log 
 Tau Coefficients:
             Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)  0.73469    0.03476   21.13   &lt;2e-16 ***
+(Intercept)  0.73468    0.03476   21.13   &lt;2e-16 ***
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -451,17 +452,17 @@ Degrees of Freedom for the fit:  4.00481
       Residual Deg. of Freedom:  1025.995 
                       at cycle:  50 
  
-Global Deviance:     3087.967 
+Global Deviance:     3087.968 
             AIC:     3095.977 
             SBC:     3115.75 
 ******************************************************************
                                  Estimate  Std. Error     t value      Pr(&gt;|t|)
-(Intercept)                  1.191213e+01 0.096754340 123.1172398  0.000000e+00
-pb(age, by = as.factor(sex)) 5.211492e-02 0.001841362  28.3023740 8.476049e-131
-(Intercept)                  9.910144e-01 0.071264835  13.9060780  2.061129e-40
-pb(age)                      3.795049e-04 0.001359100   0.2792324  7.801226e-01
-(Intercept)                  7.542631e-01 0.035914354  21.0017163  8.872550e-82
-(Intercept)                  7.346863e-01 0.034762671  21.1343455  1.254116e-82
+(Intercept)                  1.191213e+01 0.096754352 123.1172476  0.000000e+00
+pb(age, by = as.factor(sex)) 5.211488e-02 0.001841362  28.3023520 8.479030e-131
+(Intercept)                  9.910028e-01 0.071264941  13.9058958  2.065553e-40
+pb(age)                      3.795054e-04 0.001359102   0.2792324  7.801226e-01
+(Intercept)                  7.542577e-01 0.035914375  21.0015535  8.893856e-82
+(Intercept)                  7.346809e-01 0.034762692  21.1341782  1.257220e-82
 </pre></div>
 </div>
 </div>
@@ -500,12 +501,8 @@ pb(age)                      3.795049e-04 0.001359100   0.2792324  7.801226e-01
 </div>
 <div class="cell_output docutils container">
 <div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
-R[write to console]: Warning message:
-
-R[write to console]: In summary.gamlss(list(family = c(&quot;SHASH&quot;, &quot;Sinh-Arcsinh&quot;), parameters = c(&quot;mu&quot;,  :
+R[write to console]: There were 12 warnings (use warnings() to see them)
 R[write to console]: 
- 
-R[write to console]:  summary: vcov has failed, option qr is used instead
 </pre></div>
 </div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>$lambda
@@ -549,14 +546,14 @@ $random_specified
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../_images/b87aaf917658ba52c78190e49b3c1c2b55e030fd77e9bb319c3e629654ec1e5b.png" src="../_images/b87aaf917658ba52c78190e49b3c1c2b55e030fd77e9bb319c3e629654ec1e5b.png" />
+<img alt="../_images/5872e1a595171b4cfc2e8d2f125f07432dec6e1f08ffa79be7f19faab67b9442.png" src="../_images/5872e1a595171b4cfc2e8d2f125f07432dec6e1f08ffa79be7f19faab67b9442.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>******************************************************************
 	      Summary of the Quantile Residuals
-                           mean   =  0.003173588 
+                           mean   =  0.003173586 
                        variance   =  1.08285 
-               coef. of skewness  =  -0.001370691 
-               coef. of kurtosis  =  2.076158 
-Filliben correlation coefficient  =  0.9900419 
+               coef. of skewness  =  -0.001370733 
+               coef. of kurtosis  =  2.076157 
+Filliben correlation coefficient  =  0.9900418 
 ******************************************************************
 2
 </pre></div>
@@ -588,15 +585,15 @@ Filliben correlation coefficient  =  0.9900419
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>******************************************************************
 	      Summary of the Quantile Residuals
-                           mean   =  0.003173588 
+                           mean   =  0.003173586 
                        variance   =  1.08285 
-               coef. of skewness  =  -0.001370691 
-               coef. of kurtosis  =  2.076158 
-Filliben correlation coefficient  =  0.9900419 
+               coef. of skewness  =  -0.001370733 
+               coef. of kurtosis  =  2.076157 
+Filliben correlation coefficient  =  0.9900418 
 ******************************************************************
 </pre></div>
 </div>
-<img alt="../_images/f07e126bb91d9355a01b77af137d8aeb1022a599e5ddbc639e550a30311cf14e.png" src="../_images/f07e126bb91d9355a01b77af137d8aeb1022a599e5ddbc639e550a30311cf14e.png" />
+<img alt="../_images/4b82fcb3e3a5c01910e67aabd73b0cd47d6d7f9a4ae6dc7bef4b50078ed920e8.png" src="../_images/4b82fcb3e3a5c01910e67aabd73b0cd47d6d7f9a4ae6dc7bef4b50078ed920e8.png" />
 </div>
 </div>
 </section>
@@ -633,12 +630,12 @@ Filliben correlation coefficient  =  0.9900419
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="saving_loading_models.html"
+       href="deleting_model.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Saving and Loading Models</p>
+        <p class="prev-next-title">Deleting Model</p>
       </div>
     </a>
     <a class="right-next"
