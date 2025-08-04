@@ -52,3 +52,4 @@ parts:
   chapters:
   - file: r_integration_reference
   - file: troubleshooting
+  - file: convergence_problems

@@ -18,6 +18,7 @@ import sys
 import pickle
 import os
 import re
+import gc
 
 gamlss = importr('gamlss')
 base = importr('base')
@@ -35,6 +36,25 @@ class Gamlss:
         self.model_name = model_name
         self.x_vals = x_vals
         self.y_val = y_val
+
+
+    def __del__(self):
+        """Destructor with aggressive cleanup"""
+        try:
+            if hasattr(self, 'model_name') and self.model_name:
+                # Check if exists before removing
+                if robjects.r(f"exists('{self.model_name}')")[0]:
+                    robjects.r(f"rm({self.model_name})")
+            
+            # Multiple garbage collections
+            robjects.r("gc()")
+            robjects.r("gc()")
+            
+            import gc
+            gc.collect()
+            
+        except:
+            pass  
 
     def fit(self, r_code, data):
         """
