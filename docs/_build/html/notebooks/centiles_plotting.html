@@ -388,8 +388,9 @@ document.write(`
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">centiles</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
               <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">variables_to_split</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
               <span class="n">raw_subset</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span> <span class="n">additional_global_vars</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
-              <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">scatter_data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
-              <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
+              <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">plot_all_train</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> 
+              <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> 
+              <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
 </pre></div>
 </div>
 <p>    Creates centile curve plots showing how the distribution changes across variables. Can create separate plots for different variable combinations when variables_to_split is specified.</p>
@@ -403,21 +404,23 @@ document.write(`
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
             Distribution type</p>
 <p>        <strong>affected</strong> : <em><strong>numpy.ndarray</strong></em>, <em>optional</em> <br>
-            Array indicating affected status</p>
+            Array indicating affected status for highlighting specific data points</p>
 <p>        <strong>variables_to_split</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
-            Dictionary of variables and values to create separate plots</p>
+            Dictionary of variables and values to create separate plots for each combination</p>
 <p>        <strong>raw_subset</strong> : <em><strong>bool or str</strong></em>, <em>default=False</em> <br>
             Whether to use data subset (if string, column name for filtering)</p>
 <p>        <strong>x_axis</strong> : <em><strong>dict</strong></em>, <em>default={‘age’: ‘Age’}</em> <br>
             Dictionary mapping column name to display label for x-axis</p>
 <p>        <strong>additional_global_vars</strong> : <em><strong>list</strong></em>, <em>optional</em> <br>
-            Column names to include as global variables</p>
+            Column names to include as global variables in grid data calculation</p>
 <p>        <strong>plot_scatter</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
-            Whether to show scatter points</p>
-<p>        <strong>scatter_data</strong> : <em><strong>pandas.DataFrame</strong></em>, <em>optional</em> <br>
-            Custom data for scatter plot</p>
+            Whether to show scatter points on the plot</p>
+<p>        <strong>plot_all_train</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If False, filter training data to match grid values. If True, use all training data for scatter plot</p>
+<p>        <strong>site_correction</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, apply site correction to training data for scatter plot. Requires plot_all_train=True and ‘site’ column in data</p>
 <p>        <strong>figsize</strong> : <em><strong>tuple</strong></em>, <em>default=(8, 5)</em> <br>
-            Figure size</p>
+            Figure size as (width, height)</p>
 <p>        <strong>save_image</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Folder path to save image</p>
 <p>        <strong>file_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
@@ -428,7 +431,7 @@ document.write(`
             Font sizes for [title, x-axis, y-axis, legend]</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
-            Displays centile plots</p>
+            Displays centile plots with optional scatter data from training set</p>
 <br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
@@ -436,7 +439,8 @@ document.write(`
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Plotting centiles</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">df_train</span><span class="p">,</span><span class="n">df_train</span><span class="p">,</span> <span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">centiles</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
                             <span class="n">variables_to_split</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="s1">&#39;site&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;HJDXM&#39;</span><span class="p">]},</span><span class="n">raw_subset</span><span class="o">=</span><span class="s1">&#39;site&#39;</span><span class="p">,</span> 
-                            <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span><span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+                            <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span><span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">plot_all_train</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                            <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
                             <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
 </pre></div>
 </div>
@@ -446,7 +450,7 @@ document.write(`
   warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
 </pre></div>
 </div>
-<img alt="../_images/68040f0c03bca2f35e9baf0969ccd1f899da7978c47ab6503f3d98a7bd830687.png" src="../_images/68040f0c03bca2f35e9baf0969ccd1f899da7978c47ab6503f3d98a7bd830687.png" />
+<img alt="../_images/cb76a2b5365854dbf630fb175f8aad4241059708d97536c3be84ba5c1b8dccc0.png" src="../_images/cb76a2b5365854dbf630fb175f8aad4241059708d97536c3be84ba5c1b8dccc0.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 site: HJDXM
@@ -456,7 +460,7 @@ site: HJDXM
   warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
 </pre></div>
 </div>
-<img alt="../_images/b12057e4f493eb523f81410a2913bdf5060577b07834a7d0fca15caa7c909d6c.png" src="../_images/b12057e4f493eb523f81410a2913bdf5060577b07834a7d0fca15caa7c909d6c.png" />
+<img alt="../_images/c41f7caef629bf17de90e643a105bc811e828b3a072a549fddbcdb2656b270b0.png" src="../_images/c41f7caef629bf17de90e643a105bc811e828b3a072a549fddbcdb2656b270b0.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
 site: HJDXM
@@ -470,7 +474,8 @@ site: HJDXM
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span><span class="n">df_train</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span><span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
                             <span class="n">centiles</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
                             <span class="n">variables_to_split</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span>
-                            <span class="n">raw_subset</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">})</span>
+                            <span class="n">raw_subset</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span>
+                            <span class="n">plot_all_train</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -479,7 +484,7 @@ site: HJDXM
   warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
 </pre></div>
 </div>
-<img alt="../_images/cd1bc59f9135d55b360b54f621c08911c70834a3293d8af069b597daf059b8f3.png" src="../_images/cd1bc59f9135d55b360b54f621c08911c70834a3293d8af069b597daf059b8f3.png" />
+<img alt="../_images/b3ec836413fcc0bd5762dff70eb000d24f6e09cccd6e7f23d97be3e03cb902a9.png" src="../_images/b3ec836413fcc0bd5762dff70eb000d24f6e09cccd6e7f23d97be3e03cb902a9.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 </pre></div>
@@ -488,7 +493,7 @@ sex: 0
   warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
 </pre></div>
 </div>
-<img alt="../_images/183c54dec3c70c7160e8144c7675bfaa9841b925418c1d3c07beccce91789aa8.png" src="../_images/183c54dec3c70c7160e8144c7675bfaa9841b925418c1d3c07beccce91789aa8.png" />
+<img alt="../_images/3532a146664f6b38a076883330984654e16899ae506c12f8ac4b8ae70cb9c1cd.png" src="../_images/3532a146664f6b38a076883330984654e16899ae506c12f8ac4b8ae70cb9c1cd.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
 </pre></div>
