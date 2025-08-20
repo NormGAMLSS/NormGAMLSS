@@ -659,12 +659,100 @@ class Gamlss:
 
         return centile_values
 
+
+
+    def create_site_adjusted_data(self, train_data, reference_site):
+        """
+        Create training data with all sites adjusted relative to a reference site.
+        Adds a new column '{y_val}_adjusted' to the original dataframe.
+        
+        Parameters:
+        - train_data (pd.DataFrame): Original training data
+        - reference_site (str): Site to use as reference (all others adjusted to this)
+        
+        Returns:
+        - pd.DataFrame: Same as input with additional '{y_val}_adjusted' column
+        """
+        
+        # Extract mu site offsets from the fitted model
+        try:
+            r_code = f"""
+            # Extract mu site random effects
+            if (length({self.model_name}$mu.coefSmo) > 1) {{
+                mu_random_effects <- {self.model_name}$mu.coefSmo[[2]]$coefficients$random$site
+                site_names <- rownames(mu_random_effects)
+                mu_offset_values <- as.numeric(mu_random_effects[,1])
+                data.frame(site = site_names, mu_offset = mu_offset_values)
+            }} else {{
+                data.frame(site = character(0), mu_offset = numeric(0))
+            }}
+            """
+            
+            offset_df_r = robjects.r(r_code)
+            
+            # Convert to pandas DataFrame
+            with localconverter(robjects.default_converter + pandas2ri.converter):
+                site_offsets_df = robjects.conversion.rpy2py(offset_df_r)
+            
+            if len(site_offsets_df) == 0:
+                print("No mu random effects found. Adding original y values as adjusted column.")
+                adjusted_data = train_data.copy()
+                adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
+                return adjusted_data
+            
+            print("Extracted site offsets:")
+            print(site_offsets_df)
+            
+        except Exception as e:
+            print(f"Error extracting site offsets: {str(e)}")
+            adjusted_data = train_data.copy()
+            adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
+            return adjusted_data
+        
+        # Create adjusted training data (copy of original)
+        adjusted_data = train_data.copy()
+        adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val].copy()
+        
+        # Get reference site offset
+        site_offsets_dict = dict(zip(site_offsets_df['site'], site_offsets_df['mu_offset']))
+        
+        if reference_site not in site_offsets_dict:
+            print(f"Warning: Reference site '{reference_site}' not found in model offsets.")
+            print(f"Available sites: {list(site_offsets_dict.keys())}")
+            return adjusted_data
+        
+        reference_offset = site_offsets_dict[reference_site]
+        print(f"\nUsing '{reference_site}' as reference site (offset = {reference_offset:.6f})")
+        
+        # Adjust all sites relative to reference site
+        for site in adjusted_data['site'].unique():
+            site_mask = adjusted_data['site'] == site
+            n_samples = site_mask.sum()
+            
+            if site in site_offsets_dict:
+                # Calculate relative offset (site_offset - reference_offset)
+                site_offset = site_offsets_dict[site]
+                relative_offset = site_offset - reference_offset
+                
+                # Apply adjustment: subtract the relative offset
+                adjusted_data.loc[site_mask, f'{self.y_val}_adjusted'] -= relative_offset
+                
+                print(f"Site {site}: relative offset = {relative_offset:.6f}, samples = {n_samples}")
+            else:
+                print(f"Warning: Site '{site}' not found in model offsets, no adjustment applied")
+        
+        print(f"\nAdjustment completed. Added column '{self.y_val}_adjusted' to dataframe.")
+        return adjusted_data
+
+
+
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', affected=None, variables_to_split=None, 
                     raw_subset=False, x_axis={'age': 'Age'}, additional_global_vars=None, 
-                    plot_scatter=True, scatter_data=None, figsize=(8, 5), save_image=None, file_name=None, 
+                    plot_scatter=True, plot_all_train=False, site_correction=False, 
+                    figsize=(8, 5), save_image=None, file_name=None, 
                     dpi=300, font_size=[12, 10, 10, 8]):
-        """
+        """ 
         Plot centiles against age with centile lines and optional outlier identification.
 
         Parameters:
@@ -678,7 +766,8 @@ class Gamlss:
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
         - additional_global_vars (list, optional): List of column names to include as global variables in the grid data
         - plot_scatter (bool, optional): To enable or disable scatter plot in centile plot
-        - scatter_data (pandas.DataFrame, optional): Custom data to use for scatter plot. If None, test_data will be used.
+        - plot_all_train (bool): If False, filter test data to match grid values. If True, use all test data (default is False)
+        - site_correction (bool): If True, apply site correction to test data. Requires plot_all_train=True (default is False)
         - figsize (tuple): Figure size as (width, height) (default is (8, 5))
         - save_image (str, optional): Folder path to save the image (default is None)
         - file_name (str, optional): File name for the saved image (default is None) 
@@ -690,10 +779,12 @@ class Gamlss:
         """
         import os
         
-        # Add this check at the beginning
-        if affected is not None:
-            if len(test_data) != len(affected):
-                raise ValueError("Length mismatch: 'affected' might be given from test data while training data is being used for plotting")
+        # Error checking
+        if site_correction and not plot_all_train:
+            raise ValueError("site_correction=True requires plot_all_train=True because site correction needs data from multiple sites")
+        
+        if site_correction and 'site' not in test_data.columns:
+            raise ValueError("site_correction=True requires a 'site' column in test_data. Either set site_correction=False or ensure your data has a 'site' column")
 
         def is_categorical(series):
             return series.dtype == 'object' or series.nunique() < 10
@@ -725,7 +816,40 @@ class Gamlss:
             
             return grid_data
 
-        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None, filtered_scatter_data=None):
+        def get_scatter_data(test_data, grid_data, combination=None):
+            """
+            Get the appropriate test data for scatter plotting based on plot_all_train and site_correction settings.
+            """
+            if plot_all_train:
+                scatter_data = test_data.copy()
+                
+                if site_correction:
+                    # Get reference site from grid_data
+                    reference_site = grid_data['site'].iloc[0]
+                    # Apply site correction
+                    scatter_data = self.create_site_adjusted_data(scatter_data, reference_site)
+                    # Use the adjusted y values
+                    scatter_data = scatter_data.copy()
+                    scatter_data[self.y_val] = scatter_data[f'{self.y_val}_adjusted']
+            else:
+                # Filter test data to match the grid values
+                scatter_data = test_data.copy()
+                
+                # Apply additional_global_vars filtering
+                if additional_global_vars:
+                    for col in additional_global_vars:
+                        if col in scatter_data.columns and col != list(x_axis.keys())[0] and col != self.y_val:
+                            grid_value = grid_data[col].iloc[0]
+                            scatter_data = scatter_data[scatter_data[col] == grid_value]
+                
+                # Apply variables_to_split filtering for current combination
+                if combination:
+                    for col, val in combination.items():
+                        scatter_data = scatter_data[scatter_data[col] == val]
+            
+            return scatter_data
+
+        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None):
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
 
@@ -738,33 +862,47 @@ class Gamlss:
 
             # Only plot scatter points if plot_scatter is True
             if plot_scatter:
-                # Use provided filtered_scatter_data (which is already filtered by combination)
-                data_to_scatter = filtered_scatter_data if filtered_scatter_data is not None else test_data
+                # Get appropriate scatter data
+                scatter_data = get_scatter_data(test_data, grid_data, combination)
                 
-                plt.scatter(data_to_scatter[x_col], data_to_scatter[self.y_val], color='blue', s=20, facecolors='none', 
+                plt.scatter(scatter_data[x_col], scatter_data[self.y_val], color='blue', s=20, facecolors='none', 
                         edgecolors='skyblue', label='Actual Values')
 
                 if affected is not None:
-                    # This whole affected plotting section also goes inside the plot_scatter condition
-                    unique_labels = pd.Series(affected).dropna().unique()
+                    # Filter affected array to match scatter_data indices
+                    affected_indices = scatter_data.index
+                    affected_filtered = affected[affected_indices]
+                    
+                    unique_labels = pd.Series(affected_filtered).dropna().unique()
                     color_map = plt.cm.get_cmap('tab20', len(unique_labels))
                     
                     if raw_subset:
-                        if raw_subset in test_data.columns:
+                        if raw_subset in scatter_data.columns:
                             selected_category = grid_data[raw_subset].iloc[0]
-                            scatter_data_subset = data_to_scatter[data_to_scatter[raw_subset] == selected_category]
+                            scatter_data_subset = scatter_data[scatter_data[raw_subset] == selected_category]
+                            # Also filter the affected data accordingly
+                            subset_indices = scatter_data_subset.index
+                            # Get the positions of subset_indices in scatter_data.index
+                            subset_positions = scatter_data.index.get_indexer(subset_indices)
+                            affected_subset = affected_filtered[subset_positions]
                         else:
-                            print(f"Warning: Column '{raw_subset}' not found in test_data. Using all raw data.")
-                            scatter_data_subset = data_to_scatter
+                            print(f"Warning: Column '{raw_subset}' not found in scatter_data. Using all data.")
+                            scatter_data_subset = scatter_data
+                            affected_subset = affected_filtered
                     else:
-                        scatter_data_subset = data_to_scatter
+                        scatter_data_subset = scatter_data
+                        affected_subset = affected_filtered
 
                     for i, label in enumerate(unique_labels):
                         if pd.notna(label) and label != 'None':
-                            label_indices = affected == label
+                            label_mask = affected_subset == label
                             color = color_map(i)
-                            plt.scatter(scatter_data_subset.loc[label_indices, x_col], scatter_data_subset.loc[label_indices, self.y_val],
-                                        facecolors='none', edgecolors=color, marker='o', s=50, label=label)
+                            
+                            # Use the filtered scatter_data_subset
+                            if len(scatter_data_subset.loc[label_mask]) > 0:
+                                plot_x = scatter_data_subset.loc[label_mask, x_col]
+                                plot_y = scatter_data_subset.loc[label_mask, self.y_val]
+                                plt.scatter(plot_x, plot_y, facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
             # Set custom font sizes
             plt.xlabel(x_label, fontsize=font_size[1])
@@ -816,11 +954,14 @@ class Gamlss:
                     if col in grid_data.columns and col != x_col and (not combination or col not in combination):
                         print(f"{col}: {grid_data[col].iloc[0]}")
 
+        # Check if affected is provided and test_data lengths match
+        if affected is not None:
+            if len(test_data) != len(affected):
+                raise ValueError("Length mismatch: 'affected' array length must match test_data length")
+
         if variables_to_split is None:
             grid_data = get_grid_data(test_data)
-            # For the case with no splits, just use scatter_data directly if provided
-            filtered_scatter = scatter_data if scatter_data is not None else test_data
-            plot_single(grid_data, test_data, train_data, "", None, filtered_scatter)
+            plot_single(grid_data, test_data, train_data, "", None)
         else:
             combinations = [{}]
             for var, values in variables_to_split.items():
@@ -828,23 +969,14 @@ class Gamlss:
 
             for combination in combinations:
                 filtered_data = test_data.copy()
-                # Also filter the scatter data by the same combination
-                filtered_scatter = None
-                if scatter_data is not None:
-                    filtered_scatter = scatter_data.copy()
-                    
                 title_parts = []
                 for var, val in combination.items():
                     filtered_data = filtered_data[filtered_data[var] == val]
-                    # Apply the same filtering to scatter_data if provided
-                    if filtered_scatter is not None:
-                        filtered_scatter = filtered_scatter[filtered_scatter[var] == val]
                     title_parts.append(f"{var}={val}")
 
                 if len(filtered_data) > 0:
                     grid_data = get_grid_data(filtered_data, fixed_values=combination)
-                    # Pass the filtered scatter data to plot_single
-                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination, filtered_scatter)
+                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination)
                 else:
                     print(f"No data for combination: {combination}")
 
