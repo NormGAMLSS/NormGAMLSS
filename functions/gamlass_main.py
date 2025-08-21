@@ -660,11 +660,11 @@ class Gamlss:
         return centile_values
 
 
-
     def create_site_adjusted_data(self, train_data, reference_site):
         """
         Create training data with all sites adjusted relative to a reference site.
         Adds a new column '{y_val}_adjusted' to the original dataframe.
+        Robust to both 'site' and 'as.factor(site)' formulations.
         
         Parameters:
         - train_data (pd.DataFrame): Original training data
@@ -677,13 +677,38 @@ class Gamlss:
         # Extract mu site offsets from the fitted model
         try:
             r_code = f"""
-            # Extract mu site random effects
+            # Extract mu site random effects - robust version
             if (length({self.model_name}$mu.coefSmo) > 1) {{
-                mu_random_effects <- {self.model_name}$mu.coefSmo[[2]]$coefficients$random$site
-                site_names <- rownames(mu_random_effects)
-                mu_offset_values <- as.numeric(mu_random_effects[,1])
-                data.frame(site = site_names, mu_offset = mu_offset_values)
+                lme_obj <- {self.model_name}$mu.coefSmo[[2]]
+                if ("coefficients" %in% names(lme_obj) && "random" %in% names(lme_obj$coefficients)) {{
+                    random_effects_list <- lme_obj$coefficients$random
+                    random_names <- names(random_effects_list)
+                    
+                    # Find the site-related random effect name
+                    site_name <- NULL
+                    for (name in random_names) {{
+                        if (grepl("site", name, ignore.case = TRUE)) {{
+                            site_name <- name
+                            break
+                        }}
+                    }}
+                    
+                    if (!is.null(site_name)) {{
+                        mu_random_effects <- random_effects_list[[site_name]]
+                        site_names <- rownames(mu_random_effects)
+                        mu_offset_values <- as.numeric(mu_random_effects[,1])
+                        
+                        data.frame(site = site_names, mu_offset = mu_offset_values)
+                    }} else {{
+                        # No site random effects found
+                        data.frame(site = character(0), mu_offset = numeric(0))
+                    }}
+                }} else {{
+                    # No random effects structure found
+                    data.frame(site = character(0), mu_offset = numeric(0))
+                }}
             }} else {{
+                # No lme object found
                 data.frame(site = character(0), mu_offset = numeric(0))
             }}
             """
@@ -745,11 +770,10 @@ class Gamlss:
         return adjusted_data
 
 
-
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', affected=None, variables_to_split=None, 
-                    raw_subset=False, x_axis={'age': 'Age'}, additional_global_vars=None, 
-                    plot_scatter=True, plot_all_train=False, site_correction=False, 
+                    x_axis={'age': 'Age'}, additional_global_vars=None, 
+                    plot_scatter=True, plot_all_data=False, subset_scatter=None, site_correction=False, 
                     figsize=(8, 5), save_image=None, file_name=None, 
                     dpi=300, font_size=[12, 10, 10, 8]):
         """ 
@@ -762,17 +786,17 @@ class Gamlss:
         - func_name (str): Distribution type (default is SHASH)
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
-        - raw_subset (bool or str): If False, use all raw data. If a column name is provided, use data from the selected category of that column.
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
-        - additional_global_vars (list, optional): List of column names to include as global variables in the grid data
+        - additional_global_vars (dict, optional): Dictionary of variables with their fixed values to use instead of mean/mode (e.g., {'site': 'ABCD', 'scanner': 'XYZ'})
         - plot_scatter (bool, optional): To enable or disable scatter plot in centile plot
-        - plot_all_train (bool): If False, filter test data to match grid values. If True, use all test data (default is False)
-        - site_correction (bool): If True, apply site correction to test data. Requires plot_all_train=True (default is False)
+        - plot_all_data (bool): If False, filter test data to match specified values. If True, use all test data (default is False)
+        - subset_scatter (list, optional): List of variable names to use for filtering scatter data from fixed variables (e.g., ['site', 'scanner'])
+        - site_correction (bool): If True, apply site correction to test data. Requires plot_all_data=True (default is False)
         - figsize (tuple): Figure size as (width, height) (default is (8, 5))
         - save_image (str, optional): Folder path to save the image (default is None)
         - file_name (str, optional): File name for the saved image (default is None) 
         - dpi (int): DPI for the saved image (default is 300)
-        - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [10, 8, 8, 6])
+        - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [12, 10, 10, 8])
 
         Returns:
         - None
@@ -780,14 +804,42 @@ class Gamlss:
         import os
         
         # Error checking
-        if site_correction and not plot_all_train:
-            raise ValueError("site_correction=True requires plot_all_train=True because site correction needs data from multiple sites")
+        if site_correction and not plot_all_data:
+            raise ValueError("site_correction=True requires plot_all_data=True because site correction needs data from multiple sites")
         
         if site_correction and 'site' not in test_data.columns:
             raise ValueError("site_correction=True requires a 'site' column in test_data. Either set site_correction=False or ensure your data has a 'site' column")
 
         def is_categorical(series):
             return series.dtype == 'object' or series.nunique() < 10
+
+        # Calculate global stats for all variables in self.x_vals except x-axis variable
+        x_col = list(x_axis.keys())[0]
+        global_stats = {}
+
+        # Get all variables that need fixed values (all x_vals except x-axis and variables_to_split)
+        variables_to_fix = []
+        split_vars = set(variables_to_split.keys()) if variables_to_split else set()
+
+        for var in self.x_vals:
+            if var != x_col and var not in split_vars:
+                variables_to_fix.append(var)
+
+        # Calculate global stats for each variable
+        for var in variables_to_fix:
+            if var in test_data.columns:
+                # Check if user provided a specific value
+                if additional_global_vars and var in additional_global_vars:
+                    global_stats[var] = additional_global_vars[var]
+                    print(f"{var}: user specified = {global_stats[var]}")
+                else:
+                    # Auto-calculate mode for categorical, mean for continuous
+                    if is_categorical(test_data[var]):
+                        global_stats[var] = test_data[var].mode().iloc[0]
+                        print(f"{var}: mode = {global_stats[var]}")
+                    else:
+                        global_stats[var] = test_data[var].mean()
+                        print(f"{var}: mean = {global_stats[var]:.3f}")
 
         def get_grid_data(test_data, fixed_values=None):
             x_col = list(x_axis.keys())[0]
@@ -805,22 +857,17 @@ class Gamlss:
                 for col, val in fixed_values.items():
                     grid_data[col] = val
             
-            # Update additional global variables if specified
-            if additional_global_vars:
-                for col in additional_global_vars:
-                    if col in test_data.columns and col != x_col and col != self.y_val:
-                        if is_categorical(test_data[col]):
-                            grid_data[col] = test_data[col].mode().iloc[0]
-                        else:
-                            grid_data[col] = test_data[col].mean()
+            # Update ALL global stats (automatically calculated + user specified)
+            for col, val in global_stats.items():
+                grid_data[col] = val
             
             return grid_data
 
         def get_scatter_data(test_data, grid_data, combination=None):
             """
-            Get the appropriate test data for scatter plotting based on plot_all_train and site_correction settings.
+            Get the appropriate test data for scatter plotting based on plot_all_data and site_correction settings.
             """
-            if plot_all_train:
+            if plot_all_data:
                 scatter_data = test_data.copy()
                 
                 if site_correction:
@@ -832,15 +879,14 @@ class Gamlss:
                     scatter_data = scatter_data.copy()
                     scatter_data[self.y_val] = scatter_data[f'{self.y_val}_adjusted']
             else:
-                # Filter test data to match the grid values
+                # Filter test data based on subset_scatter and variables_to_split only
                 scatter_data = test_data.copy()
                 
-                # Apply additional_global_vars filtering
-                if additional_global_vars:
-                    for col in additional_global_vars:
-                        if col in scatter_data.columns and col != list(x_axis.keys())[0] and col != self.y_val:
-                            grid_value = grid_data[col].iloc[0]
-                            scatter_data = scatter_data[scatter_data[col] == grid_value]
+                # Apply subset_scatter filtering (only specified variables from global_stats)
+                if subset_scatter:
+                    for var in subset_scatter:
+                        if var in global_stats and var in scatter_data.columns:
+                            scatter_data = scatter_data[scatter_data[var] == global_stats[var]]
                 
                 # Apply variables_to_split filtering for current combination
                 if combination:
@@ -876,32 +922,14 @@ class Gamlss:
                     unique_labels = pd.Series(affected_filtered).dropna().unique()
                     color_map = plt.cm.get_cmap('tab20', len(unique_labels))
                     
-                    if raw_subset:
-                        if raw_subset in scatter_data.columns:
-                            selected_category = grid_data[raw_subset].iloc[0]
-                            scatter_data_subset = scatter_data[scatter_data[raw_subset] == selected_category]
-                            # Also filter the affected data accordingly
-                            subset_indices = scatter_data_subset.index
-                            # Get the positions of subset_indices in scatter_data.index
-                            subset_positions = scatter_data.index.get_indexer(subset_indices)
-                            affected_subset = affected_filtered[subset_positions]
-                        else:
-                            print(f"Warning: Column '{raw_subset}' not found in scatter_data. Using all data.")
-                            scatter_data_subset = scatter_data
-                            affected_subset = affected_filtered
-                    else:
-                        scatter_data_subset = scatter_data
-                        affected_subset = affected_filtered
-
                     for i, label in enumerate(unique_labels):
                         if pd.notna(label) and label != 'None':
-                            label_mask = affected_subset == label
+                            label_mask = affected_filtered == label
                             color = color_map(i)
                             
-                            # Use the filtered scatter_data_subset
-                            if len(scatter_data_subset.loc[label_mask]) > 0:
-                                plot_x = scatter_data_subset.loc[label_mask, x_col]
-                                plot_y = scatter_data_subset.loc[label_mask, self.y_val]
+                            if label_mask.sum() > 0:
+                                plot_x = scatter_data.loc[label_mask, x_col]
+                                plot_y = scatter_data.loc[label_mask, self.y_val]
                                 plt.scatter(plot_x, plot_y, facecolors='none', edgecolors=color, marker='o', s=50, label=label)
 
             # Set custom font sizes
@@ -945,14 +973,32 @@ class Gamlss:
             plt.show()
 
             print("\nValues used for centile calculation in this plot:")
-            # Print only relevant variables
-            if combination:  # Print split variables
+            
+            # Print variables_to_split values for this combination
+            if combination:
                 for var, val in combination.items():
                     print(f"{var}: {val}")
-            if additional_global_vars:  # Print additional global variables
-                for col in additional_global_vars:
-                    if col in grid_data.columns and col != x_col and (not combination or col not in combination):
-                        print(f"{col}: {grid_data[col].iloc[0]}")
+
+            # Print ALL fixed variables (from self.x_vals except x-axis and split variables)
+            for var in self.x_vals:
+                if var != x_col and (not combination or var not in combination):
+                    if var in global_stats:
+                        print(f"{var}: {global_stats[var]}")
+            
+            # Print scatter filtering info if plot_all_data is False
+            if not plot_all_data and plot_scatter:
+                print(f"\nScatter data filtered by:")
+                if subset_scatter:
+                    print(f"  subset_scatter variables: {subset_scatter}")
+                    for var in subset_scatter:
+                        if var in global_stats:
+                            print(f"    {var}: {global_stats[var]}")
+                if combination:
+                    print(f"  variables_to_split:")
+                    for var, val in combination.items():
+                        print(f"    {var}: {val}")
+                if not subset_scatter and not combination:
+                    print("  No filtering applied (showing all scatter data)")
 
         # Check if affected is provided and test_data lengths match
         if affected is not None:
