@@ -266,7 +266,7 @@ class Gamlss:
         # Add centile lines
         centiles = [2.5, 50, 97.5]
         colors = ['red', 'green', 'red']
-        labels = ['2.5th Percentile', '50th Percentile', '97.5th Percentile']
+        labels = ['2.5th Percentile', '50th Percentile', '97.5th Percentile'] 
         for centile, color, label in zip(centiles, colors, labels):
             centile_value = norm.ppf(centile / 100)
             plt.axhline(centile_value, color=color, linestyle='--', label=label)
@@ -660,7 +660,7 @@ class Gamlss:
         return centile_values
 
 
-    def create_site_adjusted_data(self, train_data, reference_site):
+    def create_site_adjusted_data(self, train_data, reference_site, correction_col_name='site'):
         """
         Create training data with all sites adjusted relative to a reference site.
         Adds a new column '{y_val}_adjusted' to the original dataframe.
@@ -669,10 +669,15 @@ class Gamlss:
         Parameters:
         - train_data (pd.DataFrame): Original training data
         - reference_site (str): Site to use as reference (all others adjusted to this)
+        - correction_col_name (str): Name of the column containing site/group information (default: 'site')
         
         Returns:
         - pd.DataFrame: Same as input with additional '{y_val}_adjusted' column
         """
+        
+        # Check if the correction column exists
+        if correction_col_name not in train_data.columns:
+            raise ValueError(f"Column '{correction_col_name}' not found in training data.")
         
         # Extract mu site offsets from the fitted model
         try:
@@ -684,32 +689,32 @@ class Gamlss:
                     random_effects_list <- lme_obj$coefficients$random
                     random_names <- names(random_effects_list)
                     
-                    # Find the site-related random effect name
-                    site_name <- NULL
+                    # Find the correction column-related random effect name
+                    correction_name <- NULL
                     for (name in random_names) {{
-                        if (grepl("site", name, ignore.case = TRUE)) {{
-                            site_name <- name
+                        if (grepl("{correction_col_name}", name, ignore.case = TRUE)) {{
+                            correction_name <- name
                             break
                         }}
                     }}
                     
-                    if (!is.null(site_name)) {{
-                        mu_random_effects <- random_effects_list[[site_name]]
-                        site_names <- rownames(mu_random_effects)
+                    if (!is.null(correction_name)) {{
+                        mu_random_effects <- random_effects_list[[correction_name]]
+                        group_names <- rownames(mu_random_effects)
                         mu_offset_values <- as.numeric(mu_random_effects[,1])
                         
-                        data.frame(site = site_names, mu_offset = mu_offset_values)
+                        data.frame(group = group_names, mu_offset = mu_offset_values)
                     }} else {{
-                        # No site random effects found
-                        data.frame(site = character(0), mu_offset = numeric(0))
+                        # No correction column random effects found
+                        data.frame(group = character(0), mu_offset = numeric(0))
                     }}
                 }} else {{
                     # No random effects structure found
-                    data.frame(site = character(0), mu_offset = numeric(0))
+                    data.frame(group = character(0), mu_offset = numeric(0))
                 }}
             }} else {{
                 # No lme object found
-                data.frame(site = character(0), mu_offset = numeric(0))
+                data.frame(group = character(0), mu_offset = numeric(0))
             }}
             """
             
@@ -717,19 +722,19 @@ class Gamlss:
             
             # Convert to pandas DataFrame
             with localconverter(robjects.default_converter + pandas2ri.converter):
-                site_offsets_df = robjects.conversion.rpy2py(offset_df_r)
+                group_offsets_df = robjects.conversion.rpy2py(offset_df_r)
             
-            if len(site_offsets_df) == 0:
-                print("No mu random effects found. Adding original y values as adjusted column.")
+            if len(group_offsets_df) == 0:
+                print(f"No mu random effects found for '{correction_col_name}'. Adding original y values as adjusted column.")
                 adjusted_data = train_data.copy()
                 adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
                 return adjusted_data
             
-            print("Extracted site offsets:")
-            print(site_offsets_df)
+            print(f"Extracted {correction_col_name} offsets:")
+            print(group_offsets_df)
             
         except Exception as e:
-            print(f"Error extracting site offsets: {str(e)}")
+            print(f"Error extracting {correction_col_name} offsets: {str(e)}")
             adjusted_data = train_data.copy()
             adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
             return adjusted_data
@@ -739,42 +744,59 @@ class Gamlss:
         adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val].copy()
         
         # Get reference site offset
-        site_offsets_dict = dict(zip(site_offsets_df['site'], site_offsets_df['mu_offset']))
+        group_offsets_dict = dict(zip(group_offsets_df['group'], group_offsets_df['mu_offset']))
         
-        if reference_site not in site_offsets_dict:
-            print(f"Warning: Reference site '{reference_site}' not found in model offsets.")
-            print(f"Available sites: {list(site_offsets_dict.keys())}")
+        if reference_site not in group_offsets_dict:
+            print(f"Warning: Reference {correction_col_name} '{reference_site}' not found in model offsets.")
+            print(f"Available {correction_col_name}s: {list(group_offsets_dict.keys())}")
             return adjusted_data
         
-        reference_offset = site_offsets_dict[reference_site]
-        print(f"\nUsing '{reference_site}' as reference site (offset = {reference_offset:.6f})")
+        reference_offset = group_offsets_dict[reference_site]
+        print(f"\nUsing '{reference_site}' as reference {correction_col_name} (offset = {reference_offset:.6f})")
         
-        # Adjust all sites relative to reference site
-        for site in adjusted_data['site'].unique():
-            site_mask = adjusted_data['site'] == site
-            n_samples = site_mask.sum()
+        # Adjust all groups relative to reference group
+        for group in adjusted_data[correction_col_name].unique():
+            group_mask = adjusted_data[correction_col_name] == group
+            n_samples = group_mask.sum()
             
-            if site in site_offsets_dict:
-                # Calculate relative offset (site_offset - reference_offset)
-                site_offset = site_offsets_dict[site]
-                relative_offset = site_offset - reference_offset
+            if group in group_offsets_dict:
+                # Calculate relative offset (group_offset - reference_offset)
+                group_offset = group_offsets_dict[group]
+                relative_offset = group_offset - reference_offset
                 
                 # Apply adjustment: subtract the relative offset
-                adjusted_data.loc[site_mask, f'{self.y_val}_adjusted'] -= relative_offset
+                adjusted_data.loc[group_mask, f'{self.y_val}_adjusted'] -= relative_offset
                 
-                print(f"Site {site}: relative offset = {relative_offset:.6f}, samples = {n_samples}")
+                print(f"{correction_col_name.capitalize()} {group}: relative offset = {relative_offset:.6f}, samples = {n_samples}")
             else:
-                print(f"Warning: Site '{site}' not found in model offsets, no adjustment applied")
+                print(f"Warning: {correction_col_name.capitalize()} '{group}' not found in model offsets, no adjustment applied")
         
         print(f"\nAdjustment completed. Added column '{self.y_val}_adjusted' to dataframe.")
         return adjusted_data
+
+    ## Function to correct the name of centiles in the plot_centile function
+    def _get_ordinal_suffix(self, number):
+        """
+        Get the correct ordinal suffix for a number.
+        
+        Parameters:
+        - number (int): The number to get ordinal suffix for
+        
+        Returns:
+        - str: The number with correct ordinal suffix (e.g., '1st', '2nd', '3rd', '4th')
+        """
+        if 10 <= number % 100 <= 20:  # Special case for 11th, 12th, 13th
+            suffix = 'th'
+        else:
+            suffix = {1: 'st', 2: 'nd', 3: 'rd'}.get(number % 10, 'th')
+        return f'{number}{suffix}'
 
 
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', affected=None, variables_to_split=None, 
                     x_axis={'age': 'Age'}, additional_global_vars=None, 
                     plot_scatter=True, plot_all_data=False, subset_scatter=None, site_correction=False, 
-                    figsize=(8, 5), save_image=None, file_name=None, 
+                    correction_col_name='site', figsize=(8, 5), save_image=None, file_name=None, 
                     dpi=300, font_size=[12, 10, 10, 8]):
         """ 
         Plot centiles against age with centile lines and optional outlier identification.
@@ -792,6 +814,7 @@ class Gamlss:
         - plot_all_data (bool): If False, filter test data to match specified values. If True, use all test data (default is False)
         - subset_scatter (list, optional): List of variable names to use for filtering scatter data from fixed variables (e.g., ['site', 'scanner'])
         - site_correction (bool): If True, apply site correction to test data. Requires plot_all_data=True (default is False)
+        - correction_col_name (str): Name of the column containing site/group information for correction (default is 'site')
         - figsize (tuple): Figure size as (width, height) (default is (8, 5))
         - save_image (str, optional): Folder path to save the image (default is None)
         - file_name (str, optional): File name for the saved image (default is None) 
@@ -807,8 +830,8 @@ class Gamlss:
         if site_correction and not plot_all_data:
             raise ValueError("site_correction=True requires plot_all_data=True because site correction needs data from multiple sites")
         
-        if site_correction and 'site' not in test_data.columns:
-            raise ValueError("site_correction=True requires a 'site' column in test_data. Either set site_correction=False or ensure your data has a 'site' column")
+        if site_correction and correction_col_name not in test_data.columns:
+            raise ValueError(f"site_correction=True requires a '{correction_col_name}' column in test_data. Either set site_correction=False or ensure your data has a '{correction_col_name}' column")
 
         def is_categorical(series):
             return series.dtype == 'object' or series.nunique() < 10
@@ -847,7 +870,7 @@ class Gamlss:
             x_grid = np.linspace(x_min, x_max, 200)
             
             # Initialize with a row from test_data to keep original values
-            grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(x_grid))])
+            grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(x_grid))]).reset_index(drop=True)
             
             # Set x-axis values
             grid_data[x_col] = x_grid
@@ -872,9 +895,9 @@ class Gamlss:
                 
                 if site_correction:
                     # Get reference site from grid_data
-                    reference_site = grid_data['site'].iloc[0]
+                    reference_site = grid_data[correction_col_name].iloc[0]
                     # Apply site correction
-                    scatter_data = self.create_site_adjusted_data(scatter_data, reference_site)
+                    scatter_data = self.create_site_adjusted_data(scatter_data, reference_site, correction_col_name)
                     # Use the adjusted y values
                     scatter_data = scatter_data.copy()
                     scatter_data[self.y_val] = scatter_data[f'{self.y_val}_adjusted']
@@ -904,7 +927,7 @@ class Gamlss:
             plt.figure(figsize=figsize)
             colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
             for i, (centile, color) in enumerate(zip(centiles, colors)):
-                plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{centile}th Centile')
+                plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{self._get_ordinal_suffix(centile)} Centile')
 
             # Only plot scatter points if plot_scatter is True
             if plot_scatter:
@@ -1143,7 +1166,7 @@ class Gamlss:
                     reduced_x_grid = x_grid[::step]
                     
                     # Initialize with a row from test_data to keep original values
-                    grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(reduced_x_grid))])
+                    grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(reduced_x_grid))]).reset_index(drop=True)
                     
                     # Only update the columns we need to change
                     grid_data[x_col] = reduced_x_grid
@@ -1158,7 +1181,7 @@ class Gamlss:
                 grid_data = pd.concat(all_grid_data, ignore_index=True)
             else:
                 # Initialize with a row from test_data to keep original values
-                grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(x_grid))])
+                grid_data = pd.DataFrame([test_data.iloc[0].copy() for _ in range(len(x_grid))]).reset_index(drop=True)
                 
                 # Only update the columns we need to change
                 grid_data[x_col] = x_grid
@@ -1366,7 +1389,7 @@ class Gamlss:
                             ax.plot(data['x_values'], 
                                     np.array(data['centile_values'])[:, i], 
                                     color=color, linestyle='-', 
-                                    label=f'{centile}th Centile' if row_idx == 0 and col_idx == 0 else None)
+                                    label=f'{self._get_ordinal_suffix(centile)} Centile' if row_idx == 0 and col_idx == 0 else None)
                             
                             ax.fill_between(data['x_values'],
                                         np.array(data['centile_values'])[:, i] - z_score * np.array(data['centile_std'])[:, i],

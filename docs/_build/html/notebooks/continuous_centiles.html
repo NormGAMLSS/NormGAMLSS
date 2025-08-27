@@ -452,7 +452,7 @@ document.write(`
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>site: user provided = ESZYC
 </pre></div>
 </div>
-<img alt="../_images/195211f9fb8d27bc877c7dff6476ddde590964b7dd8a1cc769e3f1f95ce72381.png" src="../_images/195211f9fb8d27bc877c7dff6476ddde590964b7dd8a1cc769e3f1f95ce72381.png" />
+<img alt="../_images/7c0ff9a4bf57295e0760b3490716145802f1e8f550b5ee147e895469958d9fac.png" src="../_images/7c0ff9a4bf57295e0760b3490716145802f1e8f550b5ee147e895469958d9fac.png" />
 </div>
 </div>
 <div class="cell docutils container">
@@ -472,12 +472,24 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>site: user provided = HLMEG
-Affected distribution after filtering:
-(array([&#39;Dementia&#39;, &#39;MDD&#39;, &#39;None&#39;, &#39;Schizo&#39;], dtype=object), array([ 3,  4, 47,  4]))
+<div class="output traceback highlight-ipythontb notranslate"><div class="highlight"><pre><span></span><span class="gt">---------------------------------------------------------------------------</span>
+<span class="ne">NameError</span><span class="g g-Whitespace">                                 </span>Traceback (most recent call last)
+<span class="n">Cell</span> <span class="n">In</span><span class="p">[</span><span class="mi">15</span><span class="p">],</span> <span class="n">line</span> <span class="mi">3</span>
+<span class="g g-Whitespace">      </span><span class="mi">1</span> <span class="c1"># Plotting centiles</span>
+<span class="g g-Whitespace">      </span><span class="mi">2</span> <span class="c1"># For test dataset (along with affected)</span>
+<span class="ne">----&gt; </span><span class="mi">3</span> <span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_continuous_centiles</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> 
+<span class="g g-Whitespace">      </span><span class="mi">4</span>                           <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
+<span class="g g-Whitespace">      </span><span class="mi">5</span>                           <span class="n">centiles</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
+<span class="g g-Whitespace">      </span><span class="mi">6</span>                           <span class="n">discrete_split</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span> 
+<span class="g g-Whitespace">      </span><span class="mi">7</span>                           <span class="n">continuous_split</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;feature_volume1&#39;</span><span class="p">:[</span><span class="s2">&quot;Feature Volume&quot;</span><span class="p">,</span> <span class="mi">4</span><span class="p">]},</span> 
+<span class="g g-Whitespace">      </span><span class="mi">8</span>                           <span class="n">approximated</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;site&quot;</span><span class="p">:</span><span class="s2">&quot;HLMEG&quot;</span><span class="p">},</span> 
+<span class="g g-Whitespace">      </span><span class="mi">9</span>                           <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age (in years)&#39;</span><span class="p">},</span>
+<span class="g g-Whitespace">     </span><span class="mi">10</span>                           <span class="n">y_axis</span> <span class="o">=</span> <span class="s2">&quot;Cortical Thickness&quot;</span><span class="p">,</span>
+<span class="g g-Whitespace">     </span><span class="mi">11</span>                           <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">])</span>
+
+<span class="ne">NameError</span>: name &#39;df_test&#39; is not defined
 </pre></div>
 </div>
-<img alt="../_images/f6c3694215dde56868fa56156472863b83ec3fa6590959d5dad3c5476c9f8e43.png" src="../_images/f6c3694215dde56868fa56156472863b83ec3fa6590959d5dad3c5476c9f8e43.png" />
 </div>
 </div>
 </section>

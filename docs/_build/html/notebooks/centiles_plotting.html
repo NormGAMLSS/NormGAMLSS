@@ -388,9 +388,9 @@ document.write(`
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">centiles</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
               <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">variables_to_split</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
               <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span> <span class="n">additional_global_vars</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-              <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">subset_scatter</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> 
-              <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> 
-              <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
+              <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">subset_scatter</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> 
+              <span class="n">correction_col_name</span><span class="o">=</span><span class="s1">&#39;site&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+              <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
 </pre></div>
 </div>
 <p>    Creates centile curve plots showing how the distribution changes across variables. Automatically calculates fixed values for all variables in <code class="docutils literal notranslate"><span class="pre">self.x_vals</span></code> (except x-axis variable) using mode for categorical and mean for continuous variables. Can create separate plots for different variable combinations when variables_to_split is specified.</p>
@@ -418,7 +418,9 @@ document.write(`
 <p>        <strong>subset_scatter</strong> : <em><strong>list</strong></em>, <em>optional</em> <br>
             List of variable names from fixed variables to use for filtering scatter data when plot_all_data=False (e.g., [‘site’, ‘scanner’])</p>
 <p>        <strong>site_correction</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
-            If True, apply site correction to test data for scatter plot. Requires plot_all_data=True and ‘site’ column in data</p>
+            If True, apply site correction to test data for scatter plot. Requires plot_all_data=True and correction_col_name column in data</p>
+<p>        <strong>correction_col_name</strong> : <em><strong>str</strong></em>, <em>default=’site’</em> <br>
+            Name of the column containing site/group information for correction when site_correction=True</p>
 <p>        <strong>figsize</strong> : <em><strong>tuple</strong></em>, <em>default=(8, 5)</em> <br>
             Figure size as (width, height)</p>
 <p>        <strong>save_image</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
@@ -450,11 +452,7 @@ document.write(`
 feature_volume1: mean = 998.390
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/rpy2/robjects/pandas2ri.py:56: UserWarning: DataFrame contains duplicated elements in the index, which will lead to loss of the row names in the resulting data.frame
-  warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
-</pre></div>
-</div>
-<img alt="../_images/9e23570a289f4f4904aa82cbd49f697d10c416003768b421b668275e21c52a90.png" src="../_images/9e23570a289f4f4904aa82cbd49f697d10c416003768b421b668275e21c52a90.png" />
+<img alt="../_images/1e9e7c7b083aa472422ae524ed0be35613c7ca59963e5634c043ce827363d6d5.png" src="../_images/1e9e7c7b083aa472422ae524ed0be35613c7ca59963e5634c043ce827363d6d5.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 site: HJDXM
@@ -467,11 +465,7 @@ Scatter data filtered by:
     sex: 0
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/rpy2/robjects/pandas2ri.py:56: UserWarning: DataFrame contains duplicated elements in the index, which will lead to loss of the row names in the resulting data.frame
-  warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
-</pre></div>
-</div>
-<img alt="../_images/12e4e2022bd6471564a2f3c7b8ad8fa63401da2f0fa366ae9979158346c4a597.png" src="../_images/12e4e2022bd6471564a2f3c7b8ad8fa63401da2f0fa366ae9979158346c4a597.png" />
+<img alt="../_images/91c6e4762d910da7372723e60e5306a3f18b5e436f23ce555ee9c4a20cfe6812.png" src="../_images/91c6e4762d910da7372723e60e5306a3f18b5e436f23ce555ee9c4a20cfe6812.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
 site: HJDXM
@@ -492,62 +486,24 @@ Scatter data filtered by:
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">df_train</span><span class="p">,</span><span class="n">df_train</span><span class="p">,</span> <span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">centiles</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
                             <span class="n">variables_to_split</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span> <span class="n">additional_global_vars</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;site&#39;</span><span class="p">:</span> <span class="s1">&#39;HJDXM&#39;</span><span class="p">},</span>
                             <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span><span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                            <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+                            <span class="n">correction_col_name</span><span class="o">=</span> <span class="s1">&#39;site&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                             <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/rpy2/robjects/pandas2ri.py:56: UserWarning: DataFrame contains duplicated elements in the index, which will lead to loss of the row names in the resulting data.frame
-  warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
-R[write to console]: In addition: 
-R[write to console]: Warning messages:
-
-R[write to console]: 1: 
-R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-R[write to console]: 
- 
-R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-R[write to console]: 2: 
-R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-R[write to console]: 
- 
-R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-R[write to console]: 3: 
-R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-R[write to console]: 
- 
-R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-R[write to console]: 4: 
-R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-R[write to console]: 
- 
-R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-R[write to console]: 5: 
-R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-R[write to console]: 
- 
-R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-</pre></div>
-</div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>site: user specified = HJDXM
 feature_volume1: mean = 998.390
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Extracted site offsets:
-    site     mu_offset
-1  BCCLF -6.732302e-08
-2  ESZYC -1.104796e-07
-3  HJDXM -1.068913e-07
-4  HLMEG  7.887876e-08
-5  HSREL -1.767659e-07
-6  KEMUB  4.964771e-08
-7  TIXLZ  3.690287e-07
-8  ZSCPY -3.609538e-08
+Extracted site offsets:
+   group     mu_offset
+1  BCCLF -6.732880e-08
+2  ESZYC -1.104921e-07
+3  HJDXM -1.069077e-07
+4  HLMEG  7.888949e-08
+5  HSREL -1.767926e-07
+6  KEMUB  4.965460e-08
+7  TIXLZ  3.690776e-07
+8  ZSCPY -3.610040e-08
 
 Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
 Site HJDXM: relative offset = 0.000000, samples = 116
@@ -556,33 +512,27 @@ Site HSREL: relative offset = -0.000000, samples = 90
 Site TIXLZ: relative offset = 0.000000, samples = 108
 Site ESZYC: relative offset = -0.000000, samples = 103
 Site HLMEG: relative offset = 0.000000, samples = 7
-Site KEMUB: relative offset = 0.000000, samples = 5
 Site ZSCPY: relative offset = 0.000000, samples = 5
+Site KEMUB: relative offset = 0.000000, samples = 5
 
 Adjustment completed. Added column &#39;y_thickness1_adjusted&#39; to dataframe.
 </pre></div>
 </div>
-<img alt="../_images/1a422b515823a890c1be3cd90e357337ccb519bb5acbd17baeb863b091ae9dcb.png" src="../_images/1a422b515823a890c1be3cd90e357337ccb519bb5acbd17baeb863b091ae9dcb.png" />
+<img alt="../_images/ba4c3f58a2c7d0a13a4d298819d13c172836982433c6c192d71f06153807b762.png" src="../_images/ba4c3f58a2c7d0a13a4d298819d13c172836982433c6c192d71f06153807b762.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 site: HJDXM
 feature_volume1: 998.3902439376463
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/rpy2/robjects/pandas2ri.py:56: UserWarning: DataFrame contains duplicated elements in the index, which will lead to loss of the row names in the resulting data.frame
-  warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Extracted site offsets:
-    site     mu_offset
-1  BCCLF -6.732302e-08
-2  ESZYC -1.104796e-07
-3  HJDXM -1.068913e-07
-4  HLMEG  7.887876e-08
-5  HSREL -1.767659e-07
-6  KEMUB  4.964771e-08
-7  TIXLZ  3.690287e-07
-8  ZSCPY -3.609538e-08
+Extracted site offsets:
+   group     mu_offset
+1  BCCLF -6.732880e-08
+2  ESZYC -1.104921e-07
+3  HJDXM -1.069077e-07
+4  HLMEG  7.888949e-08
+5  HSREL -1.767926e-07
+6  KEMUB  4.965460e-08
+7  TIXLZ  3.690776e-07
+8  ZSCPY -3.610040e-08
 
 Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
 Site ESZYC: relative offset = -0.000000, samples = 90
@@ -591,13 +541,13 @@ Site BCCLF: relative offset = 0.000000, samples = 107
 Site HJDXM: relative offset = 0.000000, samples = 94
 Site TIXLZ: relative offset = 0.000000, samples = 100
 Site HLMEG: relative offset = 0.000000, samples = 4
-Site KEMUB: relative offset = 0.000000, samples = 4
 Site ZSCPY: relative offset = 0.000000, samples = 5
+Site KEMUB: relative offset = 0.000000, samples = 4
 
 Adjustment completed. Added column &#39;y_thickness1_adjusted&#39; to dataframe.
 </pre></div>
 </div>
-<img alt="../_images/e958b282bf92649c14b697e7b34d65de51896cf95bd82117b46b8e257c825572.png" src="../_images/e958b282bf92649c14b697e7b34d65de51896cf95bd82117b46b8e257c825572.png" />
+<img alt="../_images/baa0eda8c4bec2524e1dec5fcd24e34b1077a7f290bd830c051cc5bb1726c515.png" src="../_images/baa0eda8c4bec2524e1dec5fcd24e34b1077a7f290bd830c051cc5bb1726c515.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
 site: HJDXM
@@ -611,29 +561,36 @@ feature_volume1: 998.3902439376463
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Plotting centiles</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span><span class="n">df_train</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span><span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
                             <span class="n">centiles</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
-                            <span class="n">variables_to_split</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span>
-                            <span class="n">raw_subset</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span>
-                            <span class="n">plot_all_train</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                            <span class="n">variables_to_split</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span>
+                            <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/rpy2/robjects/pandas2ri.py:56: UserWarning: DataFrame contains duplicated elements in the index, which will lead to loss of the row names in the resulting data.frame
-  warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>site: mode = TIXLZ
+feature_volume1: mean = 997.142
 </pre></div>
 </div>
-<img alt="../_images/b3ec836413fcc0bd5762dff70eb000d24f6e09cccd6e7f23d97be3e03cb902a9.png" src="../_images/b3ec836413fcc0bd5762dff70eb000d24f6e09cccd6e7f23d97be3e03cb902a9.png" />
+<img alt="../_images/e349af024e5a4357d32ebf2135bf917795a14b03d551c7d8ab88fdf04ef186e4.png" src="../_images/e349af024e5a4357d32ebf2135bf917795a14b03d551c7d8ab88fdf04ef186e4.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
+site: TIXLZ
+feature_volume1: 997.1419533156228
+
+Scatter data filtered by:
+  variables_to_split:
+    sex: 0
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/rpy2/robjects/pandas2ri.py:56: UserWarning: DataFrame contains duplicated elements in the index, which will lead to loss of the row names in the resulting data.frame
-  warnings.warn(&#39;DataFrame contains duplicated elements in the index, &#39;
-</pre></div>
-</div>
-<img alt="../_images/3532a146664f6b38a076883330984654e16899ae506c12f8ac4b8ae70cb9c1cd.png" src="../_images/3532a146664f6b38a076883330984654e16899ae506c12f8ac4b8ae70cb9c1cd.png" />
+<img alt="../_images/76fb46d83dfc5db57a2b6b70f0e334d6da13044f6422b4fe643078b505d996a0.png" src="../_images/76fb46d83dfc5db57a2b6b70f0e334d6da13044f6422b4fe643078b505d996a0.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
+site: TIXLZ
+feature_volume1: 997.1419533156228
+
+Scatter data filtered by:
+  variables_to_split:
+    sex: 1
 </pre></div>
 </div>
 </div>
