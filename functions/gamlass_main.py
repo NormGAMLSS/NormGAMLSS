@@ -662,9 +662,7 @@ class Gamlss:
 
     def create_site_adjusted_data(self, train_data, reference_site, correction_col_name='site'):
         """
-        Create training data with all sites adjusted relative to a reference site.
-        Adds a new column '{y_val}_adjusted' to the original dataframe.
-        Robust to both 'site' and 'as.factor(site)' formulations.
+        Robust site correction that handles various GAMLSS model configurations.
         
         Parameters:
         - train_data (pd.DataFrame): Original training data
@@ -675,103 +673,221 @@ class Gamlss:
         - pd.DataFrame: Same as input with additional '{y_val}_adjusted' column
         """
         
-        # Check if the correction column exists
         if correction_col_name not in train_data.columns:
             raise ValueError(f"Column '{correction_col_name}' not found in training data.")
         
-        # Extract mu site offsets from the fitted model
-        try:
-            r_code = f"""
-            # Extract mu site random effects - robust version
-            if (length({self.model_name}$mu.coefSmo) > 1) {{
-                lme_obj <- {self.model_name}$mu.coefSmo[[2]]
-                if ("coefficients" %in% names(lme_obj) && "random" %in% names(lme_obj$coefficients)) {{
-                    random_effects_list <- lme_obj$coefficients$random
-                    random_names <- names(random_effects_list)
-                    
-                    # Find the correction column-related random effect name
-                    correction_name <- NULL
-                    for (name in random_names) {{
-                        if (grepl("{correction_col_name}", name, ignore.case = TRUE)) {{
-                            correction_name <- name
-                            break
+        def extract_random_effects_from_parameter(param_name):
+            """Extract random effects from a specific parameter (mu, sigma, nu, tau)"""
+            try:
+                r_code = f"""
+                param_coefSmo <- {self.model_name}${param_name}.coefSmo
+                
+                if(is.null(param_coefSmo)) {{
+                    list(found = FALSE, effects = data.frame(group = character(0), offset = numeric(0)))
+                }} else {{
+                    # Find all lme objects in this parameter
+                    lme_positions <- c()
+                    for(i in 1:length(param_coefSmo)) {{
+                        if(inherits(param_coefSmo[[i]], "lme")) {{
+                            lme_positions <- c(lme_positions, i)
                         }}
                     }}
                     
-                    if (!is.null(correction_name)) {{
-                        mu_random_effects <- random_effects_list[[correction_name]]
-                        group_names <- rownames(mu_random_effects)
-                        mu_offset_values <- as.numeric(mu_random_effects[,1])
-                        
-                        data.frame(group = group_names, mu_offset = mu_offset_values)
+                    if(length(lme_positions) == 0) {{
+                        list(found = FALSE, effects = data.frame(group = character(0), offset = numeric(0)))
                     }} else {{
-                        # No correction column random effects found
-                        data.frame(group = character(0), mu_offset = numeric(0))
+                        # Try to extract random effects from each lme object
+                        all_effects <- list()
+                        
+                        for(pos in lme_positions) {{
+                            lme_obj <- param_coefSmo[[pos]]
+                            
+                            # Method 1: Try ranef()
+                            tryCatch({{
+                                re <- ranef(lme_obj)
+                                
+                                # Handle different ranef return types
+                                if(is.data.frame(re)) {{
+                                    re_df <- re
+                                    re_df$group <- rownames(re_df)
+                                }} else if(is.list(re)) {{
+                                    # If ranef returns a list, find the correction column
+                                    correction_key <- NULL
+                                    for(name in names(re)) {{
+                                        if(grepl("{correction_col_name}", name, ignore.case = TRUE) || 
+                                        grepl("as\\\\.factor\\\\({correction_col_name}\\\\)", name)) {{
+                                            correction_key <- name
+                                            break
+                                        }}
+                                    }}
+                                    
+                                    if(!is.null(correction_key)) {{
+                                        re_matrix <- as.matrix(re[[correction_key]])
+                                        re_df <- data.frame(
+                                            offset = re_matrix[,1],
+                                            group = rownames(re_matrix)
+                                        )
+                                    }} else {{
+                                        re_df <- data.frame(group = character(0), offset = numeric(0))
+                                    }}
+                                }} else {{
+                                    re_df <- data.frame(group = character(0), offset = numeric(0))
+                                }}
+                                
+                                # Standardize column names
+                                if(ncol(re_df) >= 2) {{
+                                    colnames(re_df)[1] <- "offset"
+                                    if(!"group" %in% colnames(re_df)) {{
+                                        re_df$group <- rownames(re_df)
+                                    }}
+                                }}
+                                
+                                all_effects[[length(all_effects) + 1]] <- re_df
+                            }}, error = function(e) {{
+                                # Method 2: Try direct coefficient access
+                                tryCatch({{
+                                    if("coefficients" %in% names(lme_obj) && 
+                                    "random" %in% names(lme_obj$coefficients)) {{
+                                        random_coefs <- lme_obj$coefficients$random
+                                        
+                                        correction_key <- NULL
+                                        for(name in names(random_coefs)) {{
+                                            if(grepl("{correction_col_name}", name, ignore.case = TRUE) || 
+                                            grepl("as\\\\.factor\\\\({correction_col_name}\\\\)", name)) {{
+                                                correction_key <- name
+                                                break
+                                            }}
+                                        }}
+                                        
+                                        if(!is.null(correction_key)) {{
+                                            coef_matrix <- as.matrix(random_coefs[[correction_key]])
+                                            re_df <- data.frame(
+                                                offset = coef_matrix[,1],
+                                                group = rownames(coef_matrix)
+                                            )
+                                            all_effects[[length(all_effects) + 1]] <- re_df
+                                        }}
+                                    }}
+                                }}, error = function(e2) {{
+                                    # Method 3: Try alternative extraction methods
+                                    # (could add more methods here if needed)
+                                }})
+                            }})
+                        }}
+                        
+                        # Combine all effects found
+                        if(length(all_effects) > 0) {{
+                            combined_effects <- do.call(rbind, all_effects)
+                            if(nrow(combined_effects) > 0) {{
+                                list(found = TRUE, effects = combined_effects)
+                            }} else {{
+                                list(found = FALSE, effects = data.frame(group = character(0), offset = numeric(0)))
+                            }}
+                        }} else {{
+                            list(found = FALSE, effects = data.frame(group = character(0), offset = numeric(0)))
+                        }}
                     }}
-                }} else {{
-                    # No random effects structure found
-                    data.frame(group = character(0), mu_offset = numeric(0))
                 }}
-            }} else {{
-                # No lme object found
-                data.frame(group = character(0), mu_offset = numeric(0))
-            }}
-            """
+                """
+                
+                return robjects.r(r_code)
+                
+            except Exception as e:
+                print(f"Error extracting from {param_name}: {e}")
+                return robjects.r("list(found = FALSE, effects = data.frame(group = character(0), offset = numeric(0)))")
+        
+        # Try to extract random effects from all parameters
+        print(f"=== Robust Random Effects Extraction for '{correction_col_name}' ===")
+        
+        parameters = ['mu', 'sigma', 'nu', 'tau']
+        group_offsets_df = None
+        found_in_param = None
+        
+        for param in parameters:
+            print(f"\nChecking {param} parameter...")
             
-            offset_df_r = robjects.r(r_code)
-            
-            # Convert to pandas DataFrame
-            with localconverter(robjects.default_converter + pandas2ri.converter):
-                group_offsets_df = robjects.conversion.rpy2py(offset_df_r)
-            
-            if len(group_offsets_df) == 0:
-                print(f"No mu random effects found for '{correction_col_name}'. Adding original y values as adjusted column.")
-                adjusted_data = train_data.copy()
-                adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
-                return adjusted_data
-            
-            print(f"Extracted {correction_col_name} offsets:")
-            print(group_offsets_df)
-            
-        except Exception as e:
-            print(f"Error extracting {correction_col_name} offsets: {str(e)}")
+            try:
+                result = extract_random_effects_from_parameter(param)
+                
+                with localconverter(robjects.default_converter + pandas2ri.converter):
+                    result_py = robjects.conversion.rpy2py(result)
+                
+                if result_py['found'][0]:  # R's TRUE becomes array([True])
+                    effects_df = result_py['effects']
+                    
+                    if len(effects_df) > 0 and not effects_df.empty:
+                        print(f"Found random effects in {param} parameter:")
+                        print(effects_df)
+                        group_offsets_df = effects_df
+                        found_in_param = param
+                        break
+                    else:
+                        print(f"No effects found in {param}")
+                else:
+                    print(f"No random effects in {param}")
+                    
+            except Exception as e:
+                print(f"Error in {param}: {e}")
+                continue
+        
+        # Handle case where no random effects were found
+        if group_offsets_df is None or group_offsets_df.empty:
+            print(f"\n  No random effects found for '{correction_col_name}' in any parameter.")
+            print("Adding original y values as adjusted column.")
             adjusted_data = train_data.copy()
             adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
             return adjusted_data
         
-        # Create adjusted training data (copy of original)
+        print(f"\n Using random effects from {found_in_param} parameter")
+        
+        # Create adjusted training data
         adjusted_data = train_data.copy()
         adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val].copy()
         
         # Get reference site offset
-        group_offsets_dict = dict(zip(group_offsets_df['group'], group_offsets_df['mu_offset']))
+        group_offsets_dict = dict(zip(group_offsets_df['group'], group_offsets_df['offset']))
         
         if reference_site not in group_offsets_dict:
-            print(f"Warning: Reference {correction_col_name} '{reference_site}' not found in model offsets.")
-            print(f"Available {correction_col_name}s: {list(group_offsets_dict.keys())}")
-            return adjusted_data
+            available_sites = list(group_offsets_dict.keys())
+            print(f"\n  Reference {correction_col_name} '{reference_site}' not found in model.")
+            print(f"Available {correction_col_name}s: {available_sites}")
+            
+            # Auto-select first available site as reference
+            if available_sites:
+                reference_site = available_sites[0]
+                print(f"Auto-selecting '{reference_site}' as reference site.")
+            else:
+                return adjusted_data
         
         reference_offset = group_offsets_dict[reference_site]
-        print(f"\nUsing '{reference_site}' as reference {correction_col_name} (offset = {reference_offset:.6f})")
+        print(f"\n Using '{reference_site}' as reference {correction_col_name} (offset = {reference_offset:.6f})")
         
-        # Adjust all groups relative to reference group
+        # Apply adjustments
+        print(f"\n Applying site corrections:")
         for group in adjusted_data[correction_col_name].unique():
             group_mask = adjusted_data[correction_col_name] == group
             n_samples = group_mask.sum()
             
             if group in group_offsets_dict:
-                # Calculate relative offset (group_offset - reference_offset)
                 group_offset = group_offsets_dict[group]
                 relative_offset = group_offset - reference_offset
                 
-                # Apply adjustment: subtract the relative offset
                 adjusted_data.loc[group_mask, f'{self.y_val}_adjusted'] -= relative_offset
                 
-                print(f"{correction_col_name.capitalize()} {group}: relative offset = {relative_offset:.6f}, samples = {n_samples}")
+                print(f"  {group}: offset = {relative_offset:.6f}, n = {n_samples}")
             else:
-                print(f"Warning: {correction_col_name.capitalize()} '{group}' not found in model offsets, no adjustment applied")
+                print(f"  {group}: not in model, no adjustment applied, n = {n_samples}")
         
-        print(f"\nAdjustment completed. Added column '{self.y_val}_adjusted' to dataframe.")
+        print(f"\n Site correction completed. Added column '{self.y_val}_adjusted'")
+        
+        # Verification step
+        print(f"\n Verification:")
+        original_mean = adjusted_data[self.y_val].mean()
+        adjusted_mean = adjusted_data[f'{self.y_val}_adjusted'].mean()
+        print(f"  Original mean: {original_mean:.6f}")
+        print(f"  Adjusted mean: {adjusted_mean:.6f}")
+        print(f"  Mean difference: {adjusted_mean - original_mean:.6f}")
+        
         return adjusted_data
 
     ## Function to correct the name of centiles in the plot_centile function
