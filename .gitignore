@@ -25,6 +25,7 @@ testing_new_site.py
 # Folders you don't want to sync
 others_code/
 lifespan_code/
+lifespanV2/
 
 # Specific files in functions folder to ignore
 functions/temp.py
