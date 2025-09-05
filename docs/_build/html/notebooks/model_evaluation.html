@@ -370,6 +370,8 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate">gamlass_main.Gamlss.<br/><strong>evaluate</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-ml">gamlass_main.Gamlss.<br/><strong>evaluate_ml</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-detailed">gamlass_main.Gamlss.<br/><strong>evaluate_detailed</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -477,6 +479,248 @@ document.write(`
 </div></div></div>
 </div>
 </section>
+<section id="gamlass-main-gamlss-evaluate-ml">
+<h2>gamlass_main.Gamlss.<br><strong>evaluate_ml</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate-ml" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Calculates six machine learning evaluation metrics for assessing predictive performance:</p>
+<ol class="arabic simple">
+<li><p><strong>MAE</strong>: Mean Absolute Error (lower values indicate better predictions)</p></li>
+<li><p><strong>MSE</strong>: Mean Squared Error (lower values indicate better predictions)</p></li>
+<li><p><strong>RMSE</strong>: Root Mean Squared Error (lower values indicate better predictions)</p></li>
+<li><p><strong>R_Squared</strong>: Coefficient of determination (values closer to 1 indicate better fit)</p></li>
+<li><p><strong>MAPE</strong>: Mean Absolute Percentage Error (lower percentages indicate better accuracy)</p></li>
+<li><p><strong>Mean_Error</strong>: Prediction bias (values close to 0 indicate unbiased predictions)</p></li>
+</ol>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data for evaluation</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data used for model fitting</p>
+<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply transformations for predictions</p>
+<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to print detailed information during evaluation</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame with two columns: ‘Metric’ and ‘Value’ containing six ML evaluation metrics</p>
+<br>
+<p><strong>Examples:</strong></p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">df_test</span> <span class="o">=</span> <span class="n">test_data1</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Metric</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>MAE</td>
+      <td>1.148144</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>MSE</td>
+      <td>2.059169</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>RMSE</td>
+      <td>1.434980</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>R_Squared</td>
+      <td>0.261008</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>MAPE</td>
+      <td>8.176228</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>Mean_Error</td>
+      <td>-0.009616</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
+<section id="gamlass-main-gamlss-evaluate-detailed">
+<h2>gamlass_main.Gamlss.<br><strong>evaluate_detailed</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate-detailed" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Calculates comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics for complete model assessment. Returns all 14 metrics organized by category:</p>
+<p><strong>GAMLSS Metrics (6):</strong> Z_Scores_Mean, Z_Scores_SD, Logarithmic_Score, Skewness, Kurtosis, Normality_Test_Statistic</p>
+<p><strong>ML Metrics (6):</strong> MAE, MSE, RMSE, R_Squared, MAPE, Mean_Error</p>
+<p><strong>Information Criteria (2):</strong> AIC, BIC</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the test data for evaluation</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data used for model fitting</p>
+<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
+            Distribution family name</p>
+<p>        <strong>handle_outliers</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply censoring for extreme values in GAMLSS metrics</p>
+<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply transformations for ML predictions</p>
+<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to print detailed information and interpretation guidance</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame with three columns: ‘Category’, ‘Metric’, ‘Value’ containing all 14 evaluation metrics</p>
+<br>
+<p><strong>Examples:</strong></p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">df_test</span> <span class="o">=</span> <span class="n">test_data1</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Category</th>
+      <th>Metric</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>GAMLSS</td>
+      <td>Z_Scores_Mean</td>
+      <td>0.001140</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>GAMLSS</td>
+      <td>Z_Scores_SD</td>
+      <td>1.451664</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>GAMLSS</td>
+      <td>Logarithmic_Score</td>
+      <td>-1.660629</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>GAMLSS</td>
+      <td>Skewness</td>
+      <td>0.024449</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>GAMLSS</td>
+      <td>Kurtosis</td>
+      <td>2.277058</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>GAMLSS</td>
+      <td>Normality_Test_Statistic</td>
+      <td>0.956903</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>ML</td>
+      <td>MAE</td>
+      <td>1.148144</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>ML</td>
+      <td>MSE</td>
+      <td>2.059169</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>ML</td>
+      <td>RMSE</td>
+      <td>1.434980</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>ML</td>
+      <td>R_Squared</td>
+      <td>0.261008</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>ML</td>
+      <td>MAPE</td>
+      <td>8.176228</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>ML</td>
+      <td>Mean_Error</td>
+      <td>-0.009616</td>
+    </tr>
+    <tr>
+      <th>12</th>
+      <td>Information_Criteria</td>
+      <td>AIC</td>
+      <td>3095.977383</td>
+    </tr>
+    <tr>
+      <th>13</th>
+      <td>Information_Criteria</td>
+      <td>BIC</td>
+      <td>3115.750386</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
 </section>
 
     <script type="text/x-thebe-config">
@@ -544,6 +788,8 @@ document.write(`
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate">gamlass_main.Gamlss.<br/><strong>evaluate</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-ml">gamlass_main.Gamlss.<br/><strong>evaluate_ml</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-detailed">gamlass_main.Gamlss.<br/><strong>evaluate_detailed</strong></a></li>
 </ul>
   </nav></div>
 

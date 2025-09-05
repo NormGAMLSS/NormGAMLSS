@@ -440,6 +440,271 @@ class Gamlss:
         return results_df
 
 
+    def evaluate_ml(self, test_data, train_data, transform=True, verbose=False):
+        """
+        Calculate machine learning evaluation metrics for model assessment.
+        
+        Parameters:
+        - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
+        - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
+        - transform (bool): Whether to apply transformations for predictions (default is True)
+        - verbose (bool): Whether to print detailed information (default is False)
+        
+        Returns:
+        - pandas.DataFrame: DataFrame containing the ML evaluation metrics
+        """
+        import io
+        from contextlib import redirect_stdout, redirect_stderr
+        
+        # Get predictions - we'll use mu parameter as the point estimate
+        predictions = self.predict_all(test_data, train_data, transform=transform, verbose=verbose)
+        
+        # Extract mu predictions (main parameter for point estimates)
+        if 'mu_pred' in predictions.columns:
+            y_pred = predictions['mu_pred'].values
+        elif 'mu' in predictions.columns:
+            y_pred = predictions['mu'].values
+        else:
+            # Fallback to first column if mu not found
+            y_pred = predictions.iloc[:, 0].values
+            if verbose:
+                print(f"Warning: 'mu' parameter not found. Using {predictions.columns[0]} for predictions.")
+        
+        # Get observed values
+        y_true = test_data[self.y_val].values
+        
+        # Check for length mismatch
+        if len(y_true) != len(y_pred):
+            raise ValueError(f"Length mismatch: observed values ({len(y_true)}) vs predicted values ({len(y_pred)})")
+        
+        # Calculate ML metrics
+        # Mean Absolute Error
+        mae = np.mean(np.abs(y_true - y_pred))
+        
+        # Mean Squared Error  
+        mse = np.mean((y_true - y_pred)**2)
+        
+        # Root Mean Squared Error
+        rmse = np.sqrt(mse)
+        
+        # R-squared
+        ss_res = np.sum((y_true - y_pred)**2)
+        ss_tot = np.sum((y_true - np.mean(y_true))**2)
+        r_squared = 1 - (ss_res / ss_tot) if ss_tot != 0 else np.nan
+        
+        # Mean Absolute Percentage Error (handle division by zero)
+        mask = y_true != 0
+        if np.any(mask):
+            mape = np.mean(np.abs((y_true[mask] - y_pred[mask]) / y_true[mask])) * 100
+        else:
+            mape = np.nan
+            if verbose:
+                print("Warning: All observed values are zero. MAPE cannot be calculated.")
+        
+        # Mean Error (Bias)
+        mean_error = np.mean(y_pred - y_true)
+        
+        # Create results DataFrame
+        results_df = pd.DataFrame({
+            'Metric': [
+                'MAE', 
+                'MSE', 
+                'RMSE', 
+                'R_Squared', 
+                'MAPE', 
+                'Mean_Error'
+            ],
+            'Value': [
+                mae, 
+                mse, 
+                rmse, 
+                r_squared, 
+                mape, 
+                mean_error
+            ]
+        })
+        
+        if verbose:
+            print("ML Evaluation Metrics:")
+            print(f"MAE: {mae:.6f}")
+            print(f"MSE: {mse:.6f}")
+            print(f"RMSE: {rmse:.6f}")
+            print(f"R²: {r_squared:.6f}")
+            print(f"MAPE: {mape:.2f}%")
+            print(f"Mean Error (Bias): {mean_error:.6f}")
+        
+        return results_df
+
+
+    def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
+                        transform=True, verbose=False):
+        """
+        Calculate comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics.
+        
+        Parameters:
+        - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
+        - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
+        - func_name (str): Distribution family name (default is 'SHASH')
+        - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
+        - transform (bool): Whether to apply transformations for predictions (default is True)
+        - verbose (bool): Whether to print detailed information (default is False)
+        
+        Returns:
+        - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
+        """
+        
+        if verbose:
+            print("=" * 60)
+            print("COMPREHENSIVE MODEL EVALUATION")
+            print("=" * 60)
+        
+        try:
+            # Get GAMLSS-specific metrics
+            if verbose:
+                print("\n1. GAMLSS-SPECIFIC METRICS")
+                print("-" * 30)
+            
+            gamlss_metrics = self.evaluate(
+                test_data=test_data, 
+                train_data=train_data, 
+                func_name=func_name, 
+                handle_outliers=handle_outliers
+            )
+            
+            if verbose:
+                for _, row in gamlss_metrics.iterrows():
+                    print(f"{row['Metric']}: {row['Value']:.6f}")
+        
+        except Exception as e:
+            if verbose:
+                print(f"Error calculating GAMLSS metrics: {e}")
+            # Create empty DataFrame with expected structure if GAMLSS metrics fail
+            gamlss_metrics = pd.DataFrame({
+                'Metric': ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 
+                        'Skewness', 'Kurtosis', 'Normality_Test_Statistic'],
+                'Value': [np.nan] * 6
+            })
+        
+        try:
+            # Get ML metrics
+            if verbose:
+                print("\n2. MACHINE LEARNING METRICS")
+                print("-" * 30)
+            
+            ml_metrics = self.evaluate_ml(
+                test_data=test_data, 
+                train_data=train_data, 
+                transform=transform, 
+                verbose=verbose if verbose else False  # Avoid double printing
+            )
+            
+        
+        except Exception as e:
+            if verbose:
+                print(f"Error calculating ML metrics: {e}")
+            # Create empty DataFrame with expected structure if ML metrics fail
+            ml_metrics = pd.DataFrame({
+                'Metric': ['MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error'],
+                'Value': [np.nan] * 6
+            })
+        
+        try:
+            # Get Information Criteria
+            if verbose:
+                print("\n3. INFORMATION CRITERIA")
+                print("-" * 30)
+            
+            import io
+            from contextlib import redirect_stdout, redirect_stderr
+            
+            # Suppress R output
+            captured_output = io.StringIO()
+            with redirect_stdout(captured_output), redirect_stderr(captured_output):
+                aic = stats.AIC(robjects.r[self.model_name])[0]
+                bic = stats.BIC(robjects.r[self.model_name])[0]
+            
+            info_criteria = pd.DataFrame({
+                'Metric': ['AIC', 'BIC'],
+                'Value': [aic, bic]
+            })
+            
+            if verbose:
+                print(f"AIC: {aic:.2f}")
+                print(f"BIC: {bic:.2f}")
+        
+        except Exception as e:
+            if verbose:
+                print(f"Error calculating Information Criteria: {e}")
+            info_criteria = pd.DataFrame({
+                'Metric': ['AIC', 'BIC'],
+                'Value': [np.nan, np.nan]
+            })
+        
+        # Combine results into a single DataFrame with category information
+        combined_results = pd.DataFrame({
+            'Category': (
+                ['GAMLSS'] * len(gamlss_metrics) + 
+                ['ML'] * len(ml_metrics) +
+                ['Information_Criteria'] * len(info_criteria)
+            ),
+            'Metric': (
+                gamlss_metrics['Metric'].tolist() + 
+                ml_metrics['Metric'].tolist() +
+                info_criteria['Metric'].tolist()
+            ),
+            'Value': (
+                gamlss_metrics['Value'].tolist() + 
+                ml_metrics['Value'].tolist() +
+                info_criteria['Value'].tolist()
+            )
+        })
+        
+        if verbose:
+            print("\n" + "=" * 60)
+            print("SUMMARY BY CATEGORY")
+            print("=" * 60)
+            
+            # Print summary by category
+            for category in ['GAMLSS', 'ML', 'Information_Criteria']:
+                category_data = combined_results[combined_results['Category'] == category]
+                print(f"\n{category.replace('_', ' ')} METRICS:")
+                print("-" * 20)
+                
+                for _, row in category_data.iterrows():
+                    metric_name = row['Metric']
+                    value = row['Value']
+                    
+                    if pd.isna(value):
+                        print(f"{metric_name}: N/A")
+                    elif metric_name == 'MAPE':
+                        print(f"{metric_name}: {value:.2f}%")
+                    elif metric_name in ['AIC', 'BIC']:
+                        print(f"{metric_name}: {value:.2f}")
+                    else:
+                        print(f"{metric_name}: {value:.6f}")
+            
+            print("\n" + "=" * 60)
+            
+            # Print interpretation guidance
+            print("\nINTERPRETATION GUIDANCE:")
+            print("-" * 25)
+            print("GAMLSS Metrics:")
+            print("  • Z_Scores should have mean ≈ 0, SD ≈ 1")
+            print("  • Skewness and Kurtosis should be close to 0")
+            print("  • Higher Logarithmic_Score indicates better fit")
+            print("  • Lower Normality_Test_Statistic suggests better normality")
+            print("\nML Metrics:")
+            print("  • Lower MAE, MSE, RMSE indicate better predictions")
+            print("  • Higher R² (closer to 1) indicates better fit")
+            print("  • Lower MAPE indicates better percentage accuracy")
+            print("  • Mean_Error near 0 indicates unbiased predictions")
+            print("\nInformation Criteria:")
+            print("  • Lower AIC/BIC indicate better model selection")
+            print("  • Use for comparing different models on same data")
+        
+        return combined_results
+
+
 
     def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None):
         """
@@ -1845,35 +2110,49 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     results = []
 
     for model_func in model_funcs:
-        model = model_func(data)
-        model_name = model.model_name
-        # Save models if requested
-        if save_models and save_dir:
-            model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
-            logging.info(f"Model name: {model_name} has been saved at {save_dir}")
+        try:
+            model = model_func(data)
+            model_name = model.model_name
+            
+            # Save models if requested
+            if save_models and save_dir:
+                model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
+                logging.info(f"Model name: {model_name} has been saved at {save_dir}")
 
-        logging.debug(f"Model name: {model_name}")
-        logging.debug(f"Available objects in R: {list(robjects.r.ls())}")
+            logging.debug(f"Model name: {model_name}")
+            logging.debug(f"Available objects in R: {list(robjects.r.ls())}")
 
-        if model_name not in robjects.r.ls():
-            logging.error(f"Model '{model_name}' not found in R environment.")
-            aic = None
-            bic = None
-            converged = None
-        else:
-            try:
-                logging.debug(f"Accessing AIC for model: {model_name}")
-                aic = stats.AIC(robjects.r[model_name])[0]
-                logging.debug(f"Accessing BIC for model: {model_name}")
-                bic = stats.BIC(robjects.r[model_name])[0]
-                logging.debug(f"Accessing converged status for model: {model_name}")
-                converged = robjects.r[model_name].rx2('converged')[0]
-            except Exception as e:
-                logging.error(f"Error occurred while accessing model attributes for model: {model_name}")
-                logging.error(str(e))
+            if model_name not in robjects.r.ls():
+                logging.error(f"Model '{model_name}' not found in R environment.")
                 aic = None
                 bic = None
                 converged = None
+            else:
+                try:
+                    logging.debug(f"Accessing AIC for model: {model_name}")
+                    aic = stats.AIC(robjects.r[model_name])[0]
+                    logging.debug(f"Accessing BIC for model: {model_name}")
+                    bic = stats.BIC(robjects.r[model_name])[0]
+                    logging.debug(f"Accessing converged status for model: {model_name}")
+                    converged = robjects.r[model_name].rx2('converged')[0]
+                except Exception as e:
+                    logging.error(f"Error occurred while accessing model attributes for model: {model_name}")
+                    logging.error(str(e))
+                    aic = None
+                    bic = None
+                    converged = None
+                    
+        except Exception as e:
+            # Extract model name from function for logging
+            try:
+                model_name = f"failed_model_{model_func.__name__}"
+            except:
+                model_name = "failed_model_unknown"
+            
+            logging.warning(f"Model fitting failed: {str(e)}")
+            aic = None
+            bic = None
+            converged = None
 
         results.append({
             'Model': model_name,

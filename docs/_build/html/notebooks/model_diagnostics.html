@@ -403,9 +403,9 @@ document.write(`
 Family:  c(&quot;SHASH&quot;, &quot;Sinh-Arcsinh&quot;) 
 
 Call:  gamlss(formula = y_thickness1 ~ pb(age, by = as.factor(sex)) +  
-    re(random = ~1 | site), sigma.formula = ~pb(age) + re(random = ~1 |  
-    site), nu.formula = ~1, tau.formula = ~1, family = SHASH(),  
-    data = model_shash_traindata, method = RS(50)) 
+    re(random = ~1 | as.factor(site)), sigma.formula = ~pb(age) +  
+    re(random = ~1 | as.factor(site)), nu.formula = ~1, tau.formula = ~1,  
+    family = SHASH(), data = model_shash_traindata, method = RS(50)) 
 
 Fitting method: RS(50) 
 
@@ -438,7 +438,9 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 ------------------------------------------------------------------
 Tau link function:  log 
 Tau Coefficients:
-            Estimate Std. Error t value Pr(&gt;|t|)    
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>            Estimate Std. Error t value Pr(&gt;|t|)    
 (Intercept)  0.73468    0.03476   21.13   &lt;2e-16 ***
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -520,11 +522,11 @@ $site_params
 [1] 1
 
 $site_values
-re(random = ~1 | site) 
-                    NA 
+re(random = ~1 | as.factor(site)) 
+                               NA 
 
 $random_specified
-[1] FALSE  TRUE FALSE FALSE
+[1] FALSE  TRUE  TRUE FALSE
 </pre></div>
 </div>
 </div>
