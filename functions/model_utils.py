@@ -65,39 +65,27 @@ def keep_logs(log_folder, file_name, save_log=True):
 
 def run_combined_evaluation(model, test_data, train_data, func_name='SHASH', handle_outliers=True, transform=True):
     """
-    Helper function to run both GAMLSS and ML evaluations and combine results.
+    Helper function to run comprehensive evaluation (GAMLSS + ML + Information Criteria).
     """
     try:
-        # Get GAMLSS metrics
-        gamlss_metrics = model.evaluate(test_data, train_data, func_name=func_name, handle_outliers=handle_outliers)
-        
-        # Get ML metrics  
-        ml_metrics = model.evaluate_ml(test_data, train_data, transform=transform)
-        
-        # Combine results with category labels
-        combined_results = pd.DataFrame({
-            'Category': (
-                ['GAMLSS'] * len(gamlss_metrics) + 
-                ['ML'] * len(ml_metrics)
-            ),
-            'Metric': (
-                gamlss_metrics['Metric'].tolist() + 
-                ml_metrics['Metric'].tolist()
-            ),
-            'Value': (
-                gamlss_metrics['Value'].tolist() + 
-                ml_metrics['Value'].tolist()
-            )
-        })
+        # Use evaluate_detailed to get all metrics including AIC/BIC
+        combined_results = model.evaluate_detailed(
+            test_data=test_data, 
+            train_data=train_data, 
+            func_name=func_name, 
+            handle_outliers=handle_outliers, 
+            transform=transform, 
+            verbose=False
+        )
         
         return combined_results
         
     except Exception as e:
         logging.error(f"Error in combined evaluation: {e}")
-        # Create dummy results with all expected metrics
+        # Create dummy results with all expected metrics (now 14 total)
         dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                         'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-        dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                        'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+        dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
         
         dummy_result = pd.DataFrame({
             'Category': dummy_categories,
@@ -105,7 +93,6 @@ def run_combined_evaluation(model, test_data, train_data, func_name='SHASH', han
             'Value': [np.nan] * len(dummy_metrics)
         })
         return dummy_result
-
 
 def run_models_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
                         x_vals=['age', 'sex', 'site'], save_models=False, save_dir=None, eval_data=None, func_name=None):
@@ -172,8 +159,8 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
         except Exception as e:
             logging.error(f"Error evaluating base model for {y_val}: {e}")
             dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
             dummy_result = pd.DataFrame({
                 'Category': dummy_categories,
                 'Metric': dummy_metrics,
@@ -190,8 +177,8 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
         except Exception as e:
             logging.error(f"Error evaluating target model for {y_val}: {e}")
             dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
             dummy_result = pd.DataFrame({
                 'Category': dummy_categories,
                 'Metric': dummy_metrics,
@@ -561,8 +548,8 @@ def run_single_y_val_with_eval(args):
                 except Exception as e:
                     logging.error(f"Error evaluating model {formula_name} for {y_val}: {e}")
                     dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                                     'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-                    dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                                    'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+                    dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
                     dummy_result = pd.DataFrame({
                         'Category': dummy_categories,
                         'Metric': dummy_metrics,
@@ -575,8 +562,8 @@ def run_single_y_val_with_eval(args):
             else:  # Model fitting failed
                 # Create dummy results with NaN values for failed model
                 dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                                'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                                'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
                 dummy_result = pd.DataFrame({
                     'Category': dummy_categories,
                     'Metric': dummy_metrics,
@@ -858,8 +845,8 @@ def run_single_permutation(args):
             except Exception as e:
                 logging.error(f"Error evaluating permuted base model for {y_val} seed {seed}: {e}")
                 dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                                 'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                                 'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
                 dummy_result = pd.DataFrame({
                     'Category': dummy_categories,
                     'Metric': dummy_metrics,
@@ -874,8 +861,8 @@ def run_single_permutation(args):
             except Exception as e:
                 logging.error(f"Error evaluating permuted target model for {y_val} seed {seed}: {e}")
                 dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                                'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                                'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
                 dummy_result = pd.DataFrame({
                     'Category': dummy_categories,
                     'Metric': dummy_metrics,
@@ -960,8 +947,8 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
         except Exception as e:
             logging.error(f"Error evaluating unshuffled base model for {y_val}: {e}")
             dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
             dummy_result = pd.DataFrame({
                 'Category': dummy_categories,
                 'Metric': dummy_metrics,
@@ -977,8 +964,8 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
         except Exception as e:
             logging.error(f"Error evaluating unshuffled target model for {y_val}: {e}")
             dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6
+                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
             dummy_result = pd.DataFrame({
                 'Category': dummy_categories,
                 'Metric': dummy_metrics,
