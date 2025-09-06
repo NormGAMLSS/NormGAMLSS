@@ -237,7 +237,7 @@ class Gamlss:
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
-        - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
+        - affected (numpy.ndarray, optional): Array of labels indicating affected status.
         - func_name (str): Distribution type (default is SHASH)
         - x_var (str): Name of the column to use for the x-axis (default is 'age')
         - x_var_name (str): Label for the x-axis (default is 'Age')
@@ -313,7 +313,7 @@ class Gamlss:
         
         plt.show() 
 
-    def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True):
+    def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None):
         """
         Calculate the four GAMLSS evaluation metrics for model assessment.
         
@@ -322,6 +322,7 @@ class Gamlss:
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
         - func_name (str): Distribution family name (default is 'SHASH')
         - handle_outliers (bool): Whether to apply censoring for extreme values (default is True)
+        - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
         
         Returns:
         - pandas.DataFrame: DataFrame containing the six evaluation metrics
@@ -330,21 +331,46 @@ class Gamlss:
         import math
         from contextlib import redirect_stdout, redirect_stderr
         
+        # Handle affected parameter for filtering to healthy subjects
+        if affected is None:
+            print("Warning: No 'affected' status provided. Assuming all subjects are healthy.")
+            filtered_test_data = test_data.copy()
+            n_healthy = len(filtered_test_data)
+            n_total = len(test_data)
+        else:
+            if len(affected) != len(test_data):
+                raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match test_data length ({len(test_data)})")
+            
+            # Convert to pandas Series for easier handling
+            affected_series = pd.Series(affected, index=test_data.index)
+            
+            # Filter to healthy subjects (not None and not 'None')
+            healthy_mask = affected_series.notna() & (affected_series != 'None')
+            filtered_test_data = test_data[healthy_mask].copy()
+            
+            n_healthy = len(filtered_test_data)
+            n_total = len(test_data)
+            
+            print(f"Using {n_healthy} healthy subjects out of {n_total} total subjects for evaluation")
+            
+            if n_healthy == 0:
+                raise ValueError("No healthy subjects found in the data after filtering")
+        
         x_vals = self.x_vals
         y_val = self.y_val
         columns = x_vals + [y_val]
 
-        # Get predictions and z-scores
-        predictions = self.predict_all(test_data, train_data, transform=True)
+        # Get predictions and z-scores using filtered data
+        predictions = self.predict_all(filtered_test_data, train_data, transform=True)
         param_names = predictions.columns
-        z_scores = self.z_score(test_data, train_data, func_name)
+        z_scores = self.z_score(filtered_test_data, train_data, func_name)
         
         train_data_name = f"{self.model_name}_traindata"
         test_data_name = f"{self.model_name}_newdata"
         
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_train_data = robjects.conversion.py2rpy(train_data.loc[:,columns])
-            r_test_data = robjects.conversion.py2rpy(test_data.loc[:,columns])
+            r_test_data = robjects.conversion.py2rpy(filtered_test_data.loc[:,columns])
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
             robjects.globalenv['z_scores'] = robjects.FloatVector(z_scores)
@@ -440,7 +466,7 @@ class Gamlss:
         return results_df
 
 
-    def evaluate_ml(self, test_data, train_data, transform=True, verbose=False):
+    def evaluate_ml(self, test_data, train_data, transform=True, verbose=False, affected=None):
         """
         Calculate machine learning evaluation metrics for model assessment.
         
@@ -449,6 +475,7 @@ class Gamlss:
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
         - transform (bool): Whether to apply transformations for predictions (default is True)
         - verbose (bool): Whether to print detailed information (default is False)
+        - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
         
         Returns:
         - pandas.DataFrame: DataFrame containing the ML evaluation metrics
@@ -456,8 +483,33 @@ class Gamlss:
         import io
         from contextlib import redirect_stdout, redirect_stderr
         
+        # Handle affected parameter for filtering to healthy subjects
+        if affected is None:
+            print("Warning: No 'affected' status provided. Assuming all subjects are healthy.")
+            filtered_test_data = test_data.copy()
+            n_healthy = len(filtered_test_data)
+            n_total = len(test_data)
+        else:
+            if len(affected) != len(test_data):
+                raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match test_data length ({len(test_data)})")
+            
+            # Convert to pandas Series for easier handling
+            affected_series = pd.Series(affected, index=test_data.index)
+            
+            # Filter to healthy subjects (not None and not 'None')
+            healthy_mask = affected_series.notna() & (affected_series != 'None')
+            filtered_test_data = test_data[healthy_mask].copy()
+            
+            n_healthy = len(filtered_test_data)
+            n_total = len(test_data)
+            
+            print(f"Using {n_healthy} healthy subjects out of {n_total} total subjects for evaluation")
+            
+            if n_healthy == 0:
+                raise ValueError("No healthy subjects found in the data after filtering")
+        
         # Get predictions - we'll use mu parameter as the point estimate
-        predictions = self.predict_all(test_data, train_data, transform=transform, verbose=verbose)
+        predictions = self.predict_all(filtered_test_data, train_data, transform=transform, verbose=verbose)
         
         # Extract mu predictions (main parameter for point estimates)
         if 'mu_pred' in predictions.columns:
@@ -470,8 +522,8 @@ class Gamlss:
             if verbose:
                 print(f"Warning: 'mu' parameter not found. Using {predictions.columns[0]} for predictions.")
         
-        # Get observed values
-        y_true = test_data[self.y_val].values
+        # Get observed values from filtered data
+        y_true = filtered_test_data[self.y_val].values
         
         # Check for length mismatch
         if len(y_true) != len(y_pred):
@@ -537,7 +589,7 @@ class Gamlss:
 
 
     def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
-                        transform=True, verbose=False):
+                        transform=True, verbose=False, affected=None):
         """
         Calculate comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics.
         
@@ -548,6 +600,7 @@ class Gamlss:
         - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
         - transform (bool): Whether to apply transformations for predictions (default is True)
         - verbose (bool): Whether to print detailed information (default is False)
+        - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
         
         Returns:
         - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
@@ -568,7 +621,8 @@ class Gamlss:
                 test_data=test_data, 
                 train_data=train_data, 
                 func_name=func_name, 
-                handle_outliers=handle_outliers
+                handle_outliers=handle_outliers,
+                affected=affected  # Pass affected parameter
             )
             
             if verbose:
@@ -595,7 +649,8 @@ class Gamlss:
                 test_data=test_data, 
                 train_data=train_data, 
                 transform=transform, 
-                verbose=verbose if verbose else False  # Avoid double printing
+                verbose=verbose if verbose else False,  # Avoid double printing
+                affected=affected  # Pass affected parameter
             )
             
         
@@ -1064,7 +1119,7 @@ class Gamlss:
         # Try to extract random effects from all parameters
         print(f"=== Robust Random Effects Extraction for '{correction_col_name}' ===")
         
-        parameters = ['mu', 'sigma', 'nu', 'tau']
+        parameters = ['mu'] # , 'sigma', 'nu', 'tau' - we dont need site effects of other parameters as we only care about the average but can be easily calculated by putting these parameters back in the loop
         group_offsets_df = None
         found_in_param = None
         

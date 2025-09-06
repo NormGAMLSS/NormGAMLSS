@@ -63,14 +63,30 @@ def keep_logs(log_folder, file_name, save_log=True):
         logger.addHandler(file_handler)
 
 
-def run_combined_evaluation(model, test_data, train_data, func_name='SHASH', handle_outliers=True, transform=True):
+def run_combined_evaluation(model, test_data, affected=None, train_data=None, func_name='SHASH', handle_outliers=True, transform=True):
     """
     Helper function to run comprehensive evaluation (GAMLSS + ML + Information Criteria).
+    
+    Parameters:
+    - model: Fitted GAMLSS model object
+    - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
+    - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
+    - train_data (pandas.DataFrame, optional): DataFrame containing the training data. If None, uses test_data
+    - func_name (str): Distribution family name (default is 'SHASH')
+    - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
+    - transform (bool): Whether to apply transformations for predictions (default is True)
+    
+    Returns:
+    - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
     """
     try:
+        if train_data is None:
+            train_data = test_data
+            
         # Use evaluate_detailed to get all metrics including AIC/BIC
         combined_results = model.evaluate_detailed(
-            test_data=test_data, 
+            test_data=test_data,
+            affected=affected,  # Pass affected parameter
             train_data=train_data, 
             func_name=func_name, 
             handle_outliers=handle_outliers, 
@@ -95,9 +111,26 @@ def run_combined_evaluation(model, test_data, train_data, func_name='SHASH', han
         return dummy_result
 
 def run_models_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                        x_vals=['age', 'sex', 'site'], save_models=False, save_dir=None, eval_data=None, func_name=None):
+                        x_vals=['age', 'sex', 'site'], save_models=False, save_dir=None, eval_data=None, affected=None, func_name=None):
     """
     Run and compare GAMLSS models for a given outcome variable with optional evaluation.
+    
+    Parameters:
+    - create_model_func: Function to create a GAMLSS model
+    - y_val (str): Name of the outcome variable column
+    - df_train (pandas.DataFrame): Training dataframe
+    - additional_features (list or str): Additional features to include in the target model
+    - base_formula (dict): Dictionary specifying the base model formula
+    - target_formula (dict): Dictionary specifying the target model formula
+    - x_vals (list): List of predictor variables (default: ['age', 'sex', 'site'])
+    - save_models (bool): Whether to save fitted models (default: False)
+    - save_dir (str, optional): Directory to save models (default: None)
+    - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None)
+    - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
+    - func_name (str, optional): Distribution family name for evaluation (default: None)
+    
+    Returns:
+    - dict: Dictionary containing results, summary, and evaluation results
     """
     
     logging.info(f"Running models for y_val: {y_val}")
@@ -153,7 +186,7 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
         
         # Evaluate base model
         try:
-            base_eval = run_combined_evaluation(base_model, eval_data, df_subset, func_name=func_name)
+            base_eval = run_combined_evaluation(base_model, eval_data, affected, df_subset, func_name=func_name)
             eval_results['base'] = base_eval
             logging.info(f"Successfully evaluated base model for {y_val}")
         except Exception as e:
@@ -171,7 +204,7 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
 
         # Evaluate target model
         try:
-            target_eval = run_combined_evaluation(target_model, eval_data, df_subset, func_name=func_name)
+            target_eval = run_combined_evaluation(target_model, eval_data, affected, df_subset, func_name=func_name)
             eval_results['target'] = target_eval
             logging.info(f"Successfully evaluated target model for {y_val}")
         except Exception as e:
@@ -204,8 +237,14 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
 def model_comparison_wrapper_with_eval(args):
     """
     Wrapper function for model comparison with evaluation support.
+    
+    Parameters:
+    - args (tuple): Arguments tuple containing all necessary parameters
+    
+    Returns:
+    - dict: Dictionary containing model comparison and evaluation results
     """
-    y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, func_name = args
+    y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, affected, func_name = args
     
     cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
     eval_cache_file = os.path.join(cache_dir, f"{y_val}_eval_result.pkl")
@@ -229,7 +268,7 @@ def model_comparison_wrapper_with_eval(args):
             os.makedirs(save_dir, exist_ok=True)        
         
         result = run_models_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
-                                    x_vals, save_models, save_dir, eval_data, func_name)
+                                    x_vals, save_models, save_dir, eval_data, affected, func_name)
         
         os.makedirs(cache_dir, exist_ok=True)
 
@@ -279,26 +318,28 @@ def process_model_comparison_eval_results(all_results, y_val_columns):
 
 def model_comparison(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
                     x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
-                    num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True, eval_data=None, func_name=None):
+                    num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True, 
+                    eval_data=None, affected=None, func_name=None):
     """
     Run GAMLSS models in parallel or sequentially for multiple outcome variables and compile results.
 
     Parameters:
-    - `create_model_func`: Function to create a GAMLSS model
-    - `y_val_columns`: List of y-value column names to model
-    - `df_train`: Training dataframe
-    - `additional_features`: Additional features to include in the target model
-    - `base_formula`: Dictionary specifying the base model formula
-    - `target_formula`: Dictionary specifying the target model formula
-    - `x_vals`: List of predictor variables (default: ['age', 'sex', 'site'])
-    - `main_folder`: Folder for saving results and logs (default: 'results')
-    - `save_log`: Whether to save logs (default: True)
-    - `num_cores`: Number of CPU cores to use for multiprocessing (default: None, uses all available cores)
-    - `force_overwrite`: Whether to overwrite existing cached results (default: False)
-    - `save_models`: Whether to save fitted models (default: False)
-    - `use_multiprocessing`: Whether to use multiprocessing (default: True)
-    - `eval_data`: DataFrame for evaluation (default: None, no evaluation performed)
-    - `func_name`: Name of the function to use for evaluation (default: None, uses the one from the model)
+    - create_model_func: Function to create a GAMLSS model
+    - y_val_columns (list): List of y-value column names to model
+    - df_train (pandas.DataFrame): Training dataframe
+    - additional_features (list or str): Additional features to include in the target model
+    - base_formula (dict): Dictionary specifying the base model formula
+    - target_formula (dict): Dictionary specifying the target model formula
+    - x_vals (list): List of predictor variables (default: ['age', 'sex', 'site'])
+    - main_folder (str, optional): Folder for saving results and logs (default: 'results')
+    - save_log (bool): Whether to save logs (default: True)
+    - num_cores (int, optional): Number of CPU cores to use for multiprocessing (default: None, uses 4 cores)
+    - force_overwrite (bool): Whether to overwrite existing cached results (default: False)
+    - save_models (bool): Whether to save fitted models (default: False)
+    - use_multiprocessing (bool): Whether to use multiprocessing (default: True)
+    - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None, no evaluation performed)
+    - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
+    - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
 
     Returns:
     - tuple: (comparison_df, summary_df) or (comparison_df, summary_df, eval_results) if eval_data provided
@@ -347,12 +388,12 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            args = [(y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, func_name) for y_val in to_process_y_vals]
+            args = [(y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, affected, func_name) for y_val in to_process_y_vals]
             new_results = pool.map(model_comparison_wrapper_with_eval, args)
     else:
         new_results = []
         for y_val in tqdm(to_process_y_vals, desc="Processing y_vals"):
-            result = model_comparison_wrapper_with_eval((y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, func_name))
+            result = model_comparison_wrapper_with_eval((y_val, df_train, additional_features, base_formula, target_formula, x_vals, create_model_func, cache_dir, force_overwrite, save_models, eval_data, affected, func_name))
             new_results.append(result)
 
     # Load cached results
@@ -431,7 +472,6 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
 
 
-
 ##################### Code for comparing multiple formulas
 import multiprocessing as mp
 from tqdm import tqdm
@@ -473,8 +513,14 @@ def extract_func_name_from_model(create_model_func):
 def run_single_y_val_with_eval(args):
     """
     Modified version of run_single_y_val that also runs evaluation immediately after fitting.
+    
+    Parameters:
+    - args (tuple): Arguments tuple containing all necessary parameters
+    
+    Returns:
+    - tuple: (results, eval_results) where results contains model fitting results and eval_results contains evaluation metrics
     """
-    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, func_name = args
+    y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, affected, func_name = args
     
     cache_file = os.path.join(cache_dir, f"{y_val}_result.pkl")
     eval_cache_file = os.path.join(cache_dir, f"{y_val}_eval_result.pkl")
@@ -539,7 +585,7 @@ def run_single_y_val_with_eval(args):
         if eval_data is not None:
             if model is not None:  # Model fitted successfully
                 try:
-                    eval_result = run_combined_evaluation(model, eval_data, df_train, func_name=func_name)
+                    eval_result = run_combined_evaluation(model, eval_data, affected, df_train, func_name=func_name)
                     eval_results.append({
                         'formula': formula_name,
                         'eval_metrics': eval_result
@@ -618,26 +664,29 @@ def process_evaluation_results(all_eval_results, y_val_columns, formula_names):
 def run_multiple_formula_models(create_model_func, y_val_columns, df_train, formulas, 
                                 x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
                                 num_cores=None, force_overwrite=False, save_models=False, use_multiprocessing=True,
-                                formula_names=None, eval_data=None, func_name=None): 
+                                formula_names=None, eval_data=None, affected=None, func_name=None): 
     """
     The `run_multiple_formula_models` function allows you to compare multiple GAMLSS model formulas across different y-values. It supports parallel processing for efficiency.
 
-    #### Function Parameters:
-
-    - `create_model_func`: Function to create a GAMLSS model
-    - `y_val_columns`: List of y-value column names to model
-    - `df_train`: Training dataframe
-    - `formulas`: List of formula dictionaries (each containing 'mu_formula', 'sigma_formula', 'nu_formula', 'tau_formula')
-    - `x_vals`: List of predictor variables (default: ['age', 'sex', 'site'])
-    - `main_folder`: Folder for saving results and logs (default: 'results')
-    - `save_log`: Whether to save logs (default: True)
-    - `num_cores`: Number of CPU cores to use for multiprocessing (default: None, uses all available cores)
-    - `force_overwrite`: Whether to overwrite existing cached results (default: False)
-    - `save_models`: Whether to save fitted models (default: False)
-    - `use_multiprocessing`: Whether to use multiprocessing (default: True)
-    - `formula_names`: List of names for the formulas (default: None, uses "formula1", "formula2", etc.)
-    - `eval_data`: DataFrame for evaluation (default: None, no evaluation performed)
-    - `func_name`: Name of the function to use for evaluation (default: None, uses the one from the model)
+    Parameters:
+    - create_model_func: Function to create a GAMLSS model
+    - y_val_columns (list): List of y-value column names to model
+    - df_train (pandas.DataFrame): Training dataframe
+    - formulas (list): List of formula dictionaries (each containing 'mu_formula', 'sigma_formula', 'nu_formula', 'tau_formula')
+    - x_vals (list): List of predictor variables (default: ['age', 'sex', 'site'])
+    - main_folder (str, optional): Folder for saving results and logs (default: 'results')
+    - save_log (bool): Whether to save logs (default: True)
+    - num_cores (int, optional): Number of CPU cores to use for multiprocessing (default: None, uses 4 cores)
+    - force_overwrite (bool): Whether to overwrite existing cached results (default: False)
+    - save_models (bool): Whether to save fitted models (default: False)
+    - use_multiprocessing (bool): Whether to use multiprocessing (default: True)
+    - formula_names (list, optional): List of names for the formulas (default: None, uses "formula1", "formula2", etc.)
+    - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None, no evaluation performed)
+    - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
+    - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
+    
+    Returns:
+    - tuple: (comparison_df, convergence_df, summary_df) or (comparison_df, convergence_df, summary_df, eval_results) if eval_data provided
     """
 
     # Set up folders and logging
@@ -680,7 +729,7 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
             func_name = extract_func_name_from_model(create_model_func)
             logging.info(f"Detected distribution family: {func_name}")
 
-    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, func_name) 
+    args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, affected, func_name) 
                  for y_val in y_val_columns]
 
     if use_multiprocessing:
@@ -763,8 +812,14 @@ import time
 def run_single_permutation(args):
     """
     Run a single permutation with optional evaluation.
+    
+    Parameters:
+    - args (tuple): Arguments tuple containing all necessary parameters
+    
+    Returns:
+    - dict: Dictionary containing permutation results and optional evaluation metrics
     """
-    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, func_name, eval_permutations = args
+    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations = args
     
     start_time = time.time()
     logging.info(f"Starting permutation for {y_val} with seed {seed}")
@@ -840,7 +895,7 @@ def run_single_permutation(args):
             
             # Evaluate base model
             try:
-                base_eval = run_combined_evaluation(m_base, eval_data, permuted_data, func_name=func_name)
+                base_eval = run_combined_evaluation(m_base, eval_data, affected, permuted_data, func_name=func_name)
                 result['eval_base'] = base_eval
             except Exception as e:
                 logging.error(f"Error evaluating permuted base model for {y_val} seed {seed}: {e}")
@@ -856,7 +911,7 @@ def run_single_permutation(args):
             
             # Evaluate target model
             try:
-                target_eval = run_combined_evaluation(m_target, eval_data, permuted_data, func_name=func_name)
+                target_eval = run_combined_evaluation(m_target, eval_data, affected, permuted_data, func_name=func_name)
                 result['eval_target'] = target_eval
             except Exception as e:
                 logging.error(f"Error evaluating permuted target model for {y_val} seed {seed}: {e}")
@@ -890,9 +945,31 @@ def run_single_permutation(args):
 
 def run_permutation_test_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
                                   x_vals, n_permutations, num_cores, permutation_seeds, use_multiprocessing=True, 
-                                  save_models=False, save_dir=None, eval_data=None, func_name=None, eval_permutations=False):
+                                  save_models=False, save_dir=None, eval_data=None, affected=None, func_name=None, eval_permutations=False):
     """
     Run permutation test with optional evaluation of unshuffled models and optionally permuted models.
+    
+    Parameters:
+    - create_model_func: Function to create a GAMLSS model
+    - y_val (str): Name of the outcome variable column
+    - df_train (pandas.DataFrame): Training dataframe
+    - additional_features (list or str): Additional features to include in the target model
+    - base_formula (dict): Dictionary specifying the base model formula
+    - target_formula (dict): Dictionary specifying the target model formula
+    - x_vals (list): List of predictor variables
+    - n_permutations (int): Number of permutations to perform
+    - num_cores (int): Number of CPU cores to use
+    - permutation_seeds (list): List of random seeds for permutations
+    - use_multiprocessing (bool): Whether to use multiprocessing for permutations (default: True)
+    - save_models (bool): Whether to save fitted models (default: False)
+    - save_dir (str, optional): Directory to save models (default: None)
+    - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None)
+    - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
+    - func_name (str, optional): Distribution family name for evaluation (default: None)
+    - eval_permutations (bool): Whether to evaluate each permutation (default: False, only evaluates unshuffled models)
+    
+    Returns:
+    - dict: Dictionary containing permutation test results and evaluation metrics
     """
     
     logging.info(f"Starting permutation test for {y_val} with {n_permutations} permutations")
@@ -941,7 +1018,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
     if eval_data is not None and func_name is not None:
         # Evaluate base model
         try:
-            base_eval = run_combined_evaluation(m_base_unshuffled, eval_data, df_train, func_name=func_name)
+            base_eval = run_combined_evaluation(m_base_unshuffled, eval_data, affected, df_train, func_name=func_name)
             eval_results_unshuffled['base'] = base_eval
             logging.info(f"Successfully evaluated unshuffled base model for {y_val}")
         except Exception as e:
@@ -958,7 +1035,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
         
         # Evaluate target model
         try:
-            target_eval = run_combined_evaluation(m_target_unshuffled, eval_data, df_train, func_name=func_name)
+            target_eval = run_combined_evaluation(m_target_unshuffled, eval_data, affected, df_train, func_name=func_name)
             eval_results_unshuffled['target'] = target_eval
             logging.info(f"Successfully evaluated unshuffled target model for {y_val}")
         except Exception as e:
@@ -989,13 +1066,13 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
     # Run permutations
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, func_name, eval_permutations) 
+            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations) 
                          for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations])]
             results = pool.map(run_single_permutation, args_list)
     else:
         results = []
         for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations]):
-            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, func_name, eval_permutations)
+            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations)
             results.append(run_single_permutation(args))
 
     # Filter out None results (failed permutations)
@@ -1133,34 +1210,36 @@ def process_permutation_eval_results(permutation_results, eval_permutations=Fals
 def run_models_with_permutation(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
                                 x_vals=['age', 'sex', 'site'], main_folder=None, save_log=True, 
                                 num_cores=None, force_overwrite=False, n_permutations=None, random_seed=None,
-                                use_multiprocessing=True, save_models=False, eval_data=None, eval_permutations=False, func_name=None):
+                                use_multiprocessing=True, save_models=False, eval_data=None, affected=None, eval_permutations=False, func_name=None):
     """
     Run GAMLSS models with permutation testing and optional evaluation.
 
     Parameters:
-    - `create_model_func`: Function to create a GAMLSS model
-    - `y_val_columns`: List of y-value column names to model
-    - `df_train`: Training dataframe
-    - `additional_features`: Additional features to include in the target model
-    - `base_formula`: Dictionary specifying the base model formula
-    - `target_formula`: Dictionary specifying the target model formula
-    - `x_vals`: List of predictor variables (default: ['age', 'sex', 'site'])
-    - `main_folder`: Folder for saving results and logs (default: 'results')
-    - `save_log`: Whether to save logs (default: True)
-    - `num_cores`: Number of CPU cores to use for multiprocessing
-    - `force_overwrite`: Whether to overwrite existing cached results (default: False)
-    - `n_permutations`: Number of permutations to perform
-    - `random_seed`: Seed for random number generator (default: 0)
-    - `use_multiprocessing`: Whether to use multiprocessing for permutations (default: True)
-    - `save_models`: Whether to save fitted models (default: False)
-    - `eval_data`: DataFrame for evaluation (default: None, no evaluation performed)
-    - `eval_permutations`: Whether to evaluate each permutation (default: False, only evaluates unshuffled models)
-    - `func_name`: Name of the function to use for evaluation (default: None, uses the one from the model)
+    - create_model_func: Function to create a GAMLSS model
+    - y_val_columns (list): List of y-value column names to model
+    - df_train (pandas.DataFrame): Training dataframe
+    - additional_features (list or str): Additional features to include in the target model
+    - base_formula (dict): Dictionary specifying the base model formula
+    - target_formula (dict): Dictionary specifying the target model formula
+    - x_vals (list): List of predictor variables (default: ['age', 'sex', 'site'])
+    - main_folder (str, optional): Folder for saving results and logs (default: 'results')
+    - save_log (bool): Whether to save logs (default: True)
+    - num_cores (int, optional): Number of CPU cores to use for multiprocessing (default: None, auto-detected)
+    - force_overwrite (bool): Whether to overwrite existing cached results (default: False)
+    - n_permutations (int, optional): Number of permutations to perform (default: None, no permutations)
+    - random_seed (int, optional): Seed for random number generator (default: None, uses 0)
+    - use_multiprocessing (bool): Whether to use multiprocessing for permutations (default: True)
+    - save_models (bool): Whether to save fitted models (default: False)
+    - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None, no evaluation performed)
+    - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
+    - eval_permutations (bool): Whether to evaluate each permutation (default: False, only evaluates unshuffled models)
+    - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
 
     Returns:
-    - permutation_df: DataFrame with permutation test results
-    - eval_results: Dictionary with unshuffled evaluation results (only if eval_data provided)
-    - permuted_eval_results: Dictionary with permuted evaluation results (only if eval_data and eval_permutations provided)
+    - tuple: Variable length tuple depending on what evaluations were performed:
+        - permutation_df: DataFrame with permutation test results
+        - eval_results: Dictionary with unshuffled evaluation results (only if eval_data provided)
+        - permuted_eval_results: Dictionary with permuted evaluation results (only if eval_data and eval_permutations provided)
     """
 
     # Set up folders and logging
@@ -1240,6 +1319,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
                                                            save_models=save_models,
                                                            save_dir=save_dir,
                                                            eval_data=eval_data,
+                                                           affected=affected,
                                                            func_name=func_name,
                                                            eval_permutations=eval_permutations)
                 

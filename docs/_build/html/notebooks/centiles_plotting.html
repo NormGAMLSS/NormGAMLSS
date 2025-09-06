@@ -452,7 +452,7 @@ document.write(`
 feature_volume1: mean = 998.390
 </pre></div>
 </div>
-<img alt="../_images/1e9e7c7b083aa472422ae524ed0be35613c7ca59963e5634c043ce827363d6d5.png" src="../_images/1e9e7c7b083aa472422ae524ed0be35613c7ca59963e5634c043ce827363d6d5.png" />
+<img alt="../_images/afe9162fac3e7f74fea632593742ab7dbffb40857225e32c7387225835e18c63.png" src="../_images/afe9162fac3e7f74fea632593742ab7dbffb40857225e32c7387225835e18c63.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 site: HJDXM
@@ -465,7 +465,7 @@ Scatter data filtered by:
     sex: 0
 </pre></div>
 </div>
-<img alt="../_images/91c6e4762d910da7372723e60e5306a3f18b5e436f23ce555ee9c4a20cfe6812.png" src="../_images/91c6e4762d910da7372723e60e5306a3f18b5e436f23ce555ee9c4a20cfe6812.png" />
+<img alt="../_images/124b604733a38fe274afa6638e84b9fee63a200419843360305cfb9d9ec12778.png" src="../_images/124b604733a38fe274afa6638e84b9fee63a200419843360305cfb9d9ec12778.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
 site: HJDXM
@@ -494,60 +494,84 @@ Scatter data filtered by:
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>site: user specified = HJDXM
 feature_volume1: mean = 998.390
-Extracted site offsets:
-   group     mu_offset
-1  BCCLF -6.732880e-08
-2  ESZYC -1.104921e-07
-3  HJDXM -1.069077e-07
-4  HLMEG  7.888949e-08
-5  HSREL -1.767926e-07
-6  KEMUB  4.965460e-08
-7  TIXLZ  3.690776e-07
-8  ZSCPY -3.610040e-08
+=== Robust Random Effects Extraction for &#39;site&#39; ===
 
-Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
-Site HJDXM: relative offset = 0.000000, samples = 116
-Site BCCLF: relative offset = 0.000000, samples = 106
-Site HSREL: relative offset = -0.000000, samples = 90
-Site TIXLZ: relative offset = 0.000000, samples = 108
-Site ESZYC: relative offset = -0.000000, samples = 103
-Site HLMEG: relative offset = 0.000000, samples = 7
-Site ZSCPY: relative offset = 0.000000, samples = 5
-Site KEMUB: relative offset = 0.000000, samples = 5
+Checking mu parameter...
+Found random effects in mu parameter:
+             offset  group
+BCCLF -6.734504e-08  BCCLF
+ESZYC -1.105149e-07  ESZYC
+HJDXM -1.069241e-07  HJDXM
+HLMEG  7.890344e-08  HLMEG
+HSREL -1.768204e-07  HSREL
+KEMUB  4.966320e-08  KEMUB
+TIXLZ  3.691445e-07  TIXLZ
+ZSCPY -3.610665e-08  ZSCPY
 
-Adjustment completed. Added column &#39;y_thickness1_adjusted&#39; to dataframe.
+ Using random effects from mu parameter
+
+ Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
+
+ Applying site corrections:
+  HJDXM: offset = 0.000000, n = 116
+  BCCLF: offset = 0.000000, n = 106
+  HSREL: offset = -0.000000, n = 90
+  TIXLZ: offset = 0.000000, n = 108
+  ESZYC: offset = -0.000000, n = 103
+  KEMUB: offset = 0.000000, n = 5
+  HLMEG: offset = 0.000000, n = 7
+  ZSCPY: offset = 0.000000, n = 5
+
+ Site correction completed. Added column &#39;y_thickness1_adjusted&#39;
+
+ Verification:
+  Original mean: 14.441777
+  Adjusted mean: 14.441777
+  Mean difference: -0.000000
 </pre></div>
 </div>
-<img alt="../_images/ba4c3f58a2c7d0a13a4d298819d13c172836982433c6c192d71f06153807b762.png" src="../_images/ba4c3f58a2c7d0a13a4d298819d13c172836982433c6c192d71f06153807b762.png" />
+<img alt="../_images/a599387c2174128d0314a9b7f3984688168c42c175674d9f415fe45056c2f292.png" src="../_images/a599387c2174128d0314a9b7f3984688168c42c175674d9f415fe45056c2f292.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 site: HJDXM
 feature_volume1: 998.3902439376463
-Extracted site offsets:
-   group     mu_offset
-1  BCCLF -6.732880e-08
-2  ESZYC -1.104921e-07
-3  HJDXM -1.069077e-07
-4  HLMEG  7.888949e-08
-5  HSREL -1.767926e-07
-6  KEMUB  4.965460e-08
-7  TIXLZ  3.690776e-07
-8  ZSCPY -3.610040e-08
+=== Robust Random Effects Extraction for &#39;site&#39; ===
 
-Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
-Site ESZYC: relative offset = -0.000000, samples = 90
-Site HSREL: relative offset = -0.000000, samples = 86
-Site BCCLF: relative offset = 0.000000, samples = 107
-Site HJDXM: relative offset = 0.000000, samples = 94
-Site TIXLZ: relative offset = 0.000000, samples = 100
-Site HLMEG: relative offset = 0.000000, samples = 4
-Site ZSCPY: relative offset = 0.000000, samples = 5
-Site KEMUB: relative offset = 0.000000, samples = 4
+Checking mu parameter...
+Found random effects in mu parameter:
+             offset  group
+BCCLF -6.734504e-08  BCCLF
+ESZYC -1.105149e-07  ESZYC
+HJDXM -1.069241e-07  HJDXM
+HLMEG  7.890344e-08  HLMEG
+HSREL -1.768204e-07  HSREL
+KEMUB  4.966320e-08  KEMUB
+TIXLZ  3.691445e-07  TIXLZ
+ZSCPY -3.610665e-08  ZSCPY
 
-Adjustment completed. Added column &#39;y_thickness1_adjusted&#39; to dataframe.
+ Using random effects from mu parameter
+
+ Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
+
+ Applying site corrections:
+  ESZYC: offset = -0.000000, n = 90
+  HSREL: offset = -0.000000, n = 86
+  BCCLF: offset = 0.000000, n = 107
+  HJDXM: offset = 0.000000, n = 94
+  TIXLZ: offset = 0.000000, n = 100
+  KEMUB: offset = 0.000000, n = 4
+  HLMEG: offset = 0.000000, n = 4
+  ZSCPY: offset = 0.000000, n = 5
+
+ Site correction completed. Added column &#39;y_thickness1_adjusted&#39;
+
+ Verification:
+  Original mean: 14.605265
+  Adjusted mean: 14.605265
+  Mean difference: -0.000000
 </pre></div>
 </div>
-<img alt="../_images/baa0eda8c4bec2524e1dec5fcd24e34b1077a7f290bd830c051cc5bb1726c515.png" src="../_images/baa0eda8c4bec2524e1dec5fcd24e34b1077a7f290bd830c051cc5bb1726c515.png" />
+<img alt="../_images/bb2a15c4e04570227cce2aea3f25b8d1d3b0497a6947859552130e8352a0bbe3.png" src="../_images/bb2a15c4e04570227cce2aea3f25b8d1d3b0497a6947859552130e8352a0bbe3.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 1
 site: HJDXM
@@ -559,7 +583,7 @@ feature_volume1: 998.3902439376463
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Plotting centiles</span>
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span><span class="n">df_train</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span><span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">test_data1</span><span class="p">,</span><span class="n">df_train</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span><span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
                             <span class="n">centiles</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
                             <span class="n">variables_to_split</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span> <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span>
                             <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -571,7 +595,7 @@ feature_volume1: 998.3902439376463
 feature_volume1: mean = 997.142
 </pre></div>
 </div>
-<img alt="../_images/e349af024e5a4357d32ebf2135bf917795a14b03d551c7d8ab88fdf04ef186e4.png" src="../_images/e349af024e5a4357d32ebf2135bf917795a14b03d551c7d8ab88fdf04ef186e4.png" />
+<img alt="../_images/877c8e4109655d2a36fa89ab46329d059074a8502bebde80f61344f3bd7a7c4c.png" src="../_images/877c8e4109655d2a36fa89ab46329d059074a8502bebde80f61344f3bd7a7c4c.png" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
 sex: 0
 site: TIXLZ

@@ -387,7 +387,7 @@ document.write(`
 <span id="model-evaluation"></span><h1>Model Evaluation Metrics<a class="headerlink" href="#model-evaluation-metrics" title="Link to this heading">#</a></h1>
 <section id="gamlass-main-gamlss-evaluate">
 <h2>gamlass_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
@@ -402,6 +402,8 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
+<p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
+            Array indicating affected status. If None, assumes all subjects are healthy (default is None)</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
@@ -415,12 +417,14 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">df_test</span> <span class="o">=</span> <span class="n">test_data1</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span> <span class="n">train_data</span><span class="o">=</span><span class="n">df_train</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 100 healthy subjects out of 470 total subjects for evaluation
+</pre></div>
+</div>
 <div class="output text_html"><div>
 <style scoped>
     .dataframe tbody tr th:only-of-type {
@@ -447,32 +451,32 @@ document.write(`
     <tr>
       <th>1</th>
       <td>Z_Scores_Mean</td>
-      <td>0.001140</td>
+      <td>-0.152059</td>
     </tr>
     <tr>
       <th>2</th>
       <td>Z_Scores_SD</td>
-      <td>1.451664</td>
+      <td>2.514113</td>
     </tr>
     <tr>
       <th>3</th>
       <td>Logarithmic_Score</td>
-      <td>-1.660629</td>
+      <td>-2.388018</td>
     </tr>
     <tr>
       <th>4</th>
       <td>Skewness</td>
-      <td>0.024449</td>
+      <td>0.187240</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Kurtosis</td>
-      <td>2.277058</td>
+      <td>-0.355744</td>
     </tr>
     <tr>
       <th>6</th>
       <td>Normality_Test_Statistic</td>
-      <td>0.956903</td>
+      <td>0.966381</td>
     </tr>
   </tbody>
 </table>
@@ -481,7 +485,7 @@ document.write(`
 </section>
 <section id="gamlass-main-gamlss-evaluate-ml">
 <h2>gamlass_main.Gamlss.<br><strong>evaluate_ml</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate-ml" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six machine learning evaluation metrics for assessing predictive performance:</p>
@@ -496,6 +500,8 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
+<p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
+            Array indicating affected status. If None, assumes all subjects are healthy (default is None)</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
@@ -510,11 +516,14 @@ document.write(`
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">df_test</span> <span class="o">=</span> <span class="n">test_data1</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">,</span> <span class="n">affected</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span> <span class="n">train_data</span> <span class="o">=</span> <span class="n">df_train</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 100 healthy subjects out of 470 total subjects for evaluation
+</pre></div>
+</div>
 <div class="output text_html"><div>
 <style scoped>
     .dataframe tbody tr th:only-of-type {
@@ -541,32 +550,32 @@ document.write(`
     <tr>
       <th>0</th>
       <td>MAE</td>
-      <td>1.148144</td>
+      <td>1.938209</td>
     </tr>
     <tr>
       <th>1</th>
       <td>MSE</td>
-      <td>2.059169</td>
+      <td>5.221952</td>
     </tr>
     <tr>
       <th>2</th>
       <td>RMSE</td>
-      <td>1.434980</td>
+      <td>2.285159</td>
     </tr>
     <tr>
       <th>3</th>
       <td>R_Squared</td>
-      <td>0.261008</td>
+      <td>0.097505</td>
     </tr>
     <tr>
       <th>4</th>
       <td>MAPE</td>
-      <td>8.176228</td>
+      <td>14.194589</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Mean_Error</td>
-      <td>-0.009616</td>
+      <td>0.159509</td>
     </tr>
   </tbody>
 </table>
@@ -575,7 +584,7 @@ document.write(`
 </section>
 <section id="gamlass-main-gamlss-evaluate-detailed">
 <h2>gamlass_main.Gamlss.<br><strong>evaluate_detailed</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate-detailed" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics for complete model assessment. Returns all 14 metrics organized by category:</p>
@@ -585,6 +594,8 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
+<p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
+            Array indicating affected status. If None, assumes all subjects are healthy (default is None)</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
@@ -603,11 +614,15 @@ document.write(`
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">df_test</span> <span class="o">=</span> <span class="n">test_data1</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">,</span> <span class="n">affected</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span> <span class="n">train_data</span> <span class="o">=</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 100 healthy subjects out of 470 total subjects for evaluation
+Using 100 healthy subjects out of 470 total subjects for evaluation
+</pre></div>
+</div>
 <div class="output text_html"><div>
 <style scoped>
     .dataframe tbody tr th:only-of-type {
@@ -636,85 +651,85 @@ document.write(`
       <th>0</th>
       <td>GAMLSS</td>
       <td>Z_Scores_Mean</td>
-      <td>0.001140</td>
+      <td>-0.152059</td>
     </tr>
     <tr>
       <th>1</th>
       <td>GAMLSS</td>
       <td>Z_Scores_SD</td>
-      <td>1.451664</td>
+      <td>2.514113</td>
     </tr>
     <tr>
       <th>2</th>
       <td>GAMLSS</td>
       <td>Logarithmic_Score</td>
-      <td>-1.660629</td>
+      <td>-2.388018</td>
     </tr>
     <tr>
       <th>3</th>
       <td>GAMLSS</td>
       <td>Skewness</td>
-      <td>0.024449</td>
+      <td>0.187240</td>
     </tr>
     <tr>
       <th>4</th>
       <td>GAMLSS</td>
       <td>Kurtosis</td>
-      <td>2.277058</td>
+      <td>-0.355744</td>
     </tr>
     <tr>
       <th>5</th>
       <td>GAMLSS</td>
       <td>Normality_Test_Statistic</td>
-      <td>0.956903</td>
+      <td>0.966381</td>
     </tr>
     <tr>
       <th>6</th>
       <td>ML</td>
       <td>MAE</td>
-      <td>1.148144</td>
+      <td>1.938209</td>
     </tr>
     <tr>
       <th>7</th>
       <td>ML</td>
       <td>MSE</td>
-      <td>2.059169</td>
+      <td>5.221952</td>
     </tr>
     <tr>
       <th>8</th>
       <td>ML</td>
       <td>RMSE</td>
-      <td>1.434980</td>
+      <td>2.285159</td>
     </tr>
     <tr>
       <th>9</th>
       <td>ML</td>
       <td>R_Squared</td>
-      <td>0.261008</td>
+      <td>0.097505</td>
     </tr>
     <tr>
       <th>10</th>
       <td>ML</td>
       <td>MAPE</td>
-      <td>8.176228</td>
+      <td>14.194589</td>
     </tr>
     <tr>
       <th>11</th>
       <td>ML</td>
       <td>Mean_Error</td>
-      <td>-0.009616</td>
+      <td>0.159509</td>
     </tr>
     <tr>
       <th>12</th>
       <td>Information_Criteria</td>
       <td>AIC</td>
-      <td>3095.977383</td>
+      <td>3095.975768</td>
     </tr>
     <tr>
       <th>13</th>
       <td>Information_Criteria</td>
       <td>BIC</td>
-      <td>3115.750386</td>
+      <td>3115.748772</td>
     </tr>
   </tbody>
 </table>
