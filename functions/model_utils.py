@@ -13,7 +13,6 @@ import os
 import numpy as np
 import pandas as pd
 import pickle
-from gamlass_main import compare_models_and_save
 import multiprocessing as mp
 from tqdm import tqdm
 
@@ -22,6 +21,89 @@ base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
+
+
+
+def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None):
+    import inspect
+    
+    results = []
+
+    for model_func in model_funcs:
+        # Extract model_name from the function closure BEFORE trying to fit
+        closure_vars = inspect.getclosurevars(model_func)
+        model_name = closure_vars.nonlocals.get('model_name', 'unknown_model')
+        
+        try:
+            model = model_func(data)
+            
+            # Save models if requested
+            if save_models and save_dir:
+                model.save_model(os.path.join(save_dir, f"{model_name}.rds"))
+                logging.info(f"Model name: {model_name} has been saved at {save_dir}")
+
+            logging.debug(f"Model name: {model_name}")
+            logging.debug(f"Available objects in R: {list(robjects.r.ls())}")
+
+            if model_name not in robjects.r.ls():
+                logging.error(f"Model '{model_name}' not found in R environment.")
+                aic = None
+                bic = None
+                converged = None
+            else:
+                try:
+                    logging.debug(f"Accessing AIC for model: {model_name}")
+                    aic = stats.AIC(robjects.r[model_name])[0]
+                    logging.debug(f"Accessing BIC for model: {model_name}")
+                    bic = stats.BIC(robjects.r[model_name])[0]
+                    logging.debug(f"Accessing converged status for model: {model_name}")
+                    converged = robjects.r[model_name].rx2('converged')[0]
+                except Exception as e:
+                    logging.error(f"Error occurred while accessing model attributes for model: {model_name}")
+                    logging.error(str(e))
+                    aic = None
+                    bic = None
+                    converged = None
+                    
+        except Exception as e:
+            logging.warning(f"Model fitting failed for {model_name}: {str(e)}")
+            aic = None
+            bic = None
+            converged = None
+
+        results.append({
+            'Model': model_name,
+            'AIC': aic,
+            'BIC': bic,
+            'Converged': converged
+        })
+
+    results_df = pd.DataFrame(results)
+    results_df.set_index('Model', inplace=True)
+
+    try:
+        best_aic_model = results_df['AIC'].idxmin()
+        best_bic_model = results_df['BIC'].idxmin()
+
+        aic_diff = results_df['AIC'].nsmallest(2).diff().iloc[1]
+        bic_diff = results_df['BIC'].nsmallest(2).diff().iloc[1]
+    except (IndexError, KeyError, ValueError) as e:
+        logging.error("Error occurred while determining best models and differences.")
+        logging.error(str(e))
+        best_aic_model = None
+        best_bic_model = None
+        aic_diff = None
+        bic_diff = None
+
+    summary = {
+        'Best_Model_AIC': best_aic_model,
+        'AIC_Diff': aic_diff,
+        'Best_Model_BIC': best_bic_model,
+        'BIC_Diff': bic_diff
+    }
+
+    return results_df, summary
+
 
 def keep_logs(log_folder, file_name, save_log=True):
     # Configure logging to output to both the Jupyter notebook and a log file
@@ -180,48 +262,48 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
     # Run evaluations immediately if eval_data is provided
     eval_results = {}
     if eval_data is not None and func_name is not None:
-        # Fit models again for evaluation (since compare_models_and_save doesn't return model objects)
-        base_model = model_base_func(df_subset)
-        target_model = model_target_func(df_subset)
-        
-        # Evaluate base model
-        try:
-            base_eval = run_combined_evaluation(base_model, eval_data, affected, df_subset, func_name=func_name)
-            eval_results['base'] = base_eval
-            logging.info(f"Successfully evaluated base model for {y_val}")
-        except Exception as e:
-            logging.error(f"Error evaluating base model for {y_val}: {e}")
+        # Helper function to create dummy results
+        def create_dummy_eval_result():
             dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
             dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-            dummy_result = pd.DataFrame({
+            return pd.DataFrame({
                 'Category': dummy_categories,
                 'Metric': dummy_metrics,
                 'Value': [np.nan] * len(dummy_metrics)
             })
-            eval_results['base'] = dummy_result
         
-
-        # Evaluate target model
+        # Fit and evaluate base model with error handling
         try:
-            target_eval = run_combined_evaluation(target_model, eval_data, affected, df_subset, func_name=func_name)
-            eval_results['target'] = target_eval
-            logging.info(f"Successfully evaluated target model for {y_val}")
+            base_model = model_base_func(df_subset)
+            try:
+                base_eval = run_combined_evaluation(base_model, eval_data, affected, df_subset, func_name=func_name)
+                eval_results['base'] = base_eval
+                logging.info(f"Successfully evaluated base model for {y_val}")
+            except Exception as e:
+                logging.error(f"Error evaluating base model for {y_val}: {e}")
+                eval_results['base'] = create_dummy_eval_result()
         except Exception as e:
-            logging.error(f"Error evaluating target model for {y_val}: {e}")
-            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-            dummy_result = pd.DataFrame({
-                'Category': dummy_categories,
-                'Metric': dummy_metrics,
-                'Value': [np.nan] * len(dummy_metrics)
-            })
-            eval_results['target'] = dummy_result
+            logging.error(f"Error fitting base model for {y_val}: {e}")
+            eval_results['base'] = create_dummy_eval_result()
+        
+        # Fit and evaluate target model with error handling
+        try:
+            target_model = model_target_func(df_subset)
+            try:
+                target_eval = run_combined_evaluation(target_model, eval_data, affected, df_subset, func_name=func_name)
+                eval_results['target'] = target_eval
+                logging.info(f"Successfully evaluated target model for {y_val}")
+            except Exception as e:
+                logging.error(f"Error evaluating target model for {y_val}: {e}")
+                eval_results['target'] = create_dummy_eval_result()
+        except Exception as e:
+            logging.error(f"Error fitting target model for {y_val}: {e}")
+            eval_results['target'] = create_dummy_eval_result()
 
     # Clean up: remove additional features from R environment
     for i, feature_name in enumerate(additional_features):
-        robjects.r(f"rm({str(feature_name)})")
+        robjects.r(f"rm(`{str(feature_name)}`)")
 
     logging.info(f"Finished models for y_val: {y_val}")
 
@@ -812,12 +894,6 @@ import time
 def run_single_permutation(args):
     """
     Run a single permutation with optional evaluation.
-    
-    Parameters:
-    - args (tuple): Arguments tuple containing all necessary parameters
-    
-    Returns:
-    - dict: Dictionary containing permutation results and optional evaluation metrics
     """
     create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations = args
     
@@ -889,41 +965,44 @@ def run_single_permutation(args):
             'Converged_base': converged_base
         }
         
+        # Helper function for dummy results
+        def create_dummy_eval_result():
+            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
+                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
+            return pd.DataFrame({
+                'Category': dummy_categories,
+                'Metric': dummy_metrics,
+                'Value': [np.nan] * len(dummy_metrics)
+            })
+        
         # Evaluate permuted models if requested
         if eval_permutations and eval_data is not None and func_name is not None:
             logging.info(f"Evaluating permuted models for {y_val} with seed {seed}")
             
-            # Evaluate base model
-            try:
-                base_eval = run_combined_evaluation(m_base, eval_data, affected, permuted_data, func_name=func_name)
-                result['eval_base'] = base_eval
-            except Exception as e:
-                logging.error(f"Error evaluating permuted base model for {y_val} seed {seed}: {e}")
-                dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                                 'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
-                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-                dummy_result = pd.DataFrame({
-                    'Category': dummy_categories,
-                    'Metric': dummy_metrics,
-                    'Value': [np.nan] * len(dummy_metrics)
-                })
-                result['eval_base'] = dummy_result
+            # Evaluate base model - check if it exists first
+            if m_base is not None:
+                try:
+                    base_eval = run_combined_evaluation(m_base, eval_data, affected, permuted_data, func_name=func_name)
+                    result['eval_base'] = base_eval
+                except Exception as e:
+                    logging.error(f"Error evaluating permuted base model for {y_val} seed {seed}: {e}")
+                    result['eval_base'] = create_dummy_eval_result()
+            else:
+                logging.warning(f"Skipping evaluation of failed base model for {y_val} seed {seed}")
+                result['eval_base'] = create_dummy_eval_result()
             
-            # Evaluate target model
-            try:
-                target_eval = run_combined_evaluation(m_target, eval_data, affected, permuted_data, func_name=func_name)
-                result['eval_target'] = target_eval
-            except Exception as e:
-                logging.error(f"Error evaluating permuted target model for {y_val} seed {seed}: {e}")
-                dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                                'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
-                dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-                dummy_result = pd.DataFrame({
-                    'Category': dummy_categories,
-                    'Metric': dummy_metrics,
-                    'Value': [np.nan] * len(dummy_metrics)
-                })
-                result['eval_target'] = dummy_result
+            # Evaluate target model - check if it exists first
+            if m_target is not None:
+                try:
+                    target_eval = run_combined_evaluation(m_target, eval_data, affected, permuted_data, func_name=func_name)
+                    result['eval_target'] = target_eval
+                except Exception as e:
+                    logging.error(f"Error evaluating permuted target model for {y_val} seed {seed}: {e}")
+                    result['eval_target'] = create_dummy_eval_result()
+            else:
+                logging.warning(f"Skipping evaluation of failed target model for {y_val} seed {seed}")
+                result['eval_target'] = create_dummy_eval_result()
         
         if save_models and save_dir:
             if m_base is not None:
@@ -948,28 +1027,6 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
                                   save_models=False, save_dir=None, eval_data=None, affected=None, func_name=None, eval_permutations=False):
     """
     Run permutation test with optional evaluation of unshuffled models and optionally permuted models.
-    
-    Parameters:
-    - create_model_func: Function to create a GAMLSS model
-    - y_val (str): Name of the outcome variable column
-    - df_train (pandas.DataFrame): Training dataframe
-    - additional_features (list or str): Additional features to include in the target model
-    - base_formula (dict): Dictionary specifying the base model formula
-    - target_formula (dict): Dictionary specifying the target model formula
-    - x_vals (list): List of predictor variables
-    - n_permutations (int): Number of permutations to perform
-    - num_cores (int): Number of CPU cores to use
-    - permutation_seeds (list): List of random seeds for permutations
-    - use_multiprocessing (bool): Whether to use multiprocessing for permutations (default: True)
-    - save_models (bool): Whether to save fitted models (default: False)
-    - save_dir (str, optional): Directory to save models (default: None)
-    - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None)
-    - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
-    - func_name (str, optional): Distribution family name for evaluation (default: None)
-    - eval_permutations (bool): Whether to evaluate each permutation (default: False, only evaluates unshuffled models)
-    
-    Returns:
-    - dict: Dictionary containing permutation test results and evaluation metrics
     """
     
     logging.info(f"Starting permutation test for {y_val} with {n_permutations} permutations")
@@ -981,7 +1038,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
 
     x_vals_extended = x_vals + additional_features
 
-    # Fit unshuffled models
+    # Create model functions
     model_base_unshuffled = create_model_func(
         model_name=f'model_{y_val}_base_unshuffled',
         x_vals=x_vals_extended,
@@ -1002,16 +1059,36 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
         tau_formula=target_formula['tau_formula']
     )
 
-    m_base_unshuffled = model_base_unshuffled(df_train)
-    m_target_unshuffled = model_target_unshuffled(df_train)
-
-    # Calculate unshuffled model metrics
-    aic_target_unshuffled = stats.AIC(robjects.r[m_target_unshuffled.model_name])[0]
-    aic_base_unshuffled = stats.AIC(robjects.r[m_base_unshuffled.model_name])[0]
-    bic_target_unshuffled = stats.BIC(robjects.r[m_target_unshuffled.model_name])[0]
-    bic_base_unshuffled = stats.BIC(robjects.r[m_base_unshuffled.model_name])[0]
+    # Fit unshuffled models with error handling
+    try:
+        m_base_unshuffled = model_base_unshuffled(df_train)
+        aic_base_unshuffled = stats.AIC(robjects.r[m_base_unshuffled.model_name])[0]
+        bic_base_unshuffled = stats.BIC(robjects.r[m_base_unshuffled.model_name])[0]
+    except Exception as e:
+        logging.error(f"Error fitting unshuffled base model for {y_val}: {e}")
+        raise  # Re-raise since we need the unshuffled model to work
+    
+    try:
+        m_target_unshuffled = model_target_unshuffled(df_train)
+        aic_target_unshuffled = stats.AIC(robjects.r[m_target_unshuffled.model_name])[0]
+        bic_target_unshuffled = stats.BIC(robjects.r[m_target_unshuffled.model_name])[0]
+    except Exception as e:
+        logging.error(f"Error fitting unshuffled target model for {y_val}: {e}")
+        raise  # Re-raise since we need the unshuffled model to work
+    
     aic_diff_unshuffled = aic_base_unshuffled - aic_target_unshuffled
     bic_diff_unshuffled = bic_base_unshuffled - bic_target_unshuffled
+
+    # Helper function for dummy results
+    def create_dummy_eval_result():
+        dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
+                         'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
+        dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
+        return pd.DataFrame({
+            'Category': dummy_categories,
+            'Metric': dummy_metrics,
+            'Value': [np.nan] * len(dummy_metrics)
+        })
 
     # Run evaluations on unshuffled models if eval_data is provided
     eval_results_unshuffled = {}
@@ -1023,15 +1100,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
             logging.info(f"Successfully evaluated unshuffled base model for {y_val}")
         except Exception as e:
             logging.error(f"Error evaluating unshuffled base model for {y_val}: {e}")
-            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-            dummy_result = pd.DataFrame({
-                'Category': dummy_categories,
-                'Metric': dummy_metrics,
-                'Value': [np.nan] * len(dummy_metrics)
-            })
-            eval_results_unshuffled['base'] = dummy_result
+            eval_results_unshuffled['base'] = create_dummy_eval_result()
         
         # Evaluate target model
         try:
@@ -1040,15 +1109,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
             logging.info(f"Successfully evaluated unshuffled target model for {y_val}")
         except Exception as e:
             logging.error(f"Error evaluating unshuffled target model for {y_val}: {e}")
-            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                            'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-            dummy_result = pd.DataFrame({
-                'Category': dummy_categories,
-                'Metric': dummy_metrics,
-                'Value': [np.nan] * len(dummy_metrics)
-            })
-            eval_results_unshuffled['target'] = dummy_result
+            eval_results_unshuffled['target'] = create_dummy_eval_result()
 
     # Save unshuffled models if requested
     if save_models and save_dir:
@@ -1136,7 +1197,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
 
     # Clean up R environment
     for feature_name in additional_features:
-        robjects.r(f"rm({str(feature_name)})")
+        robjects.r(f"rm(`{str(feature_name)}`)")
 
     logging.info(f"Permutation test completed for {y_val}. Successful permutations: {len(valid_results)}/{n_permutations}")
 

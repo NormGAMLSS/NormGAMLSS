@@ -370,6 +370,7 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-centiles">gamlass_main.Gamlss.<br/><strong>centiles</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-create-site-adjusted-data">gamlass_main.Gamlss.<br/><strong>create_site_adjusted_data</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -428,6 +429,88 @@ document.write(`
   17.53840994]
  [12.95398109 13.44089403 14.04988763 ... 15.72495364 16.34978627
   16.85168969]]
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="gamlass-main-gamlss-create-site-adjusted-data">
+<h2>gamlass_main.Gamlss.<br><strong>create_site_adjusted_data</strong><a class="headerlink" href="#gamlass-main-gamlss-create-site-adjusted-data" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">create_site_adjusted_data</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">reference_site</span><span class="p">,</span> <span class="n">correction_col_name</span><span class="o">=</span><span class="s1">&#39;site&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>    Performs robust site correction by extracting random effects from the fitted GAMLSS model and adjusting data to a reference site. Creates a new column ‘{y_val}_adjusted’ with site-corrected values while preserving all original data.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Original training data containing the site/group information</p>
+<p>        <strong>reference_site</strong> : <em><strong>str</strong></em> <br>
+            Site to use as reference (all other sites adjusted to this baseline)</p>
+<p>        <strong>correction_col_name</strong> : <em><strong>str</strong></em>, <em>default=’site’</em> <br>
+            Name of the column containing site/group information for correction</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
+<p>        <strong>adjusted_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            Same as input with additional ‘{y_val}_adjusted’ column containing site-corrected values</p>
+<br>
+<p><strong>Examples:</strong></p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Site correction with custom column name</span>
+<span class="n">adjusted_data</span> <span class="o">=</span> <span class="n">gamlss_model</span><span class="o">.</span><span class="n">create_site_adjusted_data</span><span class="p">(</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span> 
+    <span class="n">reference_site</span><span class="o">=</span><span class="s1">&#39;HJDXM&#39;</span><span class="p">,</span>
+    <span class="n">correction_col_name</span><span class="o">=</span><span class="s1">&#39;site&#39;</span>
+<span class="p">)</span>
+
+<span class="c1"># The adjusted data will have both original and corrected y values</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Original columns: </span><span class="si">{</span><span class="n">df_train</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Adjusted columns: </span><span class="si">{</span><span class="n">adjusted_data</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;New column: </span><span class="si">{</span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">y_val</span><span class="si">}</span><span class="s2">_adjusted&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
+R[write to console]: There were 11 warnings (use warnings() to see them)
+R[write to console]: 
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>=== Robust Random Effects Extraction for &#39;site&#39; ===
+
+Checking mu parameter...
+Found random effects in mu parameter:
+             offset  group
+BCCLF  3.256343e-09  BCCLF
+ESZYC -3.533458e-09  ESZYC
+HJDXM -6.296530e-09  HJDXM
+HLMEG  5.313578e-09  HLMEG
+HSREL -2.104954e-08  HSREL
+KEMUB  3.411995e-09  KEMUB
+TIXLZ  2.209054e-08  TIXLZ
+ZSCPY -3.192920e-09  ZSCPY
+
+ Using random effects from mu parameter
+
+ Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
+
+ Applying site corrections:
+  HJDXM: offset = 0.000000, n = 210
+  BCCLF: offset = 0.000000, n = 213
+  ESZYC: offset = 0.000000, n = 193
+  HSREL: offset = -0.000000, n = 176
+  TIXLZ: offset = 0.000000, n = 208
+  ZSCPY: offset = 0.000000, n = 10
+  HLMEG: offset = 0.000000, n = 11
+  KEMUB: offset = 0.000000, n = 9
+
+ Site correction completed. Added column &#39;y_thickness1_adjusted&#39;
+
+ Verification:
+  Original mean: 14.519553
+  Adjusted mean: 14.519553
+  Mean difference: -0.000000
+Original columns: [&#39;age&#39;, &#39;sex&#39;, &#39;site&#39;, &#39;feature_volume1&#39;, &#39;y_thickness1&#39;]
+Adjusted columns: [&#39;site&#39;, &#39;sex&#39;, &#39;age&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;feature_volume3&#39;, &#39;feature_volume4&#39;, &#39;feature_volume5&#39;, &#39;y_thickness1&#39;, &#39;y_thickness2&#39;, &#39;y_thickness3&#39;, &#39;y_thickness4&#39;, &#39;y_thickness1_adjusted&#39;]
+New column: y_thickness1_adjusted
 </pre></div>
 </div>
 </div>
@@ -500,6 +583,7 @@ document.write(`
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-centiles">gamlass_main.Gamlss.<br/><strong>centiles</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-create-site-adjusted-data">gamlass_main.Gamlss.<br/><strong>create_site_adjusted_data</strong></a></li>
 </ul>
   </nav></div>
 
