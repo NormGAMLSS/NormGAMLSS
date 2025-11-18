@@ -313,6 +313,78 @@ class Gamlss:
         
         plt.show() 
 
+
+    def _filter_healthy_subjects(self, data, affected):
+        """
+        Filter data to include only healthy subjects based on various affected status formats.
+        
+        Supports:
+        - None or 'None' values (considered healthy)
+        - Binary masking: 0 (healthy), 1 (affected)  
+        - String matching: case-insensitive 'healthy' in string (but not 'not healthy')
+        
+        Parameters:
+        - data (pandas.DataFrame): The data to filter
+        - affected (array-like): Array indicating affected status
+        
+        Returns:
+        - pandas.DataFrame: Filtered data containing only healthy subjects
+        """
+        if affected is None:
+            print("Warning: No 'affected' status provided. Assuming all subjects are healthy.")
+            return data.copy()
+        
+        if len(affected) != len(data):
+            raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match data length ({len(data)})")
+        
+        # Convert to pandas Series for easier handling
+        affected_series = pd.Series(affected, index=data.index)
+        
+        # Initialize healthy mask as all False
+        healthy_mask = pd.Series(False, index=data.index)
+        
+        # Case 1: None or 'None' values are considered healthy
+        none_mask = affected_series.isna() | (affected_series == 'None')
+        
+        # Case 2: Binary masking - 0 is healthy, 1 (or any non-zero) is affected
+        # Check if the data is numeric and contains only 0s and 1s
+        if pd.api.types.is_numeric_dtype(affected_series):
+            unique_vals = affected_series.dropna().unique()
+            # If binary (0 and 1), treat 0 as healthy
+            if set(unique_vals).issubset({0, 1, 0.0, 1.0}):
+                binary_mask = (affected_series == 0) | (affected_series == 0.0)
+                healthy_mask = healthy_mask | binary_mask
+        
+        # Case 3: String matching - case-insensitive 'healthy' but not 'not healthy'
+        if affected_series.dtype == object or pd.api.types.is_string_dtype(affected_series):
+            string_mask = affected_series.notna()
+            for idx in affected_series[string_mask].index:
+                val = str(affected_series[idx]).lower().strip()
+                # Check if 'healthy' is in the string but 'not' is not before 'healthy'
+                if 'healthy' in val:
+                    # Find position of 'healthy'
+                    healthy_pos = val.find('healthy')
+                    # Check if 'not' appears before 'healthy'
+                    not_pos = val.find('not')
+                    # Only mark as healthy if 'not' doesn't appear before 'healthy'
+                    if not_pos == -1 or not_pos > healthy_pos:
+                        healthy_mask[idx] = True
+        
+        # Combine all masks
+        healthy_mask = healthy_mask | none_mask
+        
+        filtered_data = data[healthy_mask].copy()
+        n_healthy = len(filtered_data)
+        n_total = len(data)
+        
+        print(f"Using {n_healthy} healthy subjects out of {n_total} total subjects for evaluation")
+        
+        if n_healthy == 0:
+            raise ValueError("No healthy subjects found in the data after filtering")
+        
+        return filtered_data
+
+
     def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None):
         """
         Calculate the four GAMLSS evaluation metrics for model assessment.
@@ -332,29 +404,7 @@ class Gamlss:
         from contextlib import redirect_stdout, redirect_stderr
         
         # Handle affected parameter for filtering to healthy subjects
-        if affected is None:
-            print("Warning: No 'affected' status provided. Assuming all subjects are healthy.")
-            filtered_test_data = test_data.copy()
-            n_healthy = len(filtered_test_data)
-            n_total = len(test_data)
-        else:
-            if len(affected) != len(test_data):
-                raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match test_data length ({len(test_data)})")
-            
-            # Convert to pandas Series for easier handling
-            affected_series = pd.Series(affected, index=test_data.index)
-            
-            # Filter to healthy subjects (not None and not 'None')
-            healthy_mask = affected_series.notna() & (affected_series != 'None')
-            filtered_test_data = test_data[healthy_mask].copy()
-            
-            n_healthy = len(filtered_test_data)
-            n_total = len(test_data)
-            
-            print(f"Using {n_healthy} healthy subjects out of {n_total} total subjects for evaluation")
-            
-            if n_healthy == 0:
-                raise ValueError("No healthy subjects found in the data after filtering")
+        filtered_test_data = self._filter_healthy_subjects(test_data, affected)
         
         x_vals = self.x_vals
         y_val = self.y_val
@@ -484,29 +534,7 @@ class Gamlss:
         from contextlib import redirect_stdout, redirect_stderr
         
         # Handle affected parameter for filtering to healthy subjects
-        if affected is None:
-            print("Warning: No 'affected' status provided. Assuming all subjects are healthy.")
-            filtered_test_data = test_data.copy()
-            n_healthy = len(filtered_test_data)
-            n_total = len(test_data)
-        else:
-            if len(affected) != len(test_data):
-                raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match test_data length ({len(test_data)})")
-            
-            # Convert to pandas Series for easier handling
-            affected_series = pd.Series(affected, index=test_data.index)
-            
-            # Filter to healthy subjects (not None and not 'None')
-            healthy_mask = affected_series.notna() & (affected_series != 'None')
-            filtered_test_data = test_data[healthy_mask].copy()
-            
-            n_healthy = len(filtered_test_data)
-            n_total = len(test_data)
-            
-            print(f"Using {n_healthy} healthy subjects out of {n_total} total subjects for evaluation")
-            
-            if n_healthy == 0:
-                raise ValueError("No healthy subjects found in the data after filtering")
+        filtered_test_data = self._filter_healthy_subjects(test_data, affected)
         
         # Get predictions - we'll use mu parameter as the point estimate
         predictions = self.predict_all(filtered_test_data, train_data, transform=transform, verbose=verbose)

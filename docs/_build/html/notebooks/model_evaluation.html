@@ -387,7 +387,7 @@ document.write(`
 <span id="model-evaluation"></span><h1>Model Evaluation Metrics<a class="headerlink" href="#model-evaluation-metrics" title="Link to this heading">#</a></h1>
 <section id="gamlass-main-gamlss-evaluate">
 <h2>gamlass_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
@@ -402,19 +402,68 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
-<p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
-            Array indicating affected status. If None, assumes all subjects are healthy (default is None)</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
             Distribution family name</p>
 <p>        <strong>handle_outliers</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
             Whether to apply censoring for extreme values at 1st and 99th percentiles</p>
+<p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
+            Array indicating affected status for filtering to healthy subjects only. <br>
+            Supports multiple formats: <br>
+            • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
+            • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
+            • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
+              excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
+            If None, assumes all subjects are healthy (default is None)</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six evaluation metrics</p>
 <br>
 <p><strong>Examples:</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Example 1: Using binary masking (0 = healthy, 1 = affected)</span>
+<span class="n">affected_binary</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">affected_binary</span><span class="p">)</span>
+
+<span class="c1"># Example 2: Using None/NaN values for healthy subjects</span>
+<span class="n">affected_none</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">None</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="s1">&#39;Disease A&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">&#39;Disease B&#39;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">])</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">affected_none</span><span class="p">)</span>
+<span class="c1"># None and np.nan → treated as healthy</span>
+<span class="c1"># &#39;Disease A&#39;, &#39;Disease B&#39; → treated as affected</span>
+
+<span class="c1"># Example 3: Using string matching (case-insensitive)</span>
+<span class="n">affected_strings</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s1">&#39;Healthy&#39;</span><span class="p">,</span> <span class="s1">&#39;healthy subject&#39;</span><span class="p">,</span> <span class="s1">&#39;Affected&#39;</span><span class="p">,</span> 
+                             <span class="s1">&#39;HEALTHY&#39;</span><span class="p">,</span> <span class="s1">&#39;not healthy&#39;</span><span class="p">,</span> <span class="s1">&#39;Disease&#39;</span><span class="p">])</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">affected_strings</span><span class="p">)</span>
+<span class="c1"># &#39;Healthy&#39;, &#39;healthy subject&#39;, &#39;HEALTHY&#39; → treated as healthy</span>
+<span class="c1"># &#39;not healthy&#39; → treated as affected</span>
+
+<span class="c1"># Example 4: No affected parameter (all subjects assumed healthy)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">)</span>
+</pre></div>
+</div>
+<br>
+<p><strong>Notes:</strong></p>
+<ul class="simple">
+<li><p>Evaluation is performed only on healthy subjects identified through the <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter</p></li>
+<li><p>The method automatically filters out affected subjects before calculating metrics</p></li>
+<li><p>The number of healthy subjects used is printed during execution</p></li>
+<li><p>If no healthy subjects are found after filtering, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised</p></li>
+</ul>
+<p><strong>Examples 1:</strong></p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># To check how many healthy subjects we have</span>
+<span class="nb">len</span><span class="p">(</span><span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;None&#39;</span><span class="p">])</span>   
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>370
+</pre></div>
+</div>
+</div>
+</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span> <span class="n">train_data</span><span class="o">=</span><span class="n">df_train</span><span class="p">)</span>
@@ -422,7 +471,7 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 100 healthy subjects out of 470 total subjects for evaluation
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 370 healthy subjects out of 470 total subjects for evaluation
 </pre></div>
 </div>
 <div class="output text_html"><div>
@@ -451,32 +500,110 @@ document.write(`
     <tr>
       <th>1</th>
       <td>Z_Scores_Mean</td>
-      <td>-0.152059</td>
+      <td>0.042546</td>
     </tr>
     <tr>
       <th>2</th>
       <td>Z_Scores_SD</td>
-      <td>2.514113</td>
+      <td>0.987183</td>
     </tr>
     <tr>
       <th>3</th>
       <td>Logarithmic_Score</td>
-      <td>-2.388018</td>
+      <td>-1.464036</td>
     </tr>
     <tr>
       <th>4</th>
       <td>Skewness</td>
-      <td>0.187240</td>
+      <td>-0.029709</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Kurtosis</td>
-      <td>-0.355744</td>
+      <td>-0.740920</td>
     </tr>
     <tr>
       <th>6</th>
       <td>Normality_Test_Statistic</td>
-      <td>0.966381</td>
+      <td>0.984573</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><strong>Examples 2:</strong></p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">## Get the None value index and create a masking array</span>
+<span class="n">none_indices</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;None&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">index</span>
+<span class="n">affected_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">test_data1</span><span class="p">))</span>
+<span class="n">affected_arr</span><span class="p">[</span><span class="n">none_indices</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">affected_arr</span><span class="p">,</span> <span class="n">train_data</span><span class="o">=</span><span class="n">df_train</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 370 healthy subjects out of 470 total subjects for evaluation
+</pre></div>
+</div>
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Metric</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>Z_Scores_Mean</td>
+      <td>0.042546</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>Z_Scores_SD</td>
+      <td>0.987183</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>Logarithmic_Score</td>
+      <td>-1.464036</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>Skewness</td>
+      <td>-0.029709</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>Kurtosis</td>
+      <td>-0.740920</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>Normality_Test_Statistic</td>
+      <td>0.984573</td>
     </tr>
   </tbody>
 </table>
@@ -501,7 +628,13 @@ document.write(`
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
-            Array indicating affected status. If None, assumes all subjects are healthy (default is None)</p>
+            Array indicating affected status for filtering to healthy subjects only. <br>
+            Supports multiple formats: <br>
+            • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
+            • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
+            • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
+              excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
+            If None, assumes all subjects are healthy (default is None)</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
@@ -521,7 +654,7 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 100 healthy subjects out of 470 total subjects for evaluation
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 370 healthy subjects out of 470 total subjects for evaluation
 </pre></div>
 </div>
 <div class="output text_html"><div>
@@ -550,32 +683,32 @@ document.write(`
     <tr>
       <th>0</th>
       <td>MAE</td>
-      <td>1.938209</td>
+      <td>0.934613</td>
     </tr>
     <tr>
       <th>1</th>
       <td>MSE</td>
-      <td>5.221952</td>
+      <td>1.204363</td>
     </tr>
     <tr>
       <th>2</th>
       <td>RMSE</td>
-      <td>2.285159</td>
+      <td>1.097435</td>
     </tr>
     <tr>
       <th>3</th>
       <td>R_Squared</td>
-      <td>0.097505</td>
+      <td>0.385125</td>
     </tr>
     <tr>
       <th>4</th>
       <td>MAPE</td>
-      <td>14.194589</td>
+      <td>6.549643</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Mean_Error</td>
-      <td>0.159509</td>
+      <td>-0.055325</td>
     </tr>
   </tbody>
 </table>
@@ -595,7 +728,13 @@ document.write(`
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
-            Array indicating affected status. If None, assumes all subjects are healthy (default is None)</p>
+            Array indicating affected status for filtering to healthy subjects only. <br>
+            Supports multiple formats: <br>
+            • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
+            • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
+            • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
+              excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
+            If None, assumes all subjects are healthy (default is None)</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
