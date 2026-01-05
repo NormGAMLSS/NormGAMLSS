@@ -26,6 +26,7 @@ testing_new_site.py
 others_code/
 lifespan_code/
 lifespanV2/
+gamlss_python.egg-info/
 
 # Specific files in functions folder to ignore
 functions/temp.py
