@@ -140,51 +140,97 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
 
 
 
-# Main site transfer function
-def site_transfer(main_model_path,main_traindata, df2, new_site, selected_site, fraction, y_val, x_vals,iterations=100):
+# Modified site_transfer function
+def site_transfer(main_model_path, main_traindata, df2=None, df2_train=None, df2_test=None,
+                  new_site=None, selected_site=None, fraction=0.2, y_val=None, x_vals=None, 
+                  iterations=100):
     """
     Perform site transfer for a single new site.
     
     Parameters:
-    - main_model: The path of the main GAMLSS model
-    - main_traindata: The training dataset for the main model (pandas DataFrame)
-    - df2: The test dataset (pandas DataFrame)
+    - main_model_path: Path to the main GAMLSS model
+    - main_traindata: Training dataset for the main model (pandas DataFrame)
+    - df2: DEPRECATED - The full test dataset (pandas DataFrame). Use df2_train and df2_test instead.
+    - df2_train: Pre-split training data for transfer learning (pandas DataFrame)
+    - df2_test: Pre-split test data for evaluation (pandas DataFrame)
     - new_site: Name of the new site (string)
     - selected_site: Name of the selected proxy site (string)
-    - fraction: Fraction of data to use for adjustment (float)
+    - fraction: Fraction of data to use for adjustment (float) - only used if df2 is provided
     - y_val: Name of the target variable (string)
     - x_vals: List of predictor variable names (list of strings)
     - iterations: Number of iterations for the adjustment model (int)
     
     Returns:
-    - predictions_df: Original predictions for the new site
-    - adjusted_predictions: Adjusted predictions for the new site
+    - predictions_df: Original predictions for ALL data (train + test combined)
+    - adjusted_predictions: Adjusted predictions for ALL data
+    - z_scores: Z-scores for ALL data
+    - train_set_index: Indices of training samples in the combined data
     """
-
-    # Loading the model
+    
+    # Load the model
     main_model = Gamlss.load_model(main_model_path)
     
-    # Prepare data for the new site
-    columns = x_vals + [y_val]
-    site_data = df2[df2['site'] == new_site]
-    none_samples = site_data[site_data['affected'] == 'None']
-    num_samples = int(len(none_samples) * fraction)
-    site_sub_data = none_samples.sample(n=num_samples, random_state=42)
-    train_set_index = list(site_sub_data.index)
-    site_sub_data = site_sub_data.reset_index(drop=True)
-    print(f"Number of healthy samples in site {new_site}: {len(none_samples)}/{len(site_data)}")
-    print(f"Samples used for training the adjustment model for site {new_site}: {num_samples}/{len(site_data)}")
-    print()
+    # Handle backward compatibility
+    if df2 is not None and df2_train is None and df2_test is None:
+        # Old behavior: randomly sample from df2
+        print("Using legacy mode: randomly sampling from df2")
+        columns = x_vals + [y_val]
+        site_data = df2[df2['site'] == new_site]
+        
+        # Check if 'affected' column exists
+        if 'affected' in site_data.columns:
+            none_samples = site_data[site_data['affected'] == 'None']
+        else:
+            none_samples = site_data  # Assume all are healthy
+        
+        num_samples = int(len(none_samples) * fraction)
+        site_sub_data = none_samples.sample(n=num_samples, random_state=42)
+        train_set_index = list(site_sub_data.index)
+        
+        # Combine for full predictions
+        site_data_full = site_data.copy()
+        
+    elif df2_train is not None and df2_test is not None:
+        # New behavior: use pre-split data
+        print("Using pre-split data mode")
+        columns = x_vals + [y_val]
+        
+        # Filter for new_site if specified
+        if new_site is not None:
+            if 'site' in df2_train.columns:
+                df2_train = df2_train[df2_train['site'] == new_site]
+            if 'site' in df2_test.columns:
+                df2_test = df2_test[df2_test['site'] == new_site]
+        
+        site_sub_data = df2_train.copy()
+        site_data_test = df2_test.copy()
+        
+        # Combine for full predictions
+        site_data_full = pd.concat([site_sub_data, site_data_test], ignore_index=True)
+        
+        # Track which indices are training (0 to len(site_sub_data)-1)
+        train_set_index = list(range(len(site_sub_data)))
+        
+        num_samples = len(site_sub_data)
+        
+        print(f"Using {num_samples} pre-split training samples")
+        print(f"Using {len(site_data_test)} pre-split test samples")
+        
+    else:
+        raise ValueError("Must provide either df2 OR both df2_train and df2_test")
     
-    # Prepare data for prediction
-    site_data1 = site_data.copy()
-    site_data1 = site_data1.loc[:, columns]
-    site_data1['site'] = selected_site
+    print(f"Training samples for adjustment model: {num_samples}")
+    print(f"Total samples: {len(site_data_full)}\n")
     
-    # Get original predictions
-    predictions_df = main_model.predict_all(site_data1, train_data=main_traindata)
+    # Prepare data for prediction (change site to selected_site)
+    site_data_full_pred = site_data_full.copy()
+    site_data_full_pred = site_data_full_pred.loc[:, columns]
+    site_data_full_pred['site'] = selected_site
     
-    # Prepare data for the adjustment model
+    # Get original predictions for ALL data
+    predictions_df = main_model.predict_all(site_data_full_pred, train_data=main_traindata)
+    
+    # Prepare training data for the adjustment model
     site_sub_data1 = site_sub_data.copy()
     site_sub_data1 = site_sub_data1.loc[:, columns]
     site_sub_data1['site'] = selected_site
@@ -194,7 +240,7 @@ def site_transfer(main_model_path,main_traindata, df2, new_site, selected_site, 
     # Get the available parameters from the main model
     available_params = robjects.r(f"{main_model.model_name}$parameters")
     param_names = list(available_params)
-
+    
     for param in param_names:
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_data = robjects.conversion.py2rpy(new_site_subpred[f'{param}_pred'])
@@ -202,18 +248,18 @@ def site_transfer(main_model_path,main_traindata, df2, new_site, selected_site, 
     
     # Fit the adjustment model
     gam_refit_name = 'gam_refit'
-
+    
     # Generate the R code for the refit model dynamically
     r_code = f"""
     model <- gamlss(y ~ 1 + {create_offset_term('mu', find_link(main_model.model_name, param='mu'), suffix="_pred_temp")},
     """
-
+    
     for param in param_names[1:]:  # Skip 'mu' as it's already included
         r_code += f"{param}.formula = ~ 1 + {create_offset_term(param, find_link(main_model.model_name, param=param), suffix='_pred_temp')},\n"
-
-    # Remove the trailing  newline
+    
+    # Remove the trailing newline
     r_code = r_code.rstrip('\n')
-
+    
     # Add the family and method
     family = robjects.r(f"{main_model.model_name}$family")[0]
     r_code += f"""
@@ -221,40 +267,39 @@ def site_transfer(main_model_path,main_traindata, df2, new_site, selected_site, 
     method = RS({iterations})
     )
     """
-
+    
     # Fit the adjustment model
-    gam_refit_name = 'gam_refit'
     gamlss_model_refit = Gamlss(gam_refit_name, x_vals, y_val)
-    #print(f"r_code: {r_code}")
-
-    # Print the full R code
-    #print(f"Full R code to be executed:\n{r_code}")
-
     gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
     
     for param in param_names:
         robjects.r(f'rm({param}_pred_temp)')
     
-    # Extract adjustment coefficients and apply adjustments
+    # Extract adjustment coefficients and apply adjustments to ALL predictions
     adjusted_predictions = adjust_predictions(predictions_df, gam_refit_name)
     
-    # Calculate z-scores
-    z_scores = calculate_z_score_transfer(adjusted_predictions, site_data1, y_val, func_name=family)
-
+    # Calculate z-scores for ALL data
+    z_scores = calculate_z_score_transfer(adjusted_predictions, site_data_full_pred, y_val, func_name=family)
+    
     return predictions_df, adjusted_predictions, z_scores, train_set_index
 
-# # Multi site transfer function
-def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected_sites, fractions, y_val, x_vals, iterations=100, save_folder=None, file_name=None):
+# Modified multisite_transfer function
+def multisite_transfer(main_model_path, main_traindata, df2=None, df2_train_dict=None, 
+                       df2_test_dict=None, new_sites=None, selected_sites=None, 
+                       fractions=None, y_val=None, x_vals=None, iterations=100, 
+                       save_folder=None, file_name=None):
     """
     Perform site transfer for multiple new sites and optionally save the results.
     
     Parameters:
     - main_model_path: Path to the main GAMLSS model
     - main_traindata: Training dataset for the main model (pandas DataFrame)
-    - df2: Test dataset (pandas DataFrame)
+    - df2: DEPRECATED - The full test dataset (pandas DataFrame). Use df2_train_dict and df2_test_dict instead.
+    - df2_train_dict: Dictionary mapping site names to pre-split training data (dict of DataFrames)
+    - df2_test_dict: Dictionary mapping site names to pre-split test data (dict of DataFrames)
     - new_sites: List of new sites to transfer to
     - selected_sites: Either a single string (proxy site) or a list of strings (same length as new_sites)
-    - fractions: Either a single float or a list of floats (same length as new_sites)
+    - fractions: Either a single float or a list of floats (same length as new_sites) - only used with df2
     - y_val: Name of the target variable (string)
     - x_vals: List of predictor variable names (list of strings)
     - iterations: Number of iterations for the adjustment model (int)
@@ -265,10 +310,14 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - Dictionary with results for each new site
     """
     
-    # Ensure selected_sites and fractions are lists of the same length as new_sites
+    # Ensure selected_sites is a list
     if isinstance(selected_sites, str):
         selected_sites = [selected_sites] * len(new_sites)
-    if isinstance(fractions, (int, float)):
+    
+    # Handle fractions
+    if fractions is None:
+        fractions = [0.2] * len(new_sites)
+    elif isinstance(fractions, (int, float)):
         fractions = [fractions] * len(new_sites)
     
     assert len(new_sites) == len(selected_sites) == len(fractions), "Length mismatch in input parameters"
@@ -276,11 +325,31 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     results = {}
     
     for new_site, selected_site, fraction in tqdm(zip(new_sites, selected_sites, fractions)):
-        # print the three zipped ones
-        print(f"new_site: {new_site}, selected_site: {selected_site}, fraction: {fraction}")
-        predictions_df, adjusted_predictions, z_scores, train_set_index = site_transfer(
-            main_model_path, main_traindata, df2, new_site, selected_site, fraction, y_val, x_vals, iterations
-        )
+        print(f"Processing site: {new_site}, proxy site: {selected_site}")
+        
+        # Determine which mode to use
+        if df2 is not None:
+            # Legacy mode
+            predictions_df, adjusted_predictions, z_scores, train_set_index = site_transfer(
+                main_model_path, main_traindata, df2=df2, 
+                new_site=new_site, selected_site=selected_site, 
+                fraction=fraction, y_val=y_val, x_vals=x_vals, iterations=iterations
+            )
+        elif df2_train_dict is not None and df2_test_dict is not None:
+            # New mode with pre-split data
+            if new_site not in df2_train_dict or new_site not in df2_test_dict:
+                print(f"Warning: No pre-split data for site {new_site}, skipping...")
+                continue
+            
+            predictions_df, adjusted_predictions, z_scores, train_set_index = site_transfer(
+                main_model_path, main_traindata, 
+                df2_train=df2_train_dict[new_site],
+                df2_test=df2_test_dict[new_site],
+                new_site=new_site, selected_site=selected_site,
+                y_val=y_val, x_vals=x_vals, iterations=iterations
+            )
+        else:
+            raise ValueError("Must provide either df2 OR both df2_train_dict and df2_test_dict")
         
         results[new_site] = {
             "unadjusted_predictions": predictions_df,
@@ -288,7 +357,7 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             "z_scores": z_scores,
             "train_set_index": train_set_index,
             "selected_site": selected_site,
-            "fraction": fraction
+            "fraction": fraction if df2 is not None else len(train_set_index) / len(z_scores)
         }
     
     # Save results if save_folder and file_name are provided
@@ -302,7 +371,6 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
         print(f"Results saved to {file_path}")
     
     return results
-
 
 def plot_z_scores_site(z_scores, test_data, affected=None):
         """
