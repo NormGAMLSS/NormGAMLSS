@@ -230,7 +230,8 @@ class Gamlss:
     def plot_z_scores(self, test_data, train_data, affected=None, func_name='SHASH', 
                     x_var='age', x_var_name='Age', figsize=(8,5), 
                     save_image=None, file_name=None, dpi=300,
-                    font_size=[12, 10, 10, 8], title=None):
+                    font_size=[12, 10, 10, 8], title=None,
+                    use_transfer=False, gam_refit_path=None):
         """
         Plot z-scores against specified variable with centile lines and outlier identification.
 
@@ -247,16 +248,31 @@ class Gamlss:
         - dpi (int): DPI for the saved image (default is 300)
         - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [12, 10, 10, 8])
         - title (str, optional): Custom title for the plot (default is None)
-
+        - use_transfer (bool): If True, use site transfer adjustments for z-score calculation (default is False)
+        - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required if use_transfer=True.
+        
         Returns:
         - None
         """
         import os
 
+        if use_transfer and gam_refit_path is None:
+            raise ValueError("gam_refit_path must be provided when use_transfer=True")
+        
+        if use_transfer and not os.path.exists(gam_refit_path):
+            raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
+        
         s = 20
         edgecolors = 'skyblue'
 
-        z_scores = self.z_score(test_data, train_data, func_name=func_name)
+        if use_transfer:
+            from site_transfer_utils import z_score_transfer
+            z_scores = z_score_transfer(
+                self, gam_refit_path, test_data, train_data, func_name
+            )
+        else:
+            z_scores = self.z_score(test_data, train_data, func_name=func_name)
+
         x_values = test_data.loc[:, x_var].values
 
         # Create a scatter plot of z-scores against x variable
@@ -288,7 +304,9 @@ class Gamlss:
 
         # Set custom font sizes
         title_text = title if title is not None else f'Z-scores vs. {x_var_name}'
-        plt.title(title_text, fontsize=font_size[0])
+        if use_transfer:
+            title_text += ' (Transfer Adjusted)'
+        plt.title(title_text, fontsize=font_size[0])        
         plt.xlabel(x_var_name, fontsize=font_size[1])
         plt.ylabel('Z-score', fontsize=font_size[2])
         plt.legend(bbox_to_anchor=(1,1), fontsize=font_size[3])
@@ -314,7 +332,7 @@ class Gamlss:
         plt.show() 
 
 
-    def _filter_healthy_subjects(self, data, affected):
+    def _filter_healthy_subjects(self, data, affected=None, affected_col_name='affected'):
         """
         Filter data to include only healthy subjects based on various affected status formats.
         
@@ -325,14 +343,21 @@ class Gamlss:
         
         Parameters:
         - data (pandas.DataFrame): The data to filter
-        - affected (array-like): Array indicating affected status
+        - affected (array-like, optional): Array indicating affected status. If None, tries to find column in data.
+        - affected_col_name (str): Name of the column to look for if affected is None (default is 'affected')
         
         Returns:
         - pandas.DataFrame: Filtered data containing only healthy subjects
         """
+        # If no affected array provided, try to find it in the dataframe
         if affected is None:
-            print("Warning: No 'affected' status provided. Assuming all subjects are healthy.")
-            return data.copy()
+            if affected_col_name in data.columns:
+                print(f"No 'affected' array provided. Using '{affected_col_name}' column from data.")
+                affected = data[affected_col_name].values
+            else:
+                print(f"Warning: No 'affected' array provided and no '{affected_col_name}' column found in data.")
+                print("Assuming all subjects are healthy.")
+                return data.copy()
         
         if len(affected) != len(data):
             raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match data length ({len(data)})")
@@ -385,7 +410,9 @@ class Gamlss:
         return filtered_data
 
 
-    def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None):
+
+    def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None,
+                affected_col_name='affected', use_transfer=False, gam_refit_path=None):
         """
         Calculate the four GAMLSS evaluation metrics for model assessment.
         
@@ -394,8 +421,11 @@ class Gamlss:
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
         - func_name (str): Distribution family name (default is 'SHASH')
         - handle_outliers (bool): Whether to apply censoring for extreme values (default is True)
-        - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
-        
+        - affected (array-like, optional): Array indicating affected status. If None, attempts to use column specified by `affected_col_name` from test_data (default is None)
+        - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
+        - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
+        - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
+
         Returns:
         - pandas.DataFrame: DataFrame containing the six evaluation metrics
         """
@@ -403,18 +433,32 @@ class Gamlss:
         import math
         from contextlib import redirect_stdout, redirect_stderr
         
+        # Validate transfer parameters
+        if use_transfer:
+            if gam_refit_path is None:
+                raise ValueError("gam_refit_path must be provided when use_transfer=True")
+            if not os.path.exists(gam_refit_path):
+                raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
+
         # Handle affected parameter for filtering to healthy subjects
-        filtered_test_data = self._filter_healthy_subjects(test_data, affected)
+        filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name)
         
         x_vals = self.x_vals
         y_val = self.y_val
         columns = x_vals + [y_val]
 
         # Get predictions and z-scores using filtered data
-        predictions = self.predict_all(filtered_test_data, train_data, transform=True)
-        param_names = predictions.columns
-        z_scores = self.z_score(filtered_test_data, train_data, func_name)
+        if use_transfer:
+            from site_transfer_utils import get_transfer_predictions_and_zscores
+            predictions, z_scores = get_transfer_predictions_and_zscores(
+                self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True
+            )
+        else:
+            predictions = self.predict_all(filtered_test_data, train_data, transform=True)
+            z_scores = self.z_score(filtered_test_data, train_data, func_name)
         
+        param_names = predictions.columns  # Used later for parameter looping
+
         train_data_name = f"{self.model_name}_traindata"
         test_data_name = f"{self.model_name}_newdata"
         
@@ -516,7 +560,8 @@ class Gamlss:
         return results_df
 
 
-    def evaluate_ml(self, test_data, train_data, transform=True, verbose=False, affected=None):
+    def evaluate_ml(self, test_data, train_data, transform=True, verbose=False, affected=None,
+                    affected_col_name='affected', use_transfer=False, gam_refit_path=None):
         """
         Calculate machine learning evaluation metrics for model assessment.
         
@@ -525,20 +570,36 @@ class Gamlss:
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
         - transform (bool): Whether to apply transformations for predictions (default is True)
         - verbose (bool): Whether to print detailed information (default is False)
-        - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
-        
+        - affected (array-like, optional): Array indicating affected status. If None, attempts to use column specified by `affected_col_name` from test_data (default is None)
+        - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
+        - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
+        - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
+
         Returns:
         - pandas.DataFrame: DataFrame containing the ML evaluation metrics
         """
         import io
         from contextlib import redirect_stdout, redirect_stderr
         
-        # Handle affected parameter for filtering to healthy subjects
-        filtered_test_data = self._filter_healthy_subjects(test_data, affected)
+        # Validate transfer parameters
+        if use_transfer:
+            if gam_refit_path is None:
+                raise ValueError("gam_refit_path must be provided when use_transfer=True")
+            if not os.path.exists(gam_refit_path):
+                raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
         
-        # Get predictions - we'll use mu parameter as the point estimate
-        predictions = self.predict_all(filtered_test_data, train_data, transform=transform, verbose=verbose)
+        # Handle affected parameter
+        filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name)
         
+        # Get predictions (with or without transfer)
+        if use_transfer:
+            from site_transfer_utils import get_transfer_predictions
+            predictions = get_transfer_predictions(
+                self, gam_refit_path, filtered_test_data, train_data, transform=transform
+            )
+        else:
+            predictions = self.predict_all(filtered_test_data, train_data, transform=transform, verbose=verbose)
+
         # Extract mu predictions (main parameter for point estimates)
         if 'mu_pred' in predictions.columns:
             y_pred = predictions['mu_pred'].values
@@ -617,7 +678,8 @@ class Gamlss:
 
 
     def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
-                        transform=True, verbose=False, affected=None):
+                        transform=True, verbose=False, affected=None, affected_col_name='affected',
+                        use_transfer=False, gam_refit_path=None):
         """
         Calculate comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics.
         
@@ -628,7 +690,10 @@ class Gamlss:
         - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
         - transform (bool): Whether to apply transformations for predictions (default is True)
         - verbose (bool): Whether to print detailed information (default is False)
-        - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
+        - affected (array-like, optional): Array indicating affected status. If None, attempts to use column specified by `affected_col_name` from test_data (default is None)
+        - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
+        - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
+        - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
         
         Returns:
         - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
@@ -650,7 +715,10 @@ class Gamlss:
                 train_data=train_data, 
                 func_name=func_name, 
                 handle_outliers=handle_outliers,
-                affected=affected  # Pass affected parameter
+                affected=affected,
+                affected_col_name=affected_col_name,
+                use_transfer=use_transfer, 
+                gam_refit_path=gam_refit_path,
             )
             
             if verbose:
@@ -678,7 +746,10 @@ class Gamlss:
                 train_data=train_data, 
                 transform=transform, 
                 verbose=verbose if verbose else False,  # Avoid double printing
-                affected=affected  # Pass affected parameter
+                affected=affected,
+                affected_col_name=affected_col_name,
+                use_transfer=use_transfer, 
+                gam_refit_path=gam_refit_path,
             )
             
         
@@ -1261,7 +1332,9 @@ class Gamlss:
                     x_axis={'age': 'Age'}, additional_global_vars=None, 
                     plot_scatter=True, plot_all_data=False, subset_scatter=None, site_correction=False, 
                     correction_col_name='site', figsize=(8, 5), save_image=None, file_name=None, 
-                    dpi=300, font_size=[12, 10, 10, 8]):
+                    dpi=300, font_size=[12, 10, 10, 8],
+                    use_transfer=False, gam_refit_path=None):  
+
         """ 
         Plot centiles against age with centile lines and optional outlier identification.
 
@@ -1284,12 +1357,21 @@ class Gamlss:
         - file_name (str, optional): File name for the saved image (default is None) 
         - dpi (int): DPI for the saved image (default is 300)
         - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [12, 10, 10, 8])
+        - use_transfer (bool): If True, use site transfer adjustments for centile calculation (default is False)
+        - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required if use_transfer=True. Should be from site_transfer().
 
         Returns:
         - None
         """
         import os
         
+        # Validate transfer parameters
+        if use_transfer and gam_refit_path is None:
+            raise ValueError("gam_refit_path must be provided when use_transfer=True")
+        
+        if use_transfer and not os.path.exists(gam_refit_path):
+            raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
+
         # Error checking
         if site_correction and not plot_all_data:
             raise ValueError("site_correction=True requires plot_all_data=True because site correction needs data from multiple sites")
@@ -1386,7 +1468,14 @@ class Gamlss:
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
 
-            centile_values = self.centiles(grid_data, train_data, centiles, func_name)
+            if use_transfer:
+                from site_transfer_utils import centiles_transfer
+                centile_values = centiles_transfer(
+                    self, gam_refit_path, grid_data, train_data, centiles, func_name
+                )
+            else:
+                centile_values = self.centiles(grid_data, train_data, centiles, func_name)
+
 
             plt.figure(figsize=figsize)
             colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
@@ -1422,7 +1511,10 @@ class Gamlss:
             # Set custom font sizes
             plt.xlabel(x_label, fontsize=font_size[1])
             plt.ylabel(self.y_val, fontsize=font_size[2])
-            plt.title(f'Centile Plot for {self.y_val} {title_suffix}', fontsize=font_size[0])
+            title_text = f'Centile Plot for {self.y_val} {title_suffix}'
+            if use_transfer:
+                title_text += ' (Transfer Adjusted)'
+            plt.title(title_text, fontsize=font_size[0])
             plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left', fontsize=font_size[3])
             plt.grid(True)
             plt.tight_layout()

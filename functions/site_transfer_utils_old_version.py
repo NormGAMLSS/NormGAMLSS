@@ -22,7 +22,7 @@ base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
-from gamlass_main import *
+from gamlss_main import *
 from utils import *
 from model_utils import *
 
