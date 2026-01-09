@@ -370,14 +370,13 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-transfer-utils-multisite-transfer">site_transfer_utils.<br/><strong>multisite_transfer</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demonstrate the working of this function</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#toy-data-simulation">Toy Data Simulation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-the-main-model">Running the main model</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#we-can-also-plot-the-z-score-as-follows">We can also plot the z score as follows</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-centiles-before-and-after-transfer">Compare Centiles Before and After Transfer</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-z-scores-before-and-after-transfer">Compare Z-scores Before and After Transfer</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-centiles-before-and-after-transfer">Compare Centiles Before and After Transfer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-z-scores-before-and-after-transfer">Compare Z-scores Before and After Transfer</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluation-before-and-after-site-transfer">Evaluation before and after site transfer</a></li>
 </ul>
             </nav>
@@ -463,8 +462,9 @@ document.write(`
 <br>
 <p><strong>Examples:</strong></p>
 </section>
-<section id="creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function">
-<h2>Creating data with outliers in the test domain to clearly demonstrate the working of this function<a class="headerlink" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function" title="Link to this heading">#</a></h2>
+<section id="toy-data-simulation">
+<h2>Toy Data Simulation<a class="headerlink" href="#toy-data-simulation" title="Link to this heading">#</a></h2>
+<p>Creating data with outliers in the test domain to clearly demonstrate the working of this function</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Function to generate random site ID</span>
@@ -815,8 +815,9 @@ This can be done by calling the &#39;add_extra_site_data&#39; function.
 </div>
 </div>
 </div>
-<section id="first-we-need-the-main-model-and-save-it">
-<h3>First we need the main model and save it<a class="headerlink" href="#first-we-need-the-main-model-and-save-it" title="Link to this heading">#</a></h3>
+</section>
+<section id="running-the-main-model">
+<h2>Running the main model<a class="headerlink" href="#running-the-main-model" title="Link to this heading">#</a></h2>
 <p>We will be using this model as our base model, utilized to be finetuned our data from new sites to be transferred</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1300,7 +1301,6 @@ HLMEG:
 </div>
 </div>
 </div>
-</section>
 <section id="verifying-if-the-predictions-has-been-adjusted-or-not">
 <h3>Verifying if the predictions has been adjusted or not<a class="headerlink" href="#verifying-if-the-predictions-has-been-adjusted-or-not" title="Link to this heading">#</a></h3>
 <p>Please observe the mu value as while creating the data we set it to high and there we can see the change</p>
@@ -1808,22 +1808,6 @@ Adjusted mean: 17.521
 </div>
 </div>
 </div>
-</section>
-<section id="we-can-also-plot-the-z-score-as-follows">
-<h3>We can also plot the z score as follows<a class="headerlink" href="#we-can-also-plot-the-z-score-as-follows" title="Link to this heading">#</a></h3>
-<div class="cell docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plot_z_scores_site</span><span class="p">(</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;z_scores&#39;</span><span class="p">],</span> <span class="n">test_site_df</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">])</span>
-</pre></div>
-</div>
-</div>
-<div class="cell_output docutils container">
-<img alt="../_images/78f575039ab5eef376f9d0d82e0a1c4cdcaaec4387c579fa80149c0209b9a38c.png" src="../_images/78f575039ab5eef376f9d0d82e0a1c4cdcaaec4387c579fa80149c0209b9a38c.png" />
-</div>
-</div>
-</section>
-<section id="compare-centiles-before-and-after-transfer">
-<h3>Compare Centiles Before and After Transfer<a class="headerlink" href="#compare-centiles-before-and-after-transfer" title="Link to this heading">#</a></h3>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span>
@@ -1885,6 +1869,10 @@ Adjusted mean: 17.521
 </div>
 </div>
 </div>
+</section>
+</section>
+<section id="compare-centiles-before-and-after-transfer">
+<h2>Compare Centiles Before and After Transfer<a class="headerlink" href="#compare-centiles-before-and-after-transfer" title="Link to this heading">#</a></h2>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
@@ -2092,7 +2080,7 @@ Scatter data filtered by:
 </div>
 </section>
 <section id="compare-z-scores-before-and-after-transfer">
-<h3>Compare Z-scores Before and After Transfer<a class="headerlink" href="#compare-z-scores-before-and-after-transfer" title="Link to this heading">#</a></h3>
+<h2>Compare Z-scores Before and After Transfer<a class="headerlink" href="#compare-z-scores-before-and-after-transfer" title="Link to this heading">#</a></h2>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -2241,7 +2229,6 @@ Improvement: 81.8% reduction in false positives
 </div>
 </div>
 </div>
-</section>
 </section>
 <section id="evaluation-before-and-after-site-transfer">
 <h2>Evaluation before and after site transfer<a class="headerlink" href="#evaluation-before-and-after-site-transfer" title="Link to this heading">#</a></h2>
@@ -2801,14 +2788,13 @@ The model is now properly calibrated for site &#39;ZSCPY&#39; and ready for:
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-transfer-utils-multisite-transfer">site_transfer_utils.<br/><strong>multisite_transfer</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demonstrate the working of this function</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#toy-data-simulation">Toy Data Simulation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-the-main-model">Running the main model</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#we-can-also-plot-the-z-score-as-follows">We can also plot the z score as follows</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-centiles-before-and-after-transfer">Compare Centiles Before and After Transfer</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-z-scores-before-and-after-transfer">Compare Z-scores Before and After Transfer</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-centiles-before-and-after-transfer">Compare Centiles Before and After Transfer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-z-scores-before-and-after-transfer">Compare Z-scores Before and After Transfer</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluation-before-and-after-site-transfer">Evaluation before and after site transfer</a></li>
 </ul>
   </nav></div>
