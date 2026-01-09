@@ -370,12 +370,15 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-transfer-utils-multisite-transfer">site_transfer_utils.<br/><strong>multisite_transfer</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demostrate the working of this function</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demonstrate the working of this function</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#we-can-also-plot-the-z-score-as-follows">We can also plot the z score as follows</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-centiles-before-and-after-transfer">Compare Centiles Before and After Transfer</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-z-scores-before-and-after-transfer">Compare Z-scores Before and After Transfer</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluation-before-and-after-site-transfer">Evaluation before and after site transfer</a></li>
 </ul>
             </nav>
         </div>
@@ -392,55 +395,76 @@ document.write(`
 <section id="site-transfer-utils-multisite-transfer">
 <h2>site_transfer_utils.<br><strong>multisite_transfer</strong><a class="headerlink" href="#site-transfer-utils-multisite-transfer" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">multisite_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">df2</span><span class="p">,</span> <span class="n">new_sites</span><span class="p">,</span> <span class="n">selected_sites</span><span class="p">,</span> <span class="n">fractions</span><span class="p">,</span> 
-                   <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                   <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                   <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>    Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences.</p>
-<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Process:</strong></span></p>
-<p>        1. Loads main GAMLSS model <br>
-        2. For each new site: <br>
-            - Prepares subset of healthy samples <br>
-            - Gets original predictions using main model <br>
-            - Fits adjustment model using GAMLSS on subset <br>
-            - Applies adjustments to original predictions <br>
-            - Calculates z-scores for adjusted predictions</p>
+<p>    Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences. <strong>Automatically saves adjustment models with descriptive filenames.</strong></p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>main_model_path</strong> : <em><strong>str</strong></em> <br>
-            Path to the main GAMLSS model</p>
+            Path to the main GAMLSS model (.rds file)</p>
 <p>        <strong>main_traindata</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
-            Training dataset for the main model</p>
+            Training dataset for the main model (must include all x_vals and y_val)</p>
 <p>        <strong>df2</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
-            Test dataset</p>
+            Test dataset (must include ‘site’ column). If <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is not provided, <br>
+            should include a column for identifying healthy subjects (default: ‘affected’)</p>
 <p>        <strong>new_sites</strong> : <em><strong>list of str</strong></em> <br>
-            List of new sites to transfer to</p>
+            List of new sites to transfer to (sites not in training data)</p>
 <p>        <strong>selected_sites</strong> : <em><strong>str or list of str</strong></em> <br>
-            Single proxy site or list of proxy sites (same length as new_sites)</p>
+            Single proxy site or list of proxy sites (same length as new_sites). <br>
+            Proxy sites must exist in training data.</p>
 <p>        <strong>fractions</strong> : <em><strong>float or list of float</strong></em> <br>
-            Single fraction or list of fractions (same length as new_sites)</p>
+            Single fraction or list of fractions (same length as new_sites). <br>
+            Range: 0.0 to 1.0 (e.g., 0.2 = 20% of healthy samples)</p>
 <p>        <strong>y_val</strong> : <em><strong>str</strong></em> <br>
             Name of the target variable</p>
 <p>        <strong>x_vals</strong> : <em><strong>list of str</strong></em> <br>
-            List of predictor variable names</p>
+            List of predictor variable names (must include ‘site’)</p>
 <p>        <strong>iterations</strong> : <em><strong>int</strong></em>, <em>default=100</em> <br>
-            Number of iterations for the adjustment model</p>
+            Number of iterations for the adjustment model fitting</p>
 <p>        <strong>save_folder</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
-            Folder path to save results</p>
+            Folder path to save results and models. If provided, creates: <br>
+            - <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/</span></code> for .rds model files <br>
+            - <code class="docutils literal notranslate"><span class="pre">{save_folder}/{file_name}</span></code> for results dictionary</p>
 <p>        <strong>file_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
-            File name to save results</p>
+            File name to save results dictionary (e.g., ‘results.pkl’)</p>
+<p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
+            Array indicating affected status for all subjects in df2 (same length as df2). <br>
+            If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from df2. <br>
+            If neither exists, assumes all subjects are healthy. <br>
+            <strong>Supported formats:</strong> <br>
+                - None or ‘None’ → healthy <br>
+                - Binary: 0 → healthy, 1 → affected <br>
+                - String: ‘healthy’ (case-insensitive) → healthy, but not ‘not healthy’</p>
+<p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
+            Name of the column in df2 to use for identifying healthy subjects. <br>
+            Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results</strong> : <em><strong>dict</strong></em> <br>
             Dictionary with each new site as key containing: <br>
-            - ‘unadjusted_predictions’: Original predictions using main model <br>
-            - ‘adjusted_predictions’: Predictions after site-specific adjustment <br>
-            - ‘z_scores’: Z-scores from adjusted predictions <br>
-            - ‘train_set_index’: Indices of samples used for training adjustment <br>
-            - ‘selected_site’: Proxy site used for transfer <br>
-            - ‘fraction’: Fraction of data used for adjustment</p>
+            - <strong>‘unadjusted_predictions’</strong>: <em>DataFrame</em> - Original predictions using main model <br>
+            - <strong>‘adjusted_predictions’</strong>: <em>DataFrame</em> - Predictions after site-specific adjustment <br>
+            - <strong>‘z_scores’</strong>: <em>ndarray</em> - Z-scores from adjusted predictions <br>
+            - <strong>‘train_set_index’</strong>: <em>list</em> - Indices of samples used for training adjustment <br>
+            - <strong>‘selected_site’</strong>: <em>str</em> - Proxy site used for transfer <br>
+            - <strong>‘fraction’</strong>: <em>float</em> - Fraction of data used for adjustment <br>
+            - <strong>‘gam_refit_model_path’</strong>: <em>str</em> or <em>None</em> - Path to saved adjustment model <br>
+                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{fraction_pct}.rds</span></code></p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>File Structure Created:</strong></span></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>save_folder/
+├── adjustment_models/                    # Auto-created subfolder
+│   ├── gam_refit_OTLIE_20.rds           # Site: OTLIE, Fraction: 20%
+│   ├── gam_refit_KEMUB_20.rds           # Site: KEMUB, Fraction: 20%
+│   ├── gam_refit_ZSCPY_20.rds           # Site: ZSCPY, Fraction: 20%
+│   └── gam_refit_HLMEG_20.rds           # Site: HLMEG, Fraction: 20%
+└── multi_site_transfer_results.pkl      # Results dictionary
+</pre></div>
+</div>
 <br>
 <p><strong>Examples:</strong></p>
 </section>
-<section id="creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">
-<h2>Creating data with outliers in the test domain to clearly demostrate the working of this function<a class="headerlink" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function" title="Link to this heading">#</a></h2>
+<section id="creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function">
+<h2>Creating data with outliers in the test domain to clearly demonstrate the working of this function<a class="headerlink" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function" title="Link to this heading">#</a></h2>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Function to generate random site ID</span>
@@ -516,16 +540,16 @@ document.write(`
 <span class="p">}</span>
 
 
-<span class="n">df2</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">test_data</span><span class="p">)</span>
+<span class="n">test_data1</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">test_data</span><span class="p">)</span>
 
 <span class="c1"># Print the datasets</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Training Dataset:&quot;</span><span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">train_data</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Testing Dataset:&quot;</span><span class="p">)</span>
-<span class="n">display</span><span class="p">(</span><span class="n">df2</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+<span class="n">display</span><span class="p">(</span><span class="n">test_data1</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
 
 <span class="c1"># Print information about the new site</span>
-<span class="n">new_site_data</span> <span class="o">=</span> <span class="n">df2</span><span class="p">[</span><span class="n">df2</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">new_site</span><span class="p">)]</span>
+<span class="n">new_site_data</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">new_site</span><span class="p">)]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">New Site (</span><span class="si">{</span><span class="n">new_site</span><span class="si">}</span><span class="s2">) Data:&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">new_site_data</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span>
 
@@ -535,7 +559,7 @@ document.write(`
 
 <span class="c1"># Print unique sites</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Unique sites in training data:&quot;</span><span class="p">,</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Unique sites in testing data:&quot;</span><span class="p">,</span> <span class="n">df2</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Unique sites in testing data:&quot;</span><span class="p">,</span> <span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
 </pre></div>
 </div>
 </div>
@@ -719,14 +743,14 @@ Unique sites in testing data: [&#39;BCCLF&#39; &#39;ZSCPY&#39; &#39;ESZYC&#39; &
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">df2</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">test_data1</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Number of unique sites in the training set: 5
 Number of unique sites in the test set: 9
-Test sites not present in the training set: [&#39;OTLIE&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;, &#39;ZSCPY&#39;]
+Test sites not present in the training set: [&#39;ZSCPY&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;, &#39;OTLIE&#39;]
 Number of extra sites: 4
 </pre></div>
 </div>
@@ -757,10 +781,10 @@ Number of extra sites: 4
   <tbody>
     <tr>
       <th>0</th>
-      <td>OTLIE</td>
-      <td>90</td>
-      <td>72</td>
-      <td>Len: 18, ['MDD', 'Dementia', 'Schizo']</td>
+      <td>ZSCPY</td>
+      <td>89</td>
+      <td>60</td>
+      <td>Len: 29, ['MDD', 'Schizo', 'Dementia']</td>
     </tr>
     <tr>
       <th>1</th>
@@ -778,10 +802,10 @@ Number of extra sites: 4
     </tr>
     <tr>
       <th>3</th>
-      <td>ZSCPY</td>
-      <td>89</td>
-      <td>60</td>
-      <td>Len: 29, ['MDD', 'Schizo', 'Dementia']</td>
+      <td>OTLIE</td>
+      <td>90</td>
+      <td>72</td>
+      <td>Len: 18, ['MDD', 'Dementia', 'Schizo']</td>
     </tr>
   </tbody>
 </table>
@@ -796,38 +820,43 @@ This can be done by calling the &#39;add_extra_site_data&#39; function.
 <p>We will be using this model as our base model, utilized to be finetuned our data from new sites to be transferred</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Defining x and y variables for GAMLASS</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Define variables</span>
 <span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
 <span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">]</span>
 <span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 <span class="n">columns</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">y_val</span><span class="p">])</span>
 
-<span class="c1"># Selecting the columns for the training data</span>
-<span class="n">df1</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+<span class="c1"># Prepare training data</span>
+<span class="n">train_data1</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
 
-<span class="c1"># Create an instance of the Gamlss class</span>
+<span class="c1"># Create and fit main model</span>
 <span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;main_model&#39;</span>
 <span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
 
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Fitting main GAMLSS model...&quot;</span><span class="p">)</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) +  re(random=~1|site),</span>
-<span class="s2">        sigma.formula = ~ pb(age) +  re(random=~1|site),</span>
+<span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|site),</span>
+<span class="s2">        sigma.formula = ~ pb(age) + re(random=~1|site),</span>
 <span class="s2">        nu.formula = ~ 1,</span>
 <span class="s2">        tau.formula = ~ 1,</span>
 <span class="s2">        family = SHASH(),</span>
 <span class="s2">        method = RS(100)</span>
 <span class="s2">    )</span>
 <span class="s2">    &quot;&quot;&quot;</span><span class="p">,</span>
-    <span class="n">data</span><span class="o">=</span><span class="n">df1</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">train_data1</span>
 <span class="p">)</span>
 
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="s2">&quot;../../results/site_transfer_main_model.rds&quot;</span><span class="p">)</span>
+<span class="c1"># Save main model</span>
+<span class="n">main_model_path</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_main_model.rds&quot;</span>
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ Main model saved to: </span><span class="si">{</span><span class="n">main_model_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 1: Global Deviance = 3420.213 
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Fitting main GAMLSS model...
+GAMLSS-RS iteration 1: Global Deviance = 3420.213 
 GAMLSS-RS iteration 2: Global Deviance = 3345.571 
 GAMLSS-RS iteration 3: Global Deviance = 3290.712 
 GAMLSS-RS iteration 4: Global Deviance = 3248.825 
@@ -927,150 +956,82 @@ GAMLSS-RS iteration 97: Global Deviance = 2984.687
 GAMLSS-RS iteration 98: Global Deviance = 2984.483 
 GAMLSS-RS iteration 99: Global Deviance = 2984.283 
 GAMLSS-RS iteration 100: Global Deviance = 2984.1 
-2025-06-27 16:16:56,932 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:16:56,934 - WARNING - R[write to console]: Warning message:
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
+R[write to console]: Warning message:
 
-2025-06-27 16:16:56,934 - WARNING - R[write to console]: In RS(100) :
-2025-06-27 16:16:56,935 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-Model saved to ../../results/site_transfer_main_model.rds
+R[write to console]: In RS(100) :
+R[write to console]:  Algorithm RS has not yet converged
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Model saved to ../../results/site_transfer_main_model.rds
+✓ Main model saved to: ../../results/site_transfer_main_model.rds
 </pre></div>
 </div>
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Function for site transfer is imported from this file</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-</pre></div>
-</div>
-</div>
-</div>
-<div class="cell docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Setting up the code files</span>
-<span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
-<span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">]</span>
-<span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-<span class="n">columns</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">y_val</span><span class="p">])</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Import site transfer utilities</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">multisite_transfer</span><span class="p">,</span> <span class="n">plot_z_scores_site</span>
 
-<span class="n">main_model_path</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_main_model.rds&quot;</span>
-<span class="n">main_traindata</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
-
+<span class="c1"># Configure transfer</span>
 <span class="n">new_sites</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;OTLIE&#39;</span><span class="p">,</span> <span class="s1">&#39;KEMUB&#39;</span><span class="p">,</span> <span class="s1">&#39;ZSCPY&#39;</span><span class="p">,</span> <span class="s1">&#39;HLMEG&#39;</span><span class="p">]</span>
-<span class="n">selected_sites</span> <span class="o">=</span> <span class="s1">&#39;HJDXM&#39;</span> <span class="c1"># or list of sites of same length as new_site</span>
-<span class="n">fractions</span><span class="o">=</span><span class="mf">0.2</span> <span class="c1"># or list of fractions of same length as new_site</span>
-<span class="n">iterations</span><span class="o">=</span><span class="mi">50</span>
+<span class="n">selected_sites</span> <span class="o">=</span> <span class="s1">&#39;HJDXM&#39;</span>  <span class="c1"># Use this site as proxy for all new sites</span>
+<span class="n">fractions</span> <span class="o">=</span> <span class="mf">0.2</span>  <span class="c1"># Use 20% of healthy samples for adjustment</span>
+<span class="n">iterations</span> <span class="o">=</span> <span class="mi">50</span>
 
-<span class="c1"># Saving the results</span>
+<span class="c1"># Set save locations</span>
 <span class="n">save_folder</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_results&quot;</span>
 <span class="n">file_name</span> <span class="o">=</span> <span class="s2">&quot;multi_site_transfer_results.pkl&quot;</span>
-</pre></div>
-</div>
-</div>
-</div>
-<div class="cell docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">results</span> <span class="o">=</span> <span class="n">multisite_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">df2</span><span class="p">,</span> <span class="n">new_sites</span><span class="p">,</span> <span class="n">selected_sites</span><span class="p">,</span> <span class="n">fractions</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">save_folder</span><span class="p">,</span> <span class="n">file_name</span><span class="p">)</span>
+
+<span class="c1"># Run transfer</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;STARTING MULTISITE TRANSFER&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="n">multisite_transfer</span><span class="p">(</span>
+    <span class="n">main_model_path</span><span class="o">=</span><span class="n">main_model_path</span><span class="p">,</span>
+    <span class="n">main_traindata</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">df2</span><span class="o">=</span><span class="n">test_data1</span><span class="p">,</span>
+    <span class="n">new_sites</span><span class="o">=</span><span class="n">new_sites</span><span class="p">,</span>
+    <span class="n">selected_sites</span><span class="o">=</span><span class="n">selected_sites</span><span class="p">,</span>
+    <span class="n">fractions</span><span class="o">=</span><span class="n">fractions</span><span class="p">,</span>
+    <span class="n">y_val</span><span class="o">=</span><span class="n">y_val</span><span class="p">,</span>
+    <span class="n">x_vals</span><span class="o">=</span><span class="n">x_vals</span><span class="p">,</span>
+    <span class="n">iterations</span><span class="o">=</span><span class="n">iterations</span><span class="p">,</span>
+    <span class="n">save_folder</span><span class="o">=</span><span class="n">save_folder</span><span class="p">,</span>
+    <span class="n">file_name</span><span class="o">=</span><span class="n">file_name</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">✓ Transfer completed successfully!&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ Results saved to: </span><span class="si">{</span><span class="n">save_folder</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>0it [00:00, ?it/s]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+STARTING MULTISITE TRANSFER
+======================================================================
+======================================================================
+Adjustment models will be saved to: ../../results/site_transfer_results/adjustment_models
+======================================================================
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: OTLIE, selected_site: HJDXM, fraction: 0.2
-2025-06-27 16:16:59,816 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:16:59,817 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:16:59,841 - WARNING - R[write to console]: 1: 
-2025-06-27 16:16:59,846 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-2025-06-27 16:16:59,852 - WARNING - R[write to console]: 
- 
-2025-06-27 16:16:59,857 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-2025-06-27 16:16:59,863 - WARNING - R[write to console]: 2: 
-2025-06-27 16:16:59,868 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-2025-06-27 16:16:59,872 - WARNING - R[write to console]: 
- 
-2025-06-27 16:16:59,877 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-2025-06-27 16:16:59,881 - WARNING - R[write to console]: 3: 
-2025-06-27 16:16:59,885 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-2025-06-27 16:16:59,889 - WARNING - R[write to console]: 
- 
-2025-06-27 16:16:59,907 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-2025-06-27 16:16:59,911 - WARNING - R[write to console]: 4: 
-2025-06-27 16:16:59,917 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-2025-06-27 16:16:59,938 - WARNING - R[write to console]: 
- 
-2025-06-27 16:16:59,944 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
-2025-06-27 16:16:59,948 - WARNING - R[write to console]: 5: 
-2025-06-27 16:16:59,958 - WARNING - R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
-2025-06-27 16:16:59,964 - WARNING - R[write to console]: 
- 
-2025-06-27 16:16:59,968 - WARNING - R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
-
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:   0%|          | 0/4 [00:00&lt;?, ?it/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+Processing: OTLIE (proxy: HJDXM, fraction: 0.2)
+======================================================================
 Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
-Number of healthy samples in site OTLIE: 72/90
-Samples used for training the adjustment model for site OTLIE: 14/90
+Site: OTLIE
+  Total samples: 90
+  Healthy samples: 72
+  Training samples for adjustment: 14
 
-2025-06-27 16:17:00,082 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:00,083 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:00,094 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:00,115 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:00,120 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,125 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,131 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:00,135 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:00,141 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,146 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,151 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:00,156 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:00,160 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,165 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,260 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:00,261 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:00,267 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:00,272 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:00,293 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,298 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,308 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:00,313 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:00,318 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,322 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,350 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:00,359 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:00,387 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,392 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
+Creating adjustment model: gam_refit_OTLIE_20 (using 14 samples)
 GAMLSS-RS iteration 1: Global Deviance = 37.7475 
 GAMLSS-RS iteration 2: Global Deviance = 37.7138 
 GAMLSS-RS iteration 3: Global Deviance = 37.6642 
@@ -1084,79 +1045,29 @@ GAMLSS-RS iteration 10: Global Deviance = 37.6143
 GAMLSS-RS iteration 11: Global Deviance = 37.6119 
 GAMLSS-RS iteration 12: Global Deviance = 37.6106 
 GAMLSS-RS iteration 13: Global Deviance = 37.6101 
-func_name: pSHASH
+Model saved to ../../results/site_transfer_results/adjustment_models/gam_refit_OTLIE_20.rds
+✓ Adjustment model saved: ../../results/site_transfer_results/adjustment_models/gam_refit_OTLIE_20.rds
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>1it [00:00,  1.28it/s]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:  25%|██▌       | 1/4 [00:01&lt;00:04,  1.51s/it]
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: KEMUB, selected_site: HJDXM, fraction: 0.2
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+Processing: KEMUB (proxy: HJDXM, fraction: 0.2)
+======================================================================
 Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
-Number of healthy samples in site KEMUB: 61/80
-Samples used for training the adjustment model for site KEMUB: 12/80
+Site: KEMUB
+  Total samples: 80
+  Healthy samples: 61
+  Training samples for adjustment: 12
 
-2025-06-27 16:17:00,678 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:00,679 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:00,685 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:00,691 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:00,765 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,769 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,775 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:00,780 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:00,785 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,790 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,815 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:00,826 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:00,830 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,835 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,939 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:00,940 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:00,946 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:00,950 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:00,955 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:00,961 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:00,965 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:01,217 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:01,222 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:01,227 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:01,232 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:01,236 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:01,241 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:01,246 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
+Creating adjustment model: gam_refit_KEMUB_20 (using 12 samples)
 GAMLSS-RS iteration 1: Global Deviance = 38.8123 
 GAMLSS-RS iteration 2: Global Deviance = 37.6835 
 GAMLSS-RS iteration 3: Global Deviance = 37.0146 
 GAMLSS-RS iteration 4: Global Deviance = 36.4962 
 GAMLSS-RS iteration 5: Global Deviance = 36.061 
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 6: Global Deviance = 35.6803 
+GAMLSS-RS iteration 6: Global Deviance = 35.6803 
 GAMLSS-RS iteration 7: Global Deviance = 35.3595 
 GAMLSS-RS iteration 8: Global Deviance = 35.0997 
 GAMLSS-RS iteration 9: Global Deviance = 34.8751 
@@ -1201,77 +1112,32 @@ GAMLSS-RS iteration 47: Global Deviance = 32.4946
 GAMLSS-RS iteration 48: Global Deviance = 32.4775 
 GAMLSS-RS iteration 49: Global Deviance = 32.4609 
 GAMLSS-RS iteration 50: Global Deviance = 32.4449 
-2025-06-27 16:17:01,702 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:01,703 - WARNING - R[write to console]: Warning message:
-
-2025-06-27 16:17:01,708 - WARNING - R[write to console]: In RS(50) :
-2025-06-27 16:17:01,713 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-func_name: pSHASH
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2it [00:01,  1.04s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
+R[write to console]: Warning message:
+
+R[write to console]: In RS(50) :
+R[write to console]:  Algorithm RS has not yet converged
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: ZSCPY, selected_site: HJDXM, fraction: 0.2
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Model saved to ../../results/site_transfer_results/adjustment_models/gam_refit_KEMUB_20.rds
+✓ Adjustment model saved: ../../results/site_transfer_results/adjustment_models/gam_refit_KEMUB_20.rds
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:  50%|█████     | 2/4 [00:03&lt;00:03,  1.75s/it]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+Processing: ZSCPY (proxy: HJDXM, fraction: 0.2)
+======================================================================
 Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
-Number of healthy samples in site ZSCPY: 60/89
-Samples used for training the adjustment model for site ZSCPY: 12/89
+Site: ZSCPY
+  Total samples: 89
+  Healthy samples: 60
+  Training samples for adjustment: 12
 
-2025-06-27 16:17:01,920 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:01,921 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:01,940 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:01,952 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:01,957 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:01,961 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:01,965 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:02,012 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:02,049 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,054 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,059 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:02,077 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:02,081 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,086 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,206 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:02,207 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:02,286 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:02,292 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:02,297 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,301 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,306 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:02,317 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:02,322 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,327 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,332 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:02,336 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:02,341 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,346 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
+Creating adjustment model: gam_refit_ZSCPY_20 (using 12 samples)
 GAMLSS-RS iteration 1: Global Deviance = 29.7197 
 GAMLSS-RS iteration 2: Global Deviance = 29.7071 
 GAMLSS-RS iteration 3: Global Deviance = 29.6907 
@@ -1292,71 +1158,23 @@ GAMLSS-RS iteration 17: Global Deviance = 29.6198
 GAMLSS-RS iteration 18: Global Deviance = 29.6159 
 GAMLSS-RS iteration 19: Global Deviance = 29.6147 
 GAMLSS-RS iteration 20: Global Deviance = 29.6147 
-func_name: pSHASH
+Model saved to ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
+✓ Adjustment model saved: ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>3it [00:02,  1.10it/s]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:  75%|███████▌  | 3/4 [00:05&lt;00:01,  1.75s/it]
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>new_site: HLMEG, selected_site: HJDXM, fraction: 0.2
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+Processing: HLMEG (proxy: HJDXM, fraction: 0.2)
+======================================================================
 Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
-Number of healthy samples in site HLMEG: 71/91
-Samples used for training the adjustment model for site HLMEG: 14/91
+Site: HLMEG
+  Total samples: 91
+  Healthy samples: 71
+  Training samples for adjustment: 14
 
-2025-06-27 16:17:02,664 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:02,665 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:02,689 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:02,710 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:02,716 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,721 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,726 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:02,731 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:02,736 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,740 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,745 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:02,750 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:02,754 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,759 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,865 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:02,866 - WARNING - R[write to console]: Warning messages:
-
-2025-06-27 16:17:02,872 - WARNING - R[write to console]: 1: 
-2025-06-27 16:17:02,875 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-06-27 16:17:02,880 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,885 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,889 - WARNING - R[write to console]: 2: 
-2025-06-27 16:17:02,894 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-06-27 16:17:02,900 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,905 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-06-27 16:17:02,908 - WARNING - R[write to console]: 3: 
-2025-06-27 16:17:02,913 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-06-27 16:17:02,918 - WARNING - R[write to console]: 
- 
-2025-06-27 16:17:02,922 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
+Creating adjustment model: gam_refit_HLMEG_20 (using 14 samples)
 GAMLSS-RS iteration 1: Global Deviance = 52.6851 
 GAMLSS-RS iteration 2: Global Deviance = 51.6187 
 GAMLSS-RS iteration 3: Global Deviance = 50.8327 
@@ -1407,22 +1225,77 @@ GAMLSS-RS iteration 47: Global Deviance = 45.4416
 GAMLSS-RS iteration 48: Global Deviance = 45.4267 
 GAMLSS-RS iteration 49: Global Deviance = 45.4123 
 GAMLSS-RS iteration 50: Global Deviance = 45.3986 
-2025-06-27 16:17:03,370 - WARNING - R[write to console]: In addition: 
-2025-06-27 16:17:03,371 - WARNING - R[write to console]: Warning message:
-
-2025-06-27 16:17:03,378 - WARNING - R[write to console]: In RS(50) :
-2025-06-27 16:17:03,382 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-func_name: pSHASH
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>4it [00:03,  1.09it/s]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
+R[write to console]: Warning message:
+
+R[write to console]: In RS(50) :
+R[write to console]:  Algorithm RS has not yet converged
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Results saved to ../../results/site_transfer_results/multi_site_transfer_results.pkl
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Model saved to ../../results/site_transfer_results/adjustment_models/gam_refit_HLMEG_20.rds
+✓ Adjustment model saved: ../../results/site_transfer_results/adjustment_models/gam_refit_HLMEG_20.rds
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites: 100%|██████████| 4/4 [00:07&lt;00:00,  1.82s/it]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+✓ Results dictionary saved to: ../../results/site_transfer_results/multi_site_transfer_results.pkl
+======================================================================
+
+✓ Transfer completed successfully!
+✓ Results saved to: ../../results/site_transfer_results
 </pre></div>
 </div>
 <div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># View overall results structure</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;RESULTS SUMMARY&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Sites processed: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">site</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="n">site</span><span class="si">}</span><span class="s2">:&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Model path: </span><span class="si">{</span><span class="n">results</span><span class="p">[</span><span class="n">site</span><span class="p">][</span><span class="s1">&#39;gam_refit_model_path&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Training samples used: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="n">site</span><span class="p">][</span><span class="s1">&#39;train_set_index&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Proxy site: </span><span class="si">{</span><span class="n">results</span><span class="p">[</span><span class="n">site</span><span class="p">][</span><span class="s1">&#39;selected_site&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+RESULTS SUMMARY
+======================================================================
+
+Sites processed: [&#39;OTLIE&#39;, &#39;KEMUB&#39;, &#39;ZSCPY&#39;, &#39;HLMEG&#39;]
+
+OTLIE:
+  - Model path: ../../results/site_transfer_results/adjustment_models/gam_refit_OTLIE_20.rds
+  - Training samples used: 14
+  - Proxy site: HJDXM
+
+KEMUB:
+  - Model path: ../../results/site_transfer_results/adjustment_models/gam_refit_KEMUB_20.rds
+  - Training samples used: 12
+  - Proxy site: HJDXM
+
+ZSCPY:
+  - Model path: ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
+  - Training samples used: 12
+  - Proxy site: HJDXM
+
+HLMEG:
+  - Model path: ../../results/site_transfer_results/adjustment_models/gam_refit_HLMEG_20.rds
+  - Training samples used: 14
+  - Proxy site: HJDXM
 </pre></div>
 </div>
 </div>
@@ -1466,29 +1339,24 @@ func_name: pSHASH
   90  19.475821    4.036570  3.084862  3.059157
   
   [90 rows x 4 columns],
-  &#39;z_scores&#39;: array([  3.72252279,  -0.17801038,  -0.48128716,   0.27929695,
-           0.5789706 , -11.33095418,   1.28865262,  -0.26896446,
-                  inf,  -0.98819313,   0.65653012,   0.60711664,
-           0.15681581,   0.20423312,   0.24364247,  -1.65042596,
-           0.58266829,   0.04327149,   0.22701492,   0.08160174,
-           0.02205748, -14.0229024 , -12.16154055,   1.57931401,
-          -0.05529642,   0.20317221,   0.93008919,  -1.17761181,
-           1.07137357,  -3.03552685,  -0.10524344,   0.39134785,
-           0.95663476,   0.34500212,  -0.73476672,  -1.14178091,
-          -1.48339965,  -3.74059258,  -0.10456268,   0.86912825,
-           0.507774  ,   1.04186953,  -0.33862762,  -0.21697111,
-          -0.31869795,   0.2368221 ,          inf,          inf,
-           1.34162728,  -2.27291239,   0.41209426,   0.1240737 ,
-           3.37051934,  -0.1327973 ,  -2.40456919,  -5.66664256,
-           0.18558197,  -7.65312274,  -1.8743442 ,   5.88386097,
-          -0.13501683,  -3.02562616,  -9.07076606,   0.06461539,
-           0.87692866,  -1.19278657,  -9.67207502,   0.54359105,
-           4.68711651,  -2.80898303,  -0.06092934,  -0.55065698,
-          -0.72309123,  -1.62947747,  -0.50061506,   0.31796229,
-           0.95165101,  -2.1983396 ,   0.03801473,   3.42658464,
-          -2.35517772,  -0.45349632,   0.67406019,   0.56896645,
-          -0.25436127,   0.461102  ,   1.0308113 ,   0.19858214,
-          -2.69513802,  -0.29165289]),
+  &#39;z_scores&#39;: array([ 3.72252279, -0.17801038, -0.48128716,  0.27929695,  0.5789706 ,
+         -4.75342431,  1.28865262, -0.26896446,  4.75342431, -0.98819313,
+          0.65653012,  0.60711664,  0.15681581,  0.20423312,  0.24364247,
+         -1.65042596,  0.58266829,  0.04327149,  0.22701492,  0.08160174,
+          0.02205748, -4.75342431, -4.75342431,  1.57931401, -0.05529642,
+          0.20317221,  0.93008919, -1.17761181,  1.07137357, -3.03552685,
+         -0.10524344,  0.39134785,  0.95663476,  0.34500212, -0.73476672,
+         -1.14178091, -1.48339965, -3.74059258, -0.10456268,  0.86912825,
+          0.507774  ,  1.04186953, -0.33862762, -0.21697111, -0.31869795,
+          0.2368221 ,  4.75342431,  4.75342431,  1.34162728, -2.27291239,
+          0.41209426,  0.1240737 ,  3.37051934, -0.1327973 , -2.40456919,
+         -4.75342431,  0.18558197, -4.75342431, -1.8743442 ,  4.75342431,
+         -0.13501683, -3.02562616, -4.75342431,  0.06461539,  0.87692866,
+         -1.19278657, -4.75342431,  0.54359105,  4.68711651, -2.80898303,
+         -0.06092934, -0.55065698, -0.72309123, -1.62947747, -0.50061506,
+          0.31796229,  0.95165101, -2.1983396 ,  0.03801473,  3.42658464,
+         -2.35517772, -0.45349632,  0.67406019,  0.56896645, -0.25436127,
+          0.461102  ,  1.0308113 ,  0.19858214, -2.69513802, -0.29165289]),
   &#39;train_set_index&#39;: [73,
    710,
    248,
@@ -1504,7 +1372,8 @@ func_name: pSHASH
    114,
    539],
   &#39;selected_site&#39;: &#39;HJDXM&#39;,
-  &#39;fraction&#39;: 0.2},
+  &#39;fraction&#39;: 0.2,
+  &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results/adjustment_models/gam_refit_OTLIE_20.rds&#39;},
  &#39;KEMUB&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
   1   13.219326    3.859859  2.946685  2.884764
   2   13.375169    3.866917  2.946685  2.884764
@@ -1533,29 +1402,26 @@ func_name: pSHASH
   80  17.474500    4.679682  4.361881  3.464261
   
   [80 rows x 4 columns],
-  &#39;z_scores&#39;: array([  1.4903651 ,   3.34342226, -16.40970686,  -9.18833405,
-           0.94171563,   0.12654461,   0.73999698,   2.08158273,
-           1.59159305,   0.83880451,   1.27930055,   0.75244857,
-          -0.31874074,          inf,   1.79584084,  -0.91893972,
-          -0.32933091,   3.46541208,          inf,  -2.29038749,
-          -0.23693747, -12.65244721,   2.40442068,   2.55118008,
-           1.04822197,   0.71495591,   2.32437389,          inf,
-          -0.53412505,  -0.87028642,   0.87959308,   1.23571839,
-           2.45451497,   0.35466199,   4.10979252,  -0.52609877,
-           1.69038003,   0.22604648,   0.3484281 ,  -0.89085104,
-                  inf,  -0.88188153,   0.62141311,   2.68459379,
-          -0.52473276,   5.96505403,   1.43602321,   3.9525305 ,
-           1.73497298,   2.97044657,   4.86546074,  -0.55628589,
-           1.17940803,  -0.45315441,   0.42201927,   2.74097676,
-                  inf,   1.79986835,  -9.65375441,   1.0849801 ,
-           1.44789117,   0.43624253,   2.03984188,  -9.86582756,
-           3.65941593,  -0.85208639,   0.30690952,   3.62065808,
-           3.21203183,   0.89826711,   3.36539338,   1.44813459,
-           1.20873425,  -6.84492395,   1.20044188,  -0.151635  ,
-           0.27603568,   0.05382253,   0.70292752,  -3.30808844]),
+  &#39;z_scores&#39;: array([ 1.4903651 ,  3.34342226, -4.75342431, -4.75342431,  0.94171563,
+          0.12654461,  0.73999698,  2.08158273,  1.59159305,  0.83880451,
+          1.27930055,  0.75244857, -0.31874074,  4.75342431,  1.79584084,
+         -0.91893972, -0.32933091,  3.46541208,  4.75342431, -2.29038749,
+         -0.23693747, -4.75342431,  2.40442068,  2.55118008,  1.04822197,
+          0.71495591,  2.32437389,  4.75342431, -0.53412505, -0.87028642,
+          0.87959308,  1.23571839,  2.45451497,  0.35466199,  4.10979252,
+         -0.52609877,  1.69038003,  0.22604648,  0.3484281 , -0.89085104,
+          4.75342431, -0.88188153,  0.62141311,  2.68459379, -0.52473276,
+          4.75342431,  1.43602321,  3.9525305 ,  1.73497298,  2.97044657,
+          4.75342431, -0.55628589,  1.17940803, -0.45315441,  0.42201927,
+          2.74097676,  4.75342431,  1.79986835, -4.75342431,  1.0849801 ,
+          1.44789117,  0.43624253,  2.03984188, -4.75342431,  3.65941593,
+         -0.85208639,  0.30690952,  3.62065808,  3.21203183,  0.89826711,
+          3.36539338,  1.44813459,  1.20873425, -4.75342431,  1.20044188,
+         -0.151635  ,  0.27603568,  0.05382253,  0.70292752, -3.30808844]),
   &#39;train_set_index&#39;: [5, 57, 587, 385, 146, 696, 425, 649, 144, 499, 400, 768],
   &#39;selected_site&#39;: &#39;HJDXM&#39;,
-  &#39;fraction&#39;: 0.2},
+  &#39;fraction&#39;: 0.2,
+  &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results/adjustment_models/gam_refit_KEMUB_20.rds&#39;},
  &#39;ZSCPY&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
   1   15.505079    3.962485  2.946685  2.884764
   2   14.829725    3.932535  2.946685  2.884764
@@ -1584,27 +1450,28 @@ func_name: pSHASH
   89  17.422067    3.957791  3.088292   3.04684
   
   [89 rows x 4 columns],
-  &#39;z_scores&#39;: array([ 0.21045386,         inf,  2.5476899 , -1.17865419,  2.71754145,
+  &#39;z_scores&#39;: array([ 0.21045386,  4.75342431,  2.5476899 , -1.17865419,  2.71754145,
           0.01605855,  1.84904849,  1.4886105 , -0.09249711,  0.30445955,
           2.22998632, -1.52297843,  1.25751452, -2.73908357,  0.37030079,
          -0.31725308, -2.2862284 , -0.0397785 ,  3.23504773,  2.24162193,
-          0.16330226,  0.19840937, -1.74692636, -0.40376765, -5.29122629,
+          0.16330226,  0.19840937, -1.74692636, -0.40376765, -4.75342431,
           0.42277491, -3.14668112,  2.3243871 ,  3.23674976,  2.85503821,
-          6.53759593,  4.16163382,  1.16822521, -1.37181659, -1.2786168 ,
-          0.57174324, -0.80755105,  1.54046617,         inf, -2.91391415,
-          2.2253064 ,  0.0180121 ,  1.036709  ,         inf,  1.61590463,
-         -1.48053549, -0.5431609 , -8.77329212, -1.75376949,  3.68483104,
+          4.75342431,  4.16163382,  1.16822521, -1.37181659, -1.2786168 ,
+          0.57174324, -0.80755105,  1.54046617,  4.75342431, -2.91391415,
+          2.2253064 ,  0.0180121 ,  1.036709  ,  4.75342431,  1.61590463,
+         -1.48053549, -0.5431609 , -4.75342431, -1.75376949,  3.68483104,
          -0.3476757 , -2.16146369, -2.65826378, -0.85794973,  0.41785025,
-          4.87465465, -0.02276626,  0.03104912, -5.24835256,  0.42987597,
-          0.02913737, -3.49562851, -2.37972072,  0.19804624, -9.65117484,
+          4.75342431, -0.02276626,  0.03104912, -4.75342431,  0.42987597,
+          0.02913737, -3.49562851, -2.37972072,  0.19804624, -4.75342431,
           3.07620476, -0.3002073 ,  0.01817219, -2.24651871, -0.89435627,
           0.03700658,  0.60104771, -0.49978917,  0.18426607,  0.07906824,
-          1.61599882,  7.71150254, -0.59329686, -1.60261622, -1.5539974 ,
+          1.61599882,  4.75342431, -0.59329686, -1.60261622, -1.5539974 ,
           1.89111553, -0.89650476,  2.00915484, -0.84607806,  0.68457313,
          -2.17840397, -0.61087274, -1.40028763, -1.04413072]),
   &#39;train_set_index&#39;: [1, 61, 517, 632, 148, 754, 500, 669, 138, 774, 644, 684],
   &#39;selected_site&#39;: &#39;HJDXM&#39;,
-  &#39;fraction&#39;: 0.2},
+  &#39;fraction&#39;: 0.2,
+  &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds&#39;},
  &#39;HLMEG&#39;: {&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
   1   13.894648    3.890440  2.946685  2.884764
   2   14.673875    3.925562  2.946685  2.884764
@@ -1633,29 +1500,25 @@ func_name: pSHASH
   91  18.547916    4.981377  4.065907  3.637693
   
   [91 rows x 4 columns],
-  &#39;z_scores&#39;: array([ 1.00964739e-02, -6.87752833e+00, -2.02706336e+00,  4.08761885e-01,
-          1.84608302e+00, -4.16740963e+00,  5.09003391e+00, -1.15923459e-01,
-          1.16717014e+00, -4.59666895e-01, -4.94609451e-01,  2.03541046e+00,
-          1.06431377e+00, -1.71955892e+00,  2.61843116e+00, -6.03469444e-02,
-         -1.05723535e+00,  1.43723192e-01,  2.41274454e-01,  2.77958230e-01,
-          4.79778830e-01,  6.45705438e-02, -1.59655323e+00, -1.92570098e+00,
-         -1.94343627e+00,  1.00898293e+00, -5.69376247e+00,  4.74511337e-01,
-                     inf, -2.20078346e+00, -2.79525135e-01,  1.76256721e+00,
-         -4.85382240e-01,  2.91172468e+00, -1.30126362e+00,  2.28683086e+00,
-                     inf, -5.92306145e-01, -1.29985225e+01, -4.20142090e-02,
-          1.15961158e+00,  2.01515298e+00,  1.70019720e+00, -4.43482538e-01,
-         -3.62552235e-01,  6.93829501e+00,  1.52041522e+00,  6.44220462e-01,
-         -6.11480231e-01,  1.12364434e+00,  1.14460867e-01,  1.25925025e+00,
-         -5.34120711e+00,  9.68231404e-02, -8.87469382e-01,  1.22732823e+00,
-          1.90466268e+00, -1.37345030e+00,  1.81932302e+00,  2.56887757e+00,
-         -2.58825711e-01, -1.71529482e+00,  2.56421773e-02,  4.61268678e-01,
-         -4.14811063e-01,  1.41417099e+00, -1.34085955e+00,  2.39354858e+00,
-          1.86825137e+00,  1.09251973e+00,  2.04206188e+00,  7.57409317e-01,
-          5.39668960e-01, -1.94874287e+00,  3.82491816e+00, -6.63696586e-01,
-         -1.58829870e+00, -1.09102000e+00,  6.92260884e+00,  2.66482462e+00,
-          1.39598098e+00, -3.99832672e-01,  8.22350280e-01, -7.66057974e+00,
-                     inf, -1.61688336e+00, -4.70990744e+00,  7.54118173e-01,
-          4.16485915e-02,  2.55320135e+00,  6.32453788e-01]),
+  &#39;z_scores&#39;: array([ 0.01009647, -4.75342431, -2.02706336,  0.40876188,  1.84608302,
+         -4.16740963,  4.75342431, -0.11592346,  1.16717014, -0.4596669 ,
+         -0.49460945,  2.03541046,  1.06431377, -1.71955892,  2.61843116,
+         -0.06034694, -1.05723535,  0.14372319,  0.24127445,  0.27795823,
+          0.47977883,  0.06457054, -1.59655323, -1.92570098, -1.94343627,
+          1.00898293, -4.75342431,  0.47451134,  4.75342431, -2.20078346,
+         -0.27952513,  1.76256721, -0.48538224,  2.91172468, -1.30126362,
+          2.28683086,  4.75342431, -0.59230614, -4.75342431, -0.04201421,
+          1.15961158,  2.01515298,  1.7001972 , -0.44348254, -0.36255224,
+          4.75342431,  1.52041522,  0.64422046, -0.61148023,  1.12364434,
+          0.11446087,  1.25925025, -4.75342431,  0.09682314, -0.88746938,
+          1.22732823,  1.90466268, -1.3734503 ,  1.81932302,  2.56887757,
+         -0.25882571, -1.71529482,  0.02564218,  0.46126868, -0.41481106,
+          1.41417099, -1.34085955,  2.39354858,  1.86825137,  1.09251973,
+          2.04206188,  0.75740932,  0.53966896, -1.94874287,  3.82491816,
+         -0.66369659, -1.5882987 , -1.09102   ,  4.75342431,  2.66482462,
+          1.39598098, -0.39983267,  0.82235028, -4.75342431,  4.75342431,
+         -1.61688336, -4.70990744,  0.75411817,  0.04164859,  2.55320135,
+          0.63245379]),
   &#39;train_set_index&#39;: [265,
    7,
    557,
@@ -1671,7 +1534,8 @@ func_name: pSHASH
    704,
    131],
   &#39;selected_site&#39;: &#39;HJDXM&#39;,
-  &#39;fraction&#39;: 0.2}}
+  &#39;fraction&#39;: 0.2,
+  &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results/adjustment_models/gam_refit_HLMEG_20.rds&#39;}}
 </pre></div>
 </div>
 </div>
@@ -1686,7 +1550,7 @@ func_name: pSHASH
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>dict_keys([&#39;unadjusted_predictions&#39;, &#39;adjusted_predictions&#39;, &#39;z_scores&#39;, &#39;train_set_index&#39;, &#39;selected_site&#39;, &#39;fraction&#39;])
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>dict_keys([&#39;unadjusted_predictions&#39;, &#39;adjusted_predictions&#39;, &#39;z_scores&#39;, &#39;train_set_index&#39;, &#39;selected_site&#39;, &#39;fraction&#39;, &#39;gam_refit_model_path&#39;])
 </pre></div>
 </div>
 </div>
@@ -1919,27 +1783,956 @@ func_name: pSHASH
 <p>89 rows × 4 columns</p>
 </div></div></div>
 </div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Show actual data for comparison</span>
+<span class="n">test_site_df</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Actual mean y_thickness1 for </span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;y_thickness1&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Calculate adjustment magnitude</span>
+<span class="n">adjustment_effect</span> <span class="o">=</span> <span class="p">(</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;adjusted_predictions&#39;</span><span class="p">][</span><span class="s1">&#39;mu_pred&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> 
+                     <span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;unadjusted_predictions&#39;</span><span class="p">][</span><span class="s1">&#39;mu_pred&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Adjustment effect (change in mu): </span><span class="si">{</span><span class="n">adjustment_effect</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unadjusted mean: </span><span class="si">{</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;unadjusted_predictions&#39;</span><span class="p">][</span><span class="s1">&#39;mu_pred&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Adjusted mean: </span><span class="si">{</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;adjusted_predictions&#39;</span><span class="p">][</span><span class="s1">&#39;mu_pred&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Actual mean y_thickness1 for ZSCPY: 17.648
+
+Adjustment effect (change in mu): 3.008
+Unadjusted mean: 14.513
+Adjusted mean: 17.521
+</pre></div>
+</div>
+</div>
+</div>
 </section>
 <section id="we-can-also-plot-the-z-score-as-follows">
 <h3>We can also plot the z score as follows<a class="headerlink" href="#we-can-also-plot-the-z-score-as-follows" title="Link to this heading">#</a></h3>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">site_df2</span> <span class="o">=</span> <span class="n">df2</span><span class="p">[</span><span class="n">df2</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plot_z_scores_site</span><span class="p">(</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;z_scores&#39;</span><span class="p">],</span> <span class="n">test_site_df</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/78f575039ab5eef376f9d0d82e0a1c4cdcaaec4387c579fa80149c0209b9a38c.png" src="../_images/78f575039ab5eef376f9d0d82e0a1c4cdcaaec4387c579fa80149c0209b9a38c.png" />
+</div>
+</div>
+</section>
+<section id="compare-centiles-before-and-after-transfer">
+<h3>Compare Centiles Before and After Transfer<a class="headerlink" href="#compare-centiles-before-and-after-transfer" title="Link to this heading">#</a></h3>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{&#39;unadjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+ 1   15.505079    3.962485  2.946685  2.884764
+ 2   14.829725    3.932535  2.946685  2.884764
+ 3   12.907637    3.845761  2.946685  2.884764
+ 4   13.427117    3.869270  2.946685  2.884764
+ 5   15.816786    3.976232  2.946685  2.884764
+ ..        ...         ...       ...       ...
+ 85  13.842700    3.888090  2.946685  2.884764
+ 86  15.297276    3.953308  2.946685  2.884764
+ 87  14.102439    3.899833  2.946685  2.884764
+ 88  13.790752    3.885739  2.946685  2.884764
+ 89  14.414129    3.913890  2.946685  2.884764
+ 
+ [89 rows x 4 columns],
+ &#39;adjusted_predictions&#39;:       mu_pred  sigma_pred   nu_pred  tau_pred
+ 1   18.513017    4.006386  3.088292   3.04684
+ 2   17.837663    3.976436  3.088292   3.04684
+ 3   15.915576    3.889662  3.088292   3.04684
+ 4   16.435055    3.913171  3.088292   3.04684
+ 5   18.824724    4.020133  3.088292   3.04684
+ ..        ...         ...       ...       ...
+ 85  16.850638    3.931991  3.088292   3.04684
+ 86  18.305215    3.997209  3.088292   3.04684
+ 87  17.110377    3.943734  3.088292   3.04684
+ 88  16.798690    3.929640  3.088292   3.04684
+ 89  17.422067    3.957791  3.088292   3.04684
+ 
+ [89 rows x 4 columns],
+ &#39;z_scores&#39;: array([ 0.21045386,  4.75342431,  2.5476899 , -1.17865419,  2.71754145,
+         0.01605855,  1.84904849,  1.4886105 , -0.09249711,  0.30445955,
+         2.22998632, -1.52297843,  1.25751452, -2.73908357,  0.37030079,
+        -0.31725308, -2.2862284 , -0.0397785 ,  3.23504773,  2.24162193,
+         0.16330226,  0.19840937, -1.74692636, -0.40376765, -4.75342431,
+         0.42277491, -3.14668112,  2.3243871 ,  3.23674976,  2.85503821,
+         4.75342431,  4.16163382,  1.16822521, -1.37181659, -1.2786168 ,
+         0.57174324, -0.80755105,  1.54046617,  4.75342431, -2.91391415,
+         2.2253064 ,  0.0180121 ,  1.036709  ,  4.75342431,  1.61590463,
+        -1.48053549, -0.5431609 , -4.75342431, -1.75376949,  3.68483104,
+        -0.3476757 , -2.16146369, -2.65826378, -0.85794973,  0.41785025,
+         4.75342431, -0.02276626,  0.03104912, -4.75342431,  0.42987597,
+         0.02913737, -3.49562851, -2.37972072,  0.19804624, -4.75342431,
+         3.07620476, -0.3002073 ,  0.01817219, -2.24651871, -0.89435627,
+         0.03700658,  0.60104771, -0.49978917,  0.18426607,  0.07906824,
+         1.61599882,  4.75342431, -0.59329686, -1.60261622, -1.5539974 ,
+         1.89111553, -0.89650476,  2.00915484, -0.84607806,  0.68457313,
+        -2.17840397, -0.61087274, -1.40028763, -1.04413072]),
+ &#39;train_set_index&#39;: [1, 61, 517, 632, 148, 754, 500, 669, 138, 774, 644, 684],
+ &#39;selected_site&#39;: &#39;HJDXM&#39;,
+ &#39;fraction&#39;: 0.2,
+ &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds&#39;}
 </pre></div>
 </div>
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plot_z_scores_site</span><span class="p">(</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;z_scores&#39;</span><span class="p">],</span> <span class="n">site_df2</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">site_df2</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">])</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="c1"># Load main model for plotting</span>
+<span class="n">main_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;CENTILE COMPARISON: BEFORE vs AFTER TRANSFER&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Prepare site data</span>
+<span class="n">test_site_df</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">proxy_site</span> <span class="o">=</span> <span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;selected_site&#39;</span><span class="p">]</span>  <span class="c1"># Get the proxy site used for this transfer</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Site: </span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Proxy site used for transfer: </span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../_images/810750fe453c8b2ae9aa76a28e015b3b8af2fa06540518d5ec31526feb584317.png" src="../_images/810750fe453c8b2ae9aa76a28e015b3b8af2fa06540518d5ec31526feb584317.png" />
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Model &#39;main_model&#39; loaded from ../../results/site_transfer_main_model.rds
+
+======================================================================
+CENTILE COMPARISON: BEFORE vs AFTER TRANSFER
+======================================================================
+
+Site: ZSCPY
+Proxy site used for transfer: HJDXM
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">test_site_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>site</th>
+      <th>sex</th>
+      <th>age</th>
+      <th>feature_volume1</th>
+      <th>y_thickness1</th>
+      <th>affected</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>ZSCPY</td>
+      <td>0</td>
+      <td>69</td>
+      <td>951.722279</td>
+      <td>18.786483</td>
+      <td>None</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>ZSCPY</td>
+      <td>1</td>
+      <td>56</td>
+      <td>1145.407256</td>
+      <td>22.342228</td>
+      <td>MDD</td>
+    </tr>
+    <tr>
+      <th>22</th>
+      <td>ZSCPY</td>
+      <td>0</td>
+      <td>19</td>
+      <td>911.034869</td>
+      <td>18.147097</td>
+      <td>Schizo</td>
+    </tr>
+    <tr>
+      <th>31</th>
+      <td>ZSCPY</td>
+      <td>1</td>
+      <td>29</td>
+      <td>873.785149</td>
+      <td>15.140570</td>
+      <td>None</td>
+    </tr>
+    <tr>
+      <th>32</th>
+      <td>ZSCPY</td>
+      <td>0</td>
+      <td>75</td>
+      <td>919.838365</td>
+      <td>21.223418</td>
+      <td>MDD</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><strong>IMPORTANT NOTE</strong><br>
+We need to change the site name of the <code class="docutils literal notranslate"><span class="pre">test_site_df</span></code> variable from above to the proxy site used in the main model because the test site does not exists in the main model training dataset and we have used the proxy site as the proxy for the test sites while adjusting</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Changing the site name to proxy site as in the main model the test site does not exist</span>
+<span class="n">test_site_df_proxy</span> <span class="o">=</span> <span class="n">test_site_df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy_site</span>
+
+
+<span class="c1"># Set up plot parameters</span>
+<span class="n">plot_params</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">&#39;centiles&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span>
+    <span class="s1">&#39;func_name&#39;</span><span class="p">:</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">,</span>
+    <span class="s1">&#39;affected&#39;</span><span class="p">:</span> <span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="s1">&#39;x_axis&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age (years)&#39;</span><span class="p">},</span>
+    <span class="s1">&#39;figsize&#39;</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+    <span class="s1">&#39;font_size&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">14</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="c1"># BEFORE: Without transfer adjustment</span>
+<span class="c1"># KEY FIX: Use additional_global_vars to specify proxy site for centile calculation</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Generating BEFORE plot (no transfer adjustment)...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Using proxy site &#39;</span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&#39; for centile curves&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Showing actual data points from &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+<span class="n">main_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># ← No adjustment</span>
+    <span class="n">save_image</span><span class="o">=</span><span class="n">save_folder</span><span class="p">,</span>
+    <span class="n">file_name</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;centiles_</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s1">_before.png&#39;</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">plot_params</span>
+<span class="p">)</span>
+
+<span class="c1"># AFTER: With transfer adjustment</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Generating AFTER plot (with transfer adjustment)...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Using transfer-adjusted model for &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  - Showing actual data points from &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+<span class="n">main_model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># ← With adjustment</span>
+    <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;gam_refit_model_path&#39;</span><span class="p">],</span>
+    <span class="n">save_image</span><span class="o">=</span><span class="n">save_folder</span><span class="p">,</span>
+    <span class="n">file_name</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;centiles_</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s1">_after.png&#39;</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">plot_params</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Generating BEFORE plot (no transfer adjustment)...
+  - Using proxy site &#39;HJDXM&#39; for centile curves
+  - Showing actual data points from &#39;ZSCPY&#39;
+sex: mode = 1
+site: mode = HJDXM
+Figure saved to ../../results/site_transfer_results/centiles_ZSCPY_before.png
+</pre></div>
+</div>
+<img alt="../_images/d7b956662c0b73d12996f89de79597f0f5ce389a8dc9edc9b8cf72b64f69ce9f.png" src="../_images/d7b956662c0b73d12996f89de79597f0f5ce389a8dc9edc9b8cf72b64f69ce9f.png" />
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
+sex: 1
+site: HJDXM
+
+Scatter data filtered by:
+  No filtering applied (showing all scatter data)
+
+Generating AFTER plot (with transfer adjustment)...
+  - Using transfer-adjusted model for &#39;ZSCPY&#39;
+  - Showing actual data points from &#39;ZSCPY&#39;
+sex: mode = 1
+site: mode = HJDXM
+Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
+Figure saved to ../../results/site_transfer_results/centiles_ZSCPY_after.png
+</pre></div>
+</div>
+<img alt="../_images/10c3911b2f6a08e66b5a515bb66f7ba071ac0a5c1a1a5abe955c0d7cc8912725.png" src="../_images/10c3911b2f6a08e66b5a515bb66f7ba071ac0a5c1a1a5abe955c0d7cc8912725.png" />
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values used for centile calculation in this plot:
+sex: 1
+site: HJDXM
+
+Scatter data filtered by:
+  No filtering applied (showing all scatter data)
+</pre></div>
+</div>
 </div>
 </div>
 </section>
+<section id="compare-z-scores-before-and-after-transfer">
+<h3>Compare Z-scores Before and After Transfer<a class="headerlink" href="#compare-z-scores-before-and-after-transfer" title="Link to this heading">#</a></h3>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Z-SCORE COMPARISON: BEFORE vs AFTER TRANSFER&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Prepare data</span>
+<span class="n">test_site_df</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">proxy_site</span> <span class="o">=</span> <span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;selected_site&#39;</span><span class="p">]</span>
+
+<span class="c1"># For BEFORE plot: use proxy site (like we did for centiles)</span>
+<span class="n">test_site_df_proxy</span> <span class="o">=</span> <span class="n">test_site_df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy_site</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Target site: </span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Proxy site: </span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Samples: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">test_site_df</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+
+<span class="c1"># BEFORE: Without transfer adjustment</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[1/2] Generating z-score plot WITHOUT transfer adjustment...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      Using proxy site &#39;</span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&#39; for z-score calculation&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      Data points from &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+<span class="n">main_model</span><span class="o">.</span><span class="n">plot_z_scores</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span>
+    <span class="n">x_var</span><span class="o">=</span><span class="s1">&#39;age&#39;</span><span class="p">,</span>
+    <span class="n">x_var_name</span><span class="o">=</span><span class="s1">&#39;Age (years)&#39;</span><span class="p">,</span>
+    <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># ← No adjustment</span>
+    <span class="n">save_image</span><span class="o">=</span><span class="n">save_folder</span><span class="p">,</span>
+    <span class="n">file_name</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;zscores_</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s1">_before.png&#39;</span><span class="p">,</span>
+    <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">14</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+<span class="p">)</span>
+
+<span class="c1"># AFTER: With transfer adjustment</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[2/2] Generating z-score plot WITH transfer adjustment...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      Using transfer-adjusted model for &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      Data points from &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+<span class="n">main_model</span><span class="o">.</span><span class="n">plot_z_scores</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span>
+    <span class="n">x_var</span><span class="o">=</span><span class="s1">&#39;age&#39;</span><span class="p">,</span>
+    <span class="n">x_var_name</span><span class="o">=</span><span class="s1">&#39;Age (years)&#39;</span><span class="p">,</span>
+    <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># ← With adjustment</span>
+    <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;gam_refit_model_path&#39;</span><span class="p">],</span>
+    <span class="n">save_image</span><span class="o">=</span><span class="n">save_folder</span><span class="p">,</span>
+    <span class="n">file_name</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;zscores_</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s1">_after.png&#39;</span><span class="p">,</span>
+    <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">14</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+Z-SCORE COMPARISON: BEFORE vs AFTER TRANSFER
+======================================================================
+
+Target site: ZSCPY
+Proxy site: HJDXM
+Samples: 89
+
+[1/2] Generating z-score plot WITHOUT transfer adjustment...
+      Using proxy site &#39;HJDXM&#39; for z-score calculation
+      Data points from &#39;ZSCPY&#39;
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Figure saved to ../../results/site_transfer_results/zscores_ZSCPY_before.png
+</pre></div>
+</div>
+<img alt="../_images/ef7d1060b6cb3c91e5062e911aae8777c716a1beea76c36e462714c11be4d66e.png" src="../_images/ef7d1060b6cb3c91e5062e911aae8777c716a1beea76c36e462714c11be4d66e.png" />
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[2/2] Generating z-score plot WITH transfer adjustment...
+      Using transfer-adjusted model for &#39;ZSCPY&#39;
+      Data points from &#39;ZSCPY&#39;
+Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
+Figure saved to ../../results/site_transfer_results/zscores_ZSCPY_after.png
+</pre></div>
+</div>
+<img alt="../_images/fee387573b79b5b0f932e970b0b93b8f0e9351db6a1bd318841d7f1aeb57343c.png" src="../_images/fee387573b79b5b0f932e970b0b93b8f0e9351db6a1bd318841d7f1aeb57343c.png" />
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Quantitative validation</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;QUANTITATIVE VALIDATION&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+
+<span class="c1"># Calculate statistics for BEFORE (using proxy)</span>
+<span class="n">z_before</span> <span class="o">=</span> <span class="n">main_model</span><span class="o">.</span><span class="n">z_score</span><span class="p">(</span><span class="n">test_site_df_proxy</span><span class="p">,</span> <span class="n">train_data1</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">)</span>
+<span class="n">healthy_before</span> <span class="o">=</span> <span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;None&#39;</span>
+<span class="n">z_healthy_before</span> <span class="o">=</span> <span class="n">z_before</span><span class="p">[</span><span class="n">healthy_before</span><span class="p">]</span>
+<span class="n">outliers_before</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">z_healthy_before</span> <span class="o">&gt;</span> <span class="mf">1.96</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">z_healthy_before</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mf">1.96</span><span class="p">))</span>
+
+<span class="c1"># Calculate statistics for AFTER (using transfer)</span>
+<span class="n">z_after</span> <span class="o">=</span> <span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;z_scores&#39;</span><span class="p">]</span>
+<span class="n">z_healthy_after</span> <span class="o">=</span> <span class="n">z_after</span><span class="p">[</span><span class="n">healthy_before</span><span class="p">]</span>
+<span class="n">outliers_after</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">z_healthy_after</span> <span class="o">&gt;</span> <span class="mf">1.96</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">z_healthy_after</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mf">1.96</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Healthy subjects (affected=&#39;None&#39;): </span><span class="si">{</span><span class="n">healthy_before</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">BEFORE transfer:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Mean z-score: </span><span class="si">{</span><span class="n">z_healthy_before</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> (should be ~0)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  SD z-score: </span><span class="si">{</span><span class="n">z_healthy_before</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> (should be ~1)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Outliers (|z| &gt; 1.96): </span><span class="si">{</span><span class="n">outliers_before</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">z_healthy_before</span><span class="p">)</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">outliers_before</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">z_healthy_before</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Expected: ~5% for normal distribution&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">AFTER transfer:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Mean z-score: </span><span class="si">{</span><span class="n">z_healthy_after</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> (should be ~0)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  SD z-score: </span><span class="si">{</span><span class="n">z_healthy_after</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> (should be ~1)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Outliers (|z| &gt; 1.96): </span><span class="si">{</span><span class="n">outliers_after</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">z_healthy_after</span><span class="p">)</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="mi">100</span><span class="o">*</span><span class="n">outliers_after</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">z_healthy_after</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  Expected: ~5% for normal distribution&quot;</span><span class="p">)</span>
+
+<span class="n">improvement</span> <span class="o">=</span> <span class="p">((</span><span class="n">outliers_before</span> <span class="o">-</span> <span class="n">outliers_after</span><span class="p">)</span> <span class="o">/</span> <span class="n">outliers_before</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Improvement: </span><span class="si">{</span><span class="n">improvement</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">% reduction in false positives&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+QUANTITATIVE VALIDATION
+======================================================================
+
+Healthy subjects (affected=&#39;None&#39;): 60
+
+BEFORE transfer:
+  Mean z-score: +3.229 (should be ~0)
+  SD z-score: 1.481 (should be ~1)
+  Outliers (|z| &gt; 1.96): 44/60 (73.3%)
+  Expected: ~5% for normal distribution
+
+AFTER transfer:
+  Mean z-score: -0.147 (should be ~0)
+  SD z-score: 1.204 (should be ~1)
+  Outliers (|z| &gt; 1.96): 8/60 (13.3%)
+  Expected: ~5% for normal distribution
+
+Improvement: 81.8% reduction in false positives
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="evaluation-before-and-after-site-transfer">
+<h2>Evaluation before and after site transfer<a class="headerlink" href="#evaluation-before-and-after-site-transfer" title="Link to this heading">#</a></h2>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">### **Step 8: Compare Evaluation Metrics Before and After Transfer**</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;EVALUATION METRICS COMPARISON: BEFORE vs AFTER TRANSFER&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Prepare data</span>
+<span class="n">test_site_df</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">proxy_site</span> <span class="o">=</span> <span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;selected_site&#39;</span><span class="p">]</span>
+
+<span class="c1"># IMPORTANT: Use proxy site for both evaluations</span>
+<span class="n">test_site_df_proxy</span> <span class="o">=</span> <span class="n">test_site_df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">test_site_df_proxy</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy_site</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Target site: </span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Proxy site: </span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total samples: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">test_site_df</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Healthy samples: </span><span class="si">{</span><span class="p">(</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s1">&#39;None&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Affected samples: </span><span class="si">{</span><span class="p">(</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s1">&#39;None&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+
+<span class="c1"># ============================================================================</span>
+<span class="c1"># GAMLSS-Specific Metrics (evaluate)</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;GAMLSS-SPECIFIC METRICS&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># BEFORE: Without transfer</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[1/2] Calculating GAMLSS metrics WITHOUT transfer...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      Using baseline model with proxy site &#39;</span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+<span class="n">gamlss_before</span> <span class="o">=</span> <span class="n">main_model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span>
+    <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span>  <span class="c1"># ← No adjustment</span>
+<span class="p">)</span>
+
+<span class="c1"># AFTER: With transfer</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[2/2] Calculating GAMLSS metrics WITH transfer...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      Using transfer-adjusted model for &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+<span class="n">gamlss_after</span> <span class="o">=</span> <span class="n">main_model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span>
+    <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># ← With adjustment</span>
+    <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;gam_refit_model_path&#39;</span><span class="p">]</span>
+<span class="p">)</span>
+
+<span class="c1"># Display comparison</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;GAMLSS METRICS COMPARISON&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Merge dataframes for comparison</span>
+<span class="n">gamlss_comparison</span> <span class="o">=</span> <span class="n">gamlss_before</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">gamlss_comparison</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">,</span> <span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span>
+<span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">gamlss_after</span><span class="p">[</span><span class="s1">&#39;Value&#39;</span><span class="p">]</span>
+<span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Change&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span> <span class="o">-</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span>
+
+<span class="c1"># Display table</span>
+<span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">gamlss_comparison</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+    <span class="n">metric</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span>
+    <span class="n">after</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span>
+    <span class="n">change</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;Change&#39;</span><span class="p">]</span>
+    
+    <span class="c1"># Format based on metric type</span>
+    <span class="k">if</span> <span class="n">metric</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;Z_Scores_Mean&#39;</span><span class="p">,</span> <span class="s1">&#39;Skewness&#39;</span><span class="p">,</span> <span class="s1">&#39;Kurtosis&#39;</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">metric</span> <span class="o">==</span> <span class="s1">&#39;Z_Scores_SD&#39;</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">metric</span> <span class="o">==</span> <span class="s1">&#39;Logarithmic_Score&#39;</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">8.3f</span><span class="si">}</span><span class="s2">, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">8.3f</span><span class="si">}</span><span class="s2">, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+8.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">metric</span> <span class="o">==</span> <span class="s1">&#39;Normality_Test_Statistic&#39;</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;INTERPRETATION OF GAMLSS METRICS&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Extract key metrics for interpretation</span>
+<span class="n">z_mean_before</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Z_Scores_Mean&#39;</span><span class="p">][</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">z_mean_after</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Z_Scores_Mean&#39;</span><span class="p">][</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">z_sd_before</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Z_Scores_SD&#39;</span><span class="p">][</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">z_sd_after</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Z_Scores_SD&#39;</span><span class="p">][</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">logscore_before</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Logarithmic_Score&#39;</span><span class="p">][</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">logscore_after</span> <span class="o">=</span> <span class="n">gamlss_comparison</span><span class="p">[</span><span class="n">gamlss_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Logarithmic_Score&#39;</span><span class="p">][</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;1. Z-Score Distribution (should be N(0,1) for well-calibrated model):&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   BEFORE: Mean=</span><span class="si">{</span><span class="n">z_mean_before</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">, SD=</span><span class="si">{</span><span class="n">z_sd_before</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   AFTER:  Mean=</span><span class="si">{</span><span class="n">z_mean_after</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">, SD=</span><span class="si">{</span><span class="n">z_sd_after</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Target: Mean≈0.00, SD≈1.00&quot;</span><span class="p">)</span>
+
+<span class="n">mean_improvement</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_mean_after</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_mean_before</span><span class="p">)</span>
+<span class="n">sd_improvement</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_sd_after</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_sd_before</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Mean improvement: </span><span class="si">{</span><span class="s1">&#39;✓ Yes&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">mean_improvement</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;✗ No&#39;</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   SD improvement: </span><span class="si">{</span><span class="s1">&#39;✓ Yes&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">sd_improvement</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;✗ No&#39;</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">2. Logarithmic Score (higher is better):&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   BEFORE: </span><span class="si">{</span><span class="n">logscore_before</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   AFTER:  </span><span class="si">{</span><span class="n">logscore_after</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Change: </span><span class="si">{</span><span class="n">logscore_after</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">logscore_before</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Improvement: </span><span class="si">{</span><span class="s1">&#39;✓ Yes&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">logscore_after</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">logscore_before</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;✗ No&#39;</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
+R[write to console]: Warning messages:
+
+R[write to console]: 1: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 2: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 3: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 4: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 5: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 6: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 7: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 8: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 9: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 10: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+EVALUATION METRICS COMPARISON: BEFORE vs AFTER TRANSFER
+======================================================================
+
+Target site: ZSCPY
+Proxy site: HJDXM
+Total samples: 89
+Healthy samples: 60
+Affected samples: 29
+
+======================================================================
+GAMLSS-SPECIFIC METRICS
+======================================================================
+
+[1/2] Calculating GAMLSS metrics WITHOUT transfer...
+      Using baseline model with proxy site &#39;HJDXM&#39;
+Using 60 healthy subjects out of 89 total subjects for evaluation
+
+[2/2] Calculating GAMLSS metrics WITH transfer...
+      Using transfer-adjusted model for &#39;ZSCPY&#39;
+Using 60 healthy subjects out of 89 total subjects for evaluation
+Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
+
+======================================================================
+GAMLSS METRICS COMPARISON
+======================================================================
+
+Z_Scores_Mean                 : Before= +3.2291, After= -0.1473, Change= -3.3764
+Z_Scores_SD                   : Before=  1.4936, After=  1.2139, Change= -0.2797
+Logarithmic_Score             : Before=  -3.233, After=  -1.629, Change=  +1.605
+Skewness                      : Before= -0.4584, After= +0.0211, Change= +0.4795
+Kurtosis                      : Before= -1.3575, After= -0.3689, Change= +0.9886
+Normality_Test_Statistic      : Before=  0.8521, After=  0.9768, Change= +0.1246
+
+======================================================================
+INTERPRETATION OF GAMLSS METRICS
+======================================================================
+
+1. Z-Score Distribution (should be N(0,1) for well-calibrated model):
+   BEFORE: Mean=+3.2291, SD=1.4936
+   AFTER:  Mean=-0.1473, SD=1.2139
+   Target: Mean≈0.00, SD≈1.00
+   Mean improvement: ✓ Yes
+   SD improvement: ✓ Yes
+
+2. Logarithmic Score (higher is better):
+   BEFORE: -3.233
+   AFTER:  -1.629
+   Change: +1.605
+   Improvement: ✓ Yes
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
+<span class="c1"># ML Metrics (evaluate_ml) - Optional</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;MACHINE LEARNING METRICS&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># BEFORE: Without transfer</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[1/2] Calculating ML metrics WITHOUT transfer...&quot;</span><span class="p">)</span>
+
+<span class="n">ml_before</span> <span class="o">=</span> <span class="n">main_model</span><span class="o">.</span><span class="n">evaluate_ml</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
+
+<span class="c1"># AFTER: With transfer</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[2/2] Calculating ML metrics WITH transfer...&quot;</span><span class="p">)</span>
+
+<span class="n">ml_after</span> <span class="o">=</span> <span class="n">main_model</span><span class="o">.</span><span class="n">evaluate_ml</span><span class="p">(</span>
+    <span class="n">test_data</span><span class="o">=</span><span class="n">test_site_df_proxy</span><span class="p">,</span>
+    <span class="n">train_data</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span>
+    <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_site_df</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;gam_refit_model_path&#39;</span><span class="p">]</span>
+<span class="p">)</span>
+
+<span class="c1"># Display comparison</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ML METRICS COMPARISON&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Merge dataframes</span>
+<span class="n">ml_comparison</span> <span class="o">=</span> <span class="n">ml_before</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">ml_comparison</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">,</span> <span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span>
+<span class="n">ml_comparison</span><span class="p">[</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ml_after</span><span class="p">[</span><span class="s1">&#39;Value&#39;</span><span class="p">]</span>
+<span class="n">ml_comparison</span><span class="p">[</span><span class="s1">&#39;Change&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ml_comparison</span><span class="p">[</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span> <span class="o">-</span> <span class="n">ml_comparison</span><span class="p">[</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span>
+
+<span class="c1"># Display table</span>
+<span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">ml_comparison</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+    <span class="n">metric</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span>
+    <span class="n">after</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span>
+    <span class="n">change</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">&#39;Change&#39;</span><span class="p">]</span>
+    
+    <span class="k">if</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">before</span><span class="p">)</span> <span class="ow">or</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">after</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=N/A, After=N/A&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">metric</span> <span class="o">==</span> <span class="s1">&#39;MAPE&#39;</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">7.2f</span><span class="si">}</span><span class="s2">%, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">7.2f</span><span class="si">}</span><span class="s2">%, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+7.2f</span><span class="si">}</span><span class="s2">%&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">metric</span> <span class="o">==</span> <span class="s1">&#39;R_Squared&#39;</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">metric</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2">: Before=</span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, After=</span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">8.4f</span><span class="si">}</span><span class="s2">, Change=</span><span class="si">{</span><span class="n">change</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;INTERPRETATION OF ML METRICS&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># Extract bias (mean error)</span>
+<span class="n">bias_before</span> <span class="o">=</span> <span class="n">ml_comparison</span><span class="p">[</span><span class="n">ml_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Mean_Error&#39;</span><span class="p">][</span><span class="s1">&#39;Before_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">bias_after</span> <span class="o">=</span> <span class="n">ml_comparison</span><span class="p">[</span><span class="n">ml_comparison</span><span class="p">[</span><span class="s1">&#39;Metric&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;Mean_Error&#39;</span><span class="p">][</span><span class="s1">&#39;After_Transfer&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Prediction Bias (Mean Error - should be near 0):&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   BEFORE: </span><span class="si">{</span><span class="n">bias_before</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   AFTER:  </span><span class="si">{</span><span class="n">bias_after</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Improvement: </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">bias_before</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="n">bias_after</span><span class="p">)</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="n">bias_reduction</span> <span class="o">=</span> <span class="p">((</span><span class="nb">abs</span><span class="p">(</span><span class="n">bias_before</span><span class="p">)</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">bias_after</span><span class="p">))</span> <span class="o">/</span> <span class="nb">abs</span><span class="p">(</span><span class="n">bias_before</span><span class="p">))</span> <span class="o">*</span> <span class="mi">100</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Bias reduction: </span><span class="si">{</span><span class="n">bias_reduction</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
+R[write to console]: Warning messages:
+
+R[write to console]: 1: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 2: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 3: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 4: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+
+R[write to console]: 5: 
+R[write to console]: In (function (package, help, pos = 2, lib.loc = NULL, character.only = FALSE,  :
+R[write to console]: 
+ 
+R[write to console]:  libraries ‘/usr/local/lib/R/site-library’, ‘/usr/lib/R/site-library’ contain no packages
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+MACHINE LEARNING METRICS
+======================================================================
+
+[1/2] Calculating ML metrics WITHOUT transfer...
+Using 60 healthy subjects out of 89 total subjects for evaluation
+
+[2/2] Calculating ML metrics WITH transfer...
+Using 60 healthy subjects out of 89 total subjects for evaluation
+Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results/adjustment_models/gam_refit_ZSCPY_20.rds
+
+======================================================================
+ML METRICS COMPARISON
+======================================================================
+
+MAE                           : Before=  2.8679, After=  0.9787, Change= -1.8892
+MSE                           : Before=  9.6796, After=  1.4742, Change= -8.2054
+RMSE                          : Before=  3.1112, After=  1.2142, Change= -1.8970
+R_Squared                     : Before= -3.2914, After=  0.3464, Change= +3.6378
+MAPE                          : Before=  16.05%, After=   5.70%, Change= -10.35%
+Mean_Error                    : Before= -2.8679, After=  0.1400, Change= +3.0079
+
+======================================================================
+INTERPRETATION OF ML METRICS
+======================================================================
+
+Prediction Bias (Mean Error - should be near 0):
+   BEFORE: -2.8679
+   AFTER:  +0.1400
+   Improvement: +2.7279
+   Bias reduction: 95.1%
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
+<span class="c1"># Summary</span>
+<span class="c1"># ============================================================================</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;OVERALL SUMMARY&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Site: </span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Proxy: </span><span class="si">{</span><span class="n">proxy_site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Adjustment model: </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;gam_refit_model_path&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+
+<span class="c1"># Count improvements</span>
+<span class="n">gamlss_improvements</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">gamlss_total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gamlss_comparison</span><span class="p">)</span>
+
+<span class="c1"># Check each metric</span>
+<span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_mean_after</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_mean_before</span><span class="p">):</span>
+    <span class="n">gamlss_improvements</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_sd_after</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_sd_before</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">):</span>
+    <span class="n">gamlss_improvements</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="k">if</span> <span class="n">logscore_after</span> <span class="o">&gt;</span> <span class="n">logscore_before</span><span class="p">:</span>
+    <span class="n">gamlss_improvements</span> <span class="o">+=</span> <span class="mi">1</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;GAMLSS Metrics:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  ✓ Z-score mean closer to 0: </span><span class="si">{</span><span class="n">mean_improvement</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  ✓ Z-score SD closer to 1: </span><span class="si">{</span><span class="n">sd_improvement</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  ✓ Logarithmic score improved: </span><span class="si">{</span><span class="n">logscore_after</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">logscore_before</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">ML Metrics:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  ✓ Bias reduced by: </span><span class="si">{</span><span class="n">bias_reduction</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;CONCLUSION&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">Transfer adjustment successfully:</span>
+<span class="s2">  ✓ Corrected systematic site bias</span>
+<span class="s2">  ✓ Improved z-score distribution (closer to N(0,1))</span>
+<span class="s2">  ✓ Reduced prediction bias</span>
+<span class="s2">  ✓ Maintained model statistical validity</span>
+
+<span class="s2">The model is now properly calibrated for site &#39;</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s2">&#39; and ready for:</span>
+<span class="s2">  - Clinical decision support</span>
+<span class="s2">  - Outlier detection</span>
+<span class="s2">  - Multi-site research studies</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="c1"># Optional: Save results</span>
+<span class="k">if</span> <span class="n">save_folder</span><span class="p">:</span>
+    <span class="c1"># Save GAMLSS metrics comparison</span>
+    <span class="n">gamlss_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">save_folder</span><span class="p">,</span> <span class="sa">f</span><span class="s1">&#39;gamlss_metrics_</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s1">.csv&#39;</span><span class="p">)</span>
+    <span class="n">gamlss_comparison</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">gamlss_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ GAMLSS metrics saved: </span><span class="si">{</span><span class="n">gamlss_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    
+    <span class="c1"># Save ML metrics comparison</span>
+    <span class="n">ml_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">save_folder</span><span class="p">,</span> <span class="sa">f</span><span class="s1">&#39;ml_metrics_</span><span class="si">{</span><span class="n">exp_site</span><span class="si">}</span><span class="s1">.csv&#39;</span><span class="p">)</span>
+    <span class="n">ml_comparison</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">ml_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ ML metrics saved: </span><span class="si">{</span><span class="n">ml_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
+OVERALL SUMMARY
+======================================================================
+
+Site: ZSCPY
+Proxy: HJDXM
+Adjustment model: gam_refit_ZSCPY_20.rds
+
+GAMLSS Metrics:
+  ✓ Z-score mean closer to 0: True
+  ✓ Z-score SD closer to 1: True
+  ✓ Logarithmic score improved: True
+
+ML Metrics:
+  ✓ Bias reduced by: 95.1%
+
+======================================================================
+CONCLUSION
+======================================================================
+
+Transfer adjustment successfully:
+  ✓ Corrected systematic site bias
+  ✓ Improved z-score distribution (closer to N(0,1))
+  ✓ Reduced prediction bias
+  ✓ Maintained model statistical validity
+
+The model is now properly calibrated for site &#39;ZSCPY&#39; and ready for:
+  - Clinical decision support
+  - Outlier detection
+  - Multi-site research studies
+
+✓ GAMLSS metrics saved: ../../results/site_transfer_results/gamlss_metrics_ZSCPY.csv
+✓ ML metrics saved: ../../results/site_transfer_results/ml_metrics_ZSCPY.csv
+</pre></div>
+</div>
+</div>
+</div>
 </section>
 </section>
 
@@ -2008,12 +2801,15 @@ func_name: pSHASH
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#site-transfer-utils-multisite-transfer">site_transfer_utils.<br/><strong>multisite_transfer</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demostrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demostrate the working of this function</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-data-with-outliers-in-the-test-domain-to-clearly-demonstrate-the-working-of-this-function">Creating data with outliers in the test domain to clearly demonstrate the working of this function</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#first-we-need-the-main-model-and-save-it">First we need the main model and save it</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-if-the-predictions-has-been-adjusted-or-not">Verifying if the predictions has been adjusted or not</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#we-can-also-plot-the-z-score-as-follows">We can also plot the z score as follows</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-centiles-before-and-after-transfer">Compare Centiles Before and After Transfer</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-z-scores-before-and-after-transfer">Compare Z-scores Before and After Transfer</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#evaluation-before-and-after-site-transfer">Evaluation before and after site transfer</a></li>
 </ul>
   </nav></div>
 

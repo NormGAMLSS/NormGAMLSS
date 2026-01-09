@@ -369,9 +369,9 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate">gamlass_main.Gamlss.<br/><strong>evaluate</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-ml">gamlass_main.Gamlss.<br/><strong>evaluate_ml</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-detailed">gamlass_main.Gamlss.<br/><strong>evaluate_detailed</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-evaluate">gamlss_main.Gamlss.<br/><strong>evaluate</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-evaluate-ml">gamlss_main.Gamlss.<br/><strong>evaluate_ml</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-evaluate-detailed">gamlss_main.Gamlss.<br/><strong>evaluate_detailed</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -385,8 +385,8 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="model-evaluation-metrics">
 <span id="model-evaluation"></span><h1>Model Evaluation Metrics<a class="headerlink" href="#model-evaluation-metrics" title="Link to this heading">#</a></h1>
-<section id="gamlass-main-gamlss-evaluate">
-<h2>gamlass_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
+<section id="gamlss-main-gamlss-evaluate">
+<h2>gamlss_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -410,12 +410,25 @@ document.write(`
             Whether to apply censoring for extreme values at 1st and 99th percentiles</p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
             Array indicating affected status for filtering to healthy subjects only. <br>
+            If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from test_data. <br>
+            If neither array nor column exists, assumes all subjects are healthy. <br>
             Supports multiple formats: <br>
             • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
             • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
             • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
               excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
-            If None, assumes all subjects are healthy (default is None)</p>
+            If None, assumes all subjects are healthy (default is None)  <br></p>
+<p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
+            Name of the column in test_data to use for identifying healthy subjects. <br>
+            Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
+            Supports the same formats as the <code class="docutils literal notranslate"><span class="pre">affected</span></code> array (None values, binary, strings).</p>
+<p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, use site transfer adjustments for predictions and z-scores. <br>
+            Requires <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code> to be provided.</p>
+<p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Path to saved adjustment model (.rds file). <br>
+            Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six evaluation metrics</p>
@@ -610,8 +623,8 @@ document.write(`
 </div></div></div>
 </div>
 </section>
-<section id="gamlass-main-gamlss-evaluate-ml">
-<h2>gamlass_main.Gamlss.<br><strong>evaluate_ml</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate-ml" title="Link to this heading">#</a></h2>
+<section id="gamlss-main-gamlss-evaluate-ml">
+<h2>gamlss_main.Gamlss.<br><strong>evaluate_ml</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate-ml" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -629,18 +642,31 @@ document.write(`
             DataFrame containing the test data for evaluation</p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
             Array indicating affected status for filtering to healthy subjects only. <br>
+            If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from test_data. <br>
+            If neither array nor column exists, assumes all subjects are healthy. <br>
             Supports multiple formats: <br>
             • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
             • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
             • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
               excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
-            If None, assumes all subjects are healthy (default is None)</p>
+            If None, assumes all subjects are healthy (default is None)  <br></p>
+<p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
+            Name of the column in test_data to use for identifying healthy subjects. <br>
+            Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
+            Supports the same formats as the <code class="docutils literal notranslate"><span class="pre">affected</span></code> array (None values, binary, strings).</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
             Whether to apply transformations for predictions</p>
 <p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
-            Whether to print detailed information during evaluation</p>
+            Whether to print detailed information during evaluation   <br></p>
+<p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, use site transfer adjustments for predictions and z-scores. <br>
+            Requires <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code> to be provided.</p>
+<p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Path to saved adjustment model (.rds file). <br>
+            Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six ML evaluation metrics</p>
@@ -715,8 +741,8 @@ document.write(`
 </div></div></div>
 </div>
 </section>
-<section id="gamlass-main-gamlss-evaluate-detailed">
-<h2>gamlass_main.Gamlss.<br><strong>evaluate_detailed</strong><a class="headerlink" href="#gamlass-main-gamlss-evaluate-detailed" title="Link to this heading">#</a></h2>
+<section id="gamlss-main-gamlss-evaluate-detailed">
+<h2>gamlss_main.Gamlss.<br><strong>evaluate_detailed</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate-detailed" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -729,12 +755,18 @@ document.write(`
             DataFrame containing the test data for evaluation</p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
             Array indicating affected status for filtering to healthy subjects only. <br>
+            If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from test_data. <br>
+            If neither array nor column exists, assumes all subjects are healthy. <br>
             Supports multiple formats: <br>
             • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
             • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
             • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
               excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
-            If None, assumes all subjects are healthy (default is None)</p>
+            If None, assumes all subjects are healthy (default is None)  <br></p>
+<p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
+            Name of the column in test_data to use for identifying healthy subjects. <br>
+            Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
+            Supports the same formats as the <code class="docutils literal notranslate"><span class="pre">affected</span></code> array (None values, binary, strings).</p>
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data used for model fitting</p>
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
@@ -744,7 +776,14 @@ document.write(`
 <p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
             Whether to apply transformations for ML predictions</p>
 <p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
-            Whether to print detailed information and interpretation guidance</p>
+            Whether to print detailed information and interpretation guidance  <br></p>
+<p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, use site transfer adjustments for predictions and z-scores. <br>
+            Requires <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code> to be provided.</p>
+<p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Path to saved adjustment model (.rds file). <br>
+            Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with three columns: ‘Category’, ‘Metric’, ‘Value’ containing all 14 evaluation metrics</p>
@@ -941,9 +980,9 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate">gamlass_main.Gamlss.<br/><strong>evaluate</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-ml">gamlass_main.Gamlss.<br/><strong>evaluate_ml</strong></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-evaluate-detailed">gamlass_main.Gamlss.<br/><strong>evaluate_detailed</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-evaluate">gamlss_main.Gamlss.<br/><strong>evaluate</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-evaluate-ml">gamlss_main.Gamlss.<br/><strong>evaluate_ml</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-evaluate-detailed">gamlss_main.Gamlss.<br/><strong>evaluate_detailed</strong></a></li>
 </ul>
   </nav></div>
 

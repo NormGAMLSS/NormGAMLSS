@@ -369,7 +369,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-centiles">gamlass_main.Gamlss.<br/><strong>plot_centiles</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-plot-centiles">gamlss_main.Gamlss.<br/><strong>plot_centiles</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -383,17 +383,18 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="centiles-plotting">
 <span id="id1"></span><h1>Centiles Plotting<a class="headerlink" href="#centiles-plotting" title="Link to this heading">#</a></h1>
-<section id="gamlass-main-gamlss-plot-centiles">
-<h2>gamlass_main.Gamlss.<br><strong>plot_centiles</strong><a class="headerlink" href="#gamlass-main-gamlss-plot-centiles" title="Link to this heading">#</a></h2>
+<section id="gamlss-main-gamlss-plot-centiles">
+<h2>gamlss_main.Gamlss.<br><strong>plot_centiles</strong><a class="headerlink" href="#gamlss-main-gamlss-plot-centiles" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_centiles</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">centiles</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span> 
               <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">variables_to_split</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
               <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age&#39;</span><span class="p">},</span> <span class="n">additional_global_vars</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
               <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">subset_scatter</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> 
               <span class="n">correction_col_name</span><span class="o">=</span><span class="s1">&#39;site&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
-              <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
+              <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+              <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>    Creates centile curve plots showing how the distribution changes across variables. Automatically calculates fixed values for all variables in <code class="docutils literal notranslate"><span class="pre">self.x_vals</span></code> (except x-axis variable) using mode for categorical and mean for continuous variables. Can create separate plots for different variable combinations when variables_to_split is specified.</p>
+<p>    Creates centile curve plots showing how the distribution changes across variables. Automatically calculates fixed values for all variables in <code class="docutils literal notranslate"><span class="pre">self.x_vals</span></code> (except x-axis variable) using mode for categorical and mean for continuous variables. Can create separate plots for different variable combinations when variables_to_split is specified. <strong>Supports site transfer adjustments for new sites not in training data.</strong></p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data</p>
@@ -406,7 +407,7 @@ document.write(`
 <p>        <strong>affected</strong> : <em><strong>numpy.ndarray</strong></em>, <em>optional</em> <br>
             Array indicating affected status for highlighting specific data points</p>
 <p>        <strong>variables_to_split</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
-            Dictionary of variables and values to create separate plots for each combination (e.g., {‘sex’: [‘male’, ‘female’]})</p>
+            Dictionary of variables and values to create separate plots for each combination (e.g., {‘sex’: [0, 1]})</p>
 <p>        <strong>x_axis</strong> : <em><strong>dict</strong></em>, <em>default={‘age’: ‘Age’}</em> <br>
             Dictionary mapping column name to display label for x-axis</p>
 <p>        <strong>additional_global_vars</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
@@ -431,9 +432,25 @@ document.write(`
             DPI for saved image</p>
 <p>        <strong>font_size</strong> : <em><strong>list</strong></em>, <em>default=[12, 10, 10, 8]</em> <br>
             Font sizes for [title, x-axis, y-axis, legend]</p>
+<p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, use site transfer adjustments for centile calculation. Enables plotting centiles for sites not present in training data by applying site-specific corrections.</p>
+<p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Path to saved adjustment model (.rds file). Required if use_transfer=True. <br>
+            Obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results as <code class="docutils literal notranslate"><span class="pre">results[site]['gam_refit_model_path']</span></code>. <br>
+            Format: <code class="docutils literal notranslate"><span class="pre">{folder}/adjustment_models/gam_refit_{site}_{fraction_pct}.rds</span></code></p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
-            Displays centile plots with optional scatter data from test set. Automatically calculates and displays fixed values used for centile calculation. When plot_all_data=False, shows which variables were used for scatter data filtering.</p>
+            Displays centile plots with optional scatter data from test set. Automatically calculates and displays fixed values used for centile calculation. When plot_all_data=False, shows which variables were used for scatter data filtering. When use_transfer=True, adds “(Transfer Adjusted)” to plot title.</p>
+<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Transfer Usage Notes:</strong></span></p>
+<p>        <strong>Site Transfer Workflow:</strong> <br>
+        1. Run <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> to create site-specific adjustment models <br>
+        2. Get model path from results: <code class="docutils literal notranslate"><span class="pre">results[site]['gam_refit_model_path']</span></code> <br>
+        3. Use proxy site in <code class="docutils literal notranslate"><span class="pre">additional_global_vars</span></code> (site model was trained on) <br>
+        4. Set <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and provide <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code></p>
+<p>        <strong>Without Transfer (use_transfer=False):</strong> <br>
+        Centiles calculated using baseline model → May be biased for new sites</p>
+<p>        <strong>With Transfer (use_transfer=True):</strong> <br>
+        Centiles calculated with site-specific adjustments → Corrects systematic bias</p>
 <br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
@@ -686,7 +703,7 @@ Scatter data filtered by:
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-centiles">gamlass_main.Gamlss.<br/><strong>plot_centiles</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-plot-centiles">gamlss_main.Gamlss.<br/><strong>plot_centiles</strong></a></li>
 </ul>
   </nav></div>
 

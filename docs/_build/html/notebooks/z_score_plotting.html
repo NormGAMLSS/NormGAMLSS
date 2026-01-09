@@ -369,7 +369,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-z-scores">gamlass_main.Gamlss.<br/><strong>plot_z_scores</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-plot-z-scores">gamlss_main.Gamlss.<br/><strong>plot_z_scores</strong></a></li>
 </ul>
             </nav>
         </div>
@@ -383,15 +383,16 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="z-score-plotting">
 <span id="id1"></span><h1>Z-Score Plotting<a class="headerlink" href="#z-score-plotting" title="Link to this heading">#</a></h1>
-<section id="gamlass-main-gamlss-plot-z-scores">
-<h2>gamlass_main.Gamlss.<br><strong>plot_z_scores</strong><a class="headerlink" href="#gamlass-main-gamlss-plot-z-scores" title="Link to this heading">#</a></h2>
+<section id="gamlss-main-gamlss-plot-z-scores">
+<h2>gamlss_main.Gamlss.<br><strong>plot_z_scores</strong><a class="headerlink" href="#gamlss-main-gamlss-plot-z-scores" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_z_scores</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
               <span class="n">x_var</span><span class="o">=</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="n">x_var_name</span><span class="o">=</span><span class="s1">&#39;Age&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="mi">5</span><span class="p">),</span> 
               <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
-              <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+              <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+              <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>    Creates a scatter plot of z-scores against a specified variable with reference percentile lines (±1.96 and 0). Points beyond ±1.96 are considered statistical outliers. Affected status can be color-coded.</p>
+<p>    Creates a scatter plot of z-scores against a specified variable with reference percentile lines (±1.96 and 0). Points beyond ±1.96 are considered statistical outliers. Affected status can be color-coded. <strong>Supports site transfer adjustments for accurate z-score calculation on new sites.</strong></p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data</p>
@@ -417,9 +418,14 @@ document.write(`
             Font sizes for [title, x-axis, y-axis, legend]</p>
 <p>        <strong>title</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Custom plot title</p>
+<p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, use site transfer adjustments for z-score calculation. Essential for accurate z-scores on sites not in training data.</p>
+<p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Path to saved adjustment model (.rds file). Required if use_transfer=True. <br>
+            Obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results as <code class="docutils literal notranslate"><span class="pre">results[site]['gam_refit_model_path']</span></code>.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
-            Displays the plot and optionally saves it</p>
+            Displays the plot and optionally saves it. When use_transfer=True, adds “(Transfer Adjusted)” to plot title.</p>
 <br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
@@ -515,7 +521,7 @@ document.write(`
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlass-main-gamlss-plot-z-scores">gamlass_main.Gamlss.<br/><strong>plot_z_scores</strong></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gamlss-main-gamlss-plot-z-scores">gamlss_main.Gamlss.<br/><strong>plot_z_scores</strong></a></li>
 </ul>
   </nav></div>
 
