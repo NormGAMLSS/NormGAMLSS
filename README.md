@@ -25,11 +25,18 @@ install.packages("gamlss")
 
 Now you're ready to use the GAMLSS package in Python!
 
+### 3. Install project in editable mode (developer use)
+To make the package importable outside of the repository, run the following command from the project root:
+
+```bash
+python -m pip install -e .
+```
+
 ## Usage
 Here's a basic example of how to use the GAMLSS package:
 
 ```python
-from gamlass_main import Gamlss
+from functions import Gamlss
 
 # Create an instance of the Gamlss class
 model = Gamlss(model_name='my_model', x_vals=['age', 'sex', 'site'], y_val='outcome')

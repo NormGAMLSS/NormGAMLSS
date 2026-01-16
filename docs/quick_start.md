@@ -13,9 +13,9 @@ import rpy2.robjects as robjects
 from rpy2.robjects.packages import importr
 
 # Import GAMLSS functions (adjust path as needed)
-from gamlass_main import Gamlss
-from utils import *
-from model_utils import *
+from functions import Gamlss
+from functions.utils import *
+from functions.model_utils import *
 
 # Setup R environment
 import os
