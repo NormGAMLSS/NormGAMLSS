@@ -12,7 +12,7 @@ import pandas as pd
 import rpy2.robjects as robjects
 from rpy2.robjects.packages import importr
 
-# Import GAMLSS functions (adjust path as needed)
+# Import GAMLSS functions
 from functions import Gamlss
 from functions.utils import *
 from functions.model_utils import *

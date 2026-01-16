@@ -128,11 +128,33 @@ cd GAMLSS-python
 ```
 
 ### Option 2: Download Package Files
-Download and extract the package files to your working directory. Ensure you have:
-- `gamlass_main.py` - Core GAMLSS class
-- `utils.py` - Utility functions  
-- `model_utils.py` - Model comparison tools
-- `site_transfer_utils.py` - Multi-site transfer functions
+Download and extract the package files to your working directory. The main package is organized in the `functions/` directory with:
+- `functions/gamlss_main.py` - Core GAMLSS class
+- `functions/utils.py` - Utility functions
+- `functions/model_utils.py` - Model comparison tools
+- `functions/site_transfer_utils.py` - Multi-site transfer functions
+- `functions/__init__.py` - Package initialization
+
+
+### Step 6: Install the Package
+
+To make the package importable from anywhere, install it in editable mode from the repository root:
+```bash
+cd GAMLSS-python
+pip install -e .
+```
+
+This allows you to import the package without needing to manually set Python paths:
+```python
+from functions import Gamlss
+from functions.gamlss_main import *
+from functions.utils import *
+from functions.model_utils import *
+from functions.site_transfer_utils import *
+
+```
+
+**Note:** After installation, restart your Python kernel or Jupyter notebook to recognize the new package.
 
 ## Troubleshooting Common Issues
 

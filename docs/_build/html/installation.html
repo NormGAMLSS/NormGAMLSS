@@ -392,6 +392,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-download-gamlss-python-package">Step 5: Download GAMLSS Python Package</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-1-clone-from-repository">Option 1: Clone from Repository</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-2-download-package-files">Option 2: Download Package Files</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-install-the-package">Step 6: Install the Package</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting-common-issues">Troubleshooting Common Issues</a><ul class="nav section-nav flex-column">
@@ -558,13 +559,32 @@ pip<span class="w"> </span>install<span class="w"> </span>multiprocessing
 </section>
 <section id="option-2-download-package-files">
 <h3>Option 2: Download Package Files<a class="headerlink" href="#option-2-download-package-files" title="Link to this heading">#</a></h3>
-<p>Download and extract the package files to your working directory. Ensure you have:</p>
+<p>Download and extract the package files to your working directory. The main package is organized in the <code class="docutils literal notranslate"><span class="pre">functions/</span></code> directory with:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">gamlass_main.py</span></code> - Core GAMLSS class</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">utils.py</span></code> - Utility functions</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">model_utils.py</span></code> - Model comparison tools</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">site_transfer_utils.py</span></code> - Multi-site transfer functions</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">functions/gamlss_main.py</span></code> - Core GAMLSS class</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">functions/utils.py</span></code> - Utility functions</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">functions/model_utils.py</span></code> - Model comparison tools</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">functions/site_transfer_utils.py</span></code> - Multi-site transfer functions</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">functions/__init__.py</span></code> - Package initialization</p></li>
 </ul>
+</section>
+<section id="step-6-install-the-package">
+<h3>Step 6: Install the Package<a class="headerlink" href="#step-6-install-the-package" title="Link to this heading">#</a></h3>
+<p>To make the package importable from anywhere, install it in editable mode from the repository root:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>GAMLSS-python
+pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</pre></div>
+</div>
+<p>This allows you to import the package without needing to manually set Python paths:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functions.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functions.utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functions.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functions.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+
+</pre></div>
+</div>
+<p><strong>Note:</strong> After installation, restart your Python kernel or Jupyter notebook to recognize the new package.</p>
 </section>
 </section>
 <section id="troubleshooting-common-issues">
@@ -764,6 +784,7 @@ jupyter<span class="w"> </span>notebook
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-download-gamlss-python-package">Step 5: Download GAMLSS Python Package</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-1-clone-from-repository">Option 1: Clone from Repository</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-2-download-package-files">Option 2: Download Package Files</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-install-the-package">Step 6: Install the Package</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting-common-issues">Troubleshooting Common Issues</a><ul class="nav section-nav flex-column">
