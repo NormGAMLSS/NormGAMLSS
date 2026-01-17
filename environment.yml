@@ -1,0 +1,17 @@
+name: gamlss
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - r-base
+  - r-essentials
+  - rpy2
+  - ipykernel
+  - numpy=1.26.4
+  - pandas=2.2.1
+  - scipy=1.14.1
+  - matplotlib=3.9.2
+  - tqdm=4.66.2
+  - ipython=8.27.0
+  - nilearn=0.11.0
