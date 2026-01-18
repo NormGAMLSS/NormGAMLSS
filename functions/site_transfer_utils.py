@@ -18,7 +18,7 @@ utils = importr('utils')
 grdevices = importr('grDevices')
 
 # Import from other modules (adjust path as needed)
-from .gamlss_main import Gamlss
+from functions.gamlss_main import Gamlss
 
 # Set R library path
 os.environ["R_LIBS_USER"] = "/usr/local/lib/R/site-library"
@@ -231,9 +231,10 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
 
 def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site, 
                   fraction, y_val, x_vals, iterations=100, save_folder=None,
-                  affected=None, affected_col_name='affected'):
+                  affected=None, affected_col_name='affected',
+                  sampling_strategy='stratified_age', sampling_params=None):
     """
-    Perform site transfer for a single new site.
+    Perform site transfer for a single new site with configurable sampling strategy.
     
     Parameters:
     - main_model_path (str): Path to the main GAMLSS model
@@ -246,8 +247,16 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     - x_vals (list of str): List of predictor variable names
     - iterations (int): Number of iterations for the adjustment model (default=100)
     - save_folder (str, optional): Folder to save the adjustment model
-    - affected (array-like, optional): Array indicating affected status. If None, uses affected_col_name column from df2.
-    - affected_col_name (str): Name of the column to look for affected status if affected is None (default='affected')
+    - affected (array-like, optional): Array indicating affected status
+    - affected_col_name (str): Name of the column to look for affected status (default='affected')
+    - sampling_strategy (str): Sampling strategy to use (default='stratified_age')
+        Options: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'
+    - sampling_params (dict, optional): Parameters for the sampling strategy
+        For 'random': {'random_state': 42}
+        For 'stratified_age': {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
+        For 'uniform_age': {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
+        For 'stratified_multi': {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
+                                  'n_age_bins': 5, 'random_state': 42}
     
     Returns:
     - predictions_df (pandas.DataFrame): Original predictions for the new site
@@ -256,7 +265,19 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     - train_set_index (list): Indices used for training adjustment model
     - gam_refit_model_path (str or None): Path to saved adjustment model
     """
-
+    
+    # Set default sampling parameters if not provided
+    if sampling_params is None:
+        if sampling_strategy == 'random':
+            sampling_params = {'random_state': 42}
+        elif sampling_strategy == 'stratified_age':
+            sampling_params = {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
+        elif sampling_strategy == 'uniform_age':
+            sampling_params = {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
+        elif sampling_strategy == 'stratified_multi':
+            sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
+                              'n_age_bins': 5, 'random_state': 42}
+    
     # Load the main model
     main_model = Gamlss.load_model(main_model_path)
     
@@ -264,19 +285,30 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     columns = x_vals + [y_val]
     site_data = df2[df2['site'] == new_site]
     
-    # Filter for healthy subjects using the flexible function
-    healthy_samples = _filter_healthy_subjects(site_data, affected=affected, affected_col_name=affected_col_name)
+    # Filter for healthy subjects
+    healthy_samples = _filter_healthy_subjects(site_data, affected=affected, 
+                                               affected_col_name=affected_col_name)
     
-    # Sample from healthy subjects
-    num_samples = int(len(healthy_samples) * fraction)
-    site_sub_data = healthy_samples.sample(n=num_samples, random_state=42)
+    # Apply sampling strategy
+    site_sub_data = _apply_sampling_strategy(healthy_samples, fraction, 
+                                             sampling_strategy, sampling_params)
+    
     train_set_index = list(site_sub_data.index)
     site_sub_data = site_sub_data.reset_index(drop=True)
     
-    print(f"Site: {new_site}")
+    # Print sampling summary
+    print(f"Site: {new_site} | Strategy: {sampling_strategy}")
     print(f"  Total samples: {len(site_data)}")
     print(f"  Healthy samples: {len(healthy_samples)}")
-    print(f"  Training samples for adjustment: {num_samples}")
+    print(f"  Training samples for adjustment: {len(site_sub_data)}")
+    
+    # Print age coverage if age column exists
+    age_col = sampling_params.get('age_col', 'age')
+    if age_col in site_sub_data.columns:
+        print(f"  Age range in sample: [{site_sub_data[age_col].min():.1f}, "
+              f"{site_sub_data[age_col].max():.1f}]")
+        print(f"  Age range in full healthy data: [{healthy_samples[age_col].min():.1f}, "
+              f"{healthy_samples[age_col].max():.1f}]")
     print()
     
     # Prepare data for prediction (using proxy site)
@@ -304,17 +336,17 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             r_data = robjects.conversion.py2rpy(new_site_subpred[f'{param}_pred'])
             robjects.globalenv[f'{param}_pred_temp'] = r_data
     
-    # **CREATE UNIQUE MODEL NAME with site and sample count**
-    fraction_pct = int(fraction * 100)  # Convert 0.2 → 20
+    # Create unique model name with site and sample count
+    fraction_pct = int(fraction * 100)
     gam_refit_name = f'gam_refit_{new_site}_{fraction_pct}'
-    print(f"Creating adjustment model: {gam_refit_name} (using {num_samples} samples)")
+    print(f"Creating adjustment model: {gam_refit_name} (using {len(site_sub_data)} samples)")
 
     # Generate R code for adjustment model
     r_code = f"""
     model <- gamlss(y ~ 1 + {create_offset_term('mu', find_link(main_model.model_name, param='mu'), suffix="_pred_temp")},
     """
 
-    for param in param_names[1:]:  # Skip 'mu' as already included
+    for param in param_names[1:]:
         r_code += f"{param}.formula = ~ 1 + {create_offset_term(param, find_link(main_model.model_name, param=param), suffix='_pred_temp')},\n"
 
     r_code = r_code.rstrip('\n')
@@ -335,7 +367,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     for param in param_names:
         robjects.r(f'rm({param}_pred_temp)')
     
-    # Apply adjustments (model is currently in R environment)
+    # Apply adjustments
     adjusted_predictions = adjust_predictions(predictions_df, gam_refit_name)
     
     # Calculate z-scores
@@ -343,7 +375,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         adjusted_predictions, site_data1, y_val, func_name=family
     )
     
-    # **SAVE MODEL if save_folder provided**
+    # Save model if save_folder provided
     gam_refit_model_path = None
     if save_folder is not None:
         if not os.path.exists(save_folder):
@@ -352,10 +384,11 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         gamlss_model_refit.save_model(gam_refit_model_path)
         print(f"✓ Adjustment model saved: {gam_refit_model_path}")
     
-    # **CLEAN UP R object to free memory**
-    del gamlss_model_refit  # Triggers __del__ which removes from R environment
+    # Clean up R object to free memory
+    del gamlss_model_refit
     
     return predictions_df, adjusted_predictions, z_scores, train_set_index, gam_refit_model_path
+
 
 
 # ============================================================================
@@ -364,9 +397,10 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
 
 def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected_sites, 
                        fractions, y_val, x_vals, iterations=100, save_folder=None, 
-                       file_name=None, affected=None, affected_col_name='affected'):
+                       file_name=None, affected=None, affected_col_name='affected',
+                       sampling_strategy='stratified_age', sampling_params=None):
     """
-    Perform site transfer for multiple new sites and save adjustment models.
+    Perform site transfer for multiple new sites with configurable sampling.
     
     Parameters:
     - main_model_path (str): Path to the main GAMLSS model
@@ -380,18 +414,14 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - iterations (int): Number of iterations for adjustment model (default=100)
     - save_folder (str, optional): Folder to save models and results
     - file_name (str, optional): File name to save results dictionary
-    - affected (array-like, optional): Array indicating affected status for all of df2. If None, uses affected_col_name column from df2.
-    - affected_col_name (str): Name of the column to look for affected status if affected is None (default='affected')
+    - affected (array-like, optional): Array indicating affected status for all of df2
+    - affected_col_name (str): Column name for affected status (default='affected')
+    - sampling_strategy (str): Sampling strategy to use (default='stratified_age')
+        Options: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'
+    - sampling_params (dict, optional): Parameters for the sampling strategy (see site_transfer)
     
     Returns:
-    - dict: Dictionary with results for each new site, including:
-        - 'unadjusted_predictions': Original predictions
-        - 'adjusted_predictions': Site-adjusted predictions
-        - 'z_scores': Z-scores from adjusted predictions
-        - 'train_set_index': Indices used for training
-        - 'selected_site': Proxy site used
-        - 'fraction': Fraction of data used
-        - 'gam_refit_model_path': Path to saved adjustment model
+    - dict: Dictionary with results for each new site
     """
     
     # Ensure selected_sites and fractions are lists
@@ -403,7 +433,19 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     assert len(new_sites) == len(selected_sites) == len(fractions), \
         "Length mismatch: new_sites, selected_sites, and fractions must have same length"
     
-    # **CREATE MODELS SUBFOLDER**
+    # Set default sampling parameters if not provided
+    if sampling_params is None:
+        if sampling_strategy == 'random':
+            sampling_params = {'random_state': 42}
+        elif sampling_strategy == 'stratified_age':
+            sampling_params = {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
+        elif sampling_strategy == 'uniform_age':
+            sampling_params = {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
+        elif sampling_strategy == 'stratified_multi':
+            sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
+                              'n_age_bins': 5, 'random_state': 42}
+    
+    # Create models subfolder
     models_folder = None
     if save_folder is not None:
         models_folder = os.path.join(save_folder, 'adjustment_models')
@@ -411,6 +453,8 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             os.makedirs(models_folder)
         print(f"=" * 70)
         print(f"Adjustment models will be saved to: {models_folder}")
+        print(f"Sampling strategy: {sampling_strategy}")
+        print(f"Sampling parameters: {sampling_params}")
         print(f"=" * 70)
         print()
     
@@ -428,7 +472,8 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
         predictions_df, adjusted_predictions, z_scores, train_set_index, model_path = site_transfer(
             main_model_path, main_traindata, df2, new_site, selected_site, 
             fraction, y_val, x_vals, iterations, save_folder=models_folder,
-            affected=affected, affected_col_name=affected_col_name
+            affected=affected, affected_col_name=affected_col_name,
+            sampling_strategy=sampling_strategy, sampling_params=sampling_params
         )
         
         results[new_site] = {
@@ -438,6 +483,8 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             "train_set_index": train_set_index,
             "selected_site": selected_site,
             "fraction": fraction,
+            "sampling_strategy": sampling_strategy,
+            "sampling_params": sampling_params,
             "gam_refit_model_path": model_path
         }
     
@@ -455,6 +502,81 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     
     return results
 
+
+# ============================================================================
+# Visualization Function
+# ============================================================================
+
+def plot_sampling_coverage(original_data, sampled_data, age_col='age', 
+                          title='Sampling Coverage', save_path=None):
+    """
+    Visualize how well the sampling covers the age distribution.
+    
+    Parameters:
+    - original_data (pandas.DataFrame): Original full dataset
+    - sampled_data (pandas.DataFrame): Sampled subset
+    - age_col (str): Name of age column (default='age')
+    - title (str): Plot title
+    - save_path (str, optional): Path to save the figure
+    
+    Returns:
+    - None (displays plot)
+    """
+    import matplotlib.pyplot as plt
+    import numpy as np
+    
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+    
+    # Histogram comparison
+    axes[0].hist(original_data[age_col], bins=30, alpha=0.5, label='Original', 
+                 density=True, color='blue', edgecolor='black')
+    axes[0].hist(sampled_data[age_col], bins=30, alpha=0.5, label='Sampled', 
+                 density=True, color='red', edgecolor='black')
+    axes[0].set_xlabel('Age', fontsize=12)
+    axes[0].set_ylabel('Density', fontsize=12)
+    axes[0].set_title('Age Distribution', fontsize=14)
+    axes[0].legend(fontsize=11)
+    axes[0].grid(True, alpha=0.3)
+    
+    # Cumulative distribution
+    axes[1].hist(original_data[age_col], bins=50, alpha=0.7, label='Original', 
+                cumulative=True, density=True, histtype='step', linewidth=2.5, color='blue')
+    axes[1].hist(sampled_data[age_col], bins=50, alpha=0.7, label='Sampled',
+                cumulative=True, density=True, histtype='step', linewidth=2.5, color='red')
+    axes[1].set_xlabel('Age', fontsize=12)
+    axes[1].set_ylabel('Cumulative Density', fontsize=12)
+    axes[1].set_title('Cumulative Distribution', fontsize=14)
+    axes[1].legend(fontsize=11)
+    axes[1].grid(True, alpha=0.3)
+    
+    # Scatter plot showing sampling locations
+    axes[2].scatter(original_data[age_col], np.zeros(len(original_data)), 
+                   alpha=0.2, s=20, color='blue', label='Original')
+    axes[2].scatter(sampled_data[age_col], np.ones(len(sampled_data)), 
+                   alpha=0.6, s=50, color='red', marker='^', label='Sampled')
+    axes[2].set_xlabel('Age', fontsize=12)
+    axes[2].set_yticks([0, 1])
+    axes[2].set_yticklabels(['Original', 'Sampled'])
+    axes[2].set_title('Sample Locations', fontsize=14)
+    axes[2].legend(fontsize=11)
+    axes[2].grid(True, alpha=0.3, axis='x')
+    
+    # Add statistics
+    stats_text = f"Original: n={len(original_data)}, " \
+                 f"range=[{original_data[age_col].min():.1f}, {original_data[age_col].max():.1f}]\n" \
+                 f"Sampled: n={len(sampled_data)}, " \
+                 f"range=[{sampled_data[age_col].min():.1f}, {sampled_data[age_col].max():.1f}]"
+    fig.text(0.5, 0.02, stats_text, ha='center', fontsize=11, 
+             bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
+    
+    plt.suptitle(title, fontsize=16, fontweight='bold', y=0.98)
+    plt.tight_layout(rect=[0, 0.05, 1, 0.96])
+    
+    if save_path:
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        print(f"Figure saved to: {save_path}")
+    
+    plt.show()
 
 # ============================================================================
 # Centiles Transfer Function (for plotting)
@@ -685,10 +807,244 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
         del gam_refit_model
 
 
+# ============================================================================
+# Sampling Strategy Functions
+# ============================================================================
+
+def stratified_age_sampling(data, fraction, age_col='age', n_bins=10, random_state=42):
+    """
+    Sample data uniformly across age quantiles.
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - age_col (str): Name of age column
+    - n_bins (int): Number of age bins to create (default=10)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Sampled DataFrame with uniform age coverage
+    """
+    import numpy as np
+    import pandas as pd
+    
+    data = data.copy()
+    num_samples = int(len(data) * fraction)
+    
+    # Adjust number of bins if we don't have enough samples
+    n_bins = min(n_bins, num_samples, len(data))
+    
+    # Create age bins based on quantiles
+    try:
+        data['_age_bin_temp'] = pd.qcut(data[age_col], q=n_bins, labels=False, duplicates='drop')
+    except ValueError:
+        # If qcut fails (e.g., too many duplicates), fall back to cut
+        data['_age_bin_temp'] = pd.cut(data[age_col], bins=n_bins, labels=False, duplicates='drop')
+    
+    # Calculate samples per bin
+    unique_bins = data['_age_bin_temp'].nunique()
+    samples_per_bin = num_samples // unique_bins
+    remainder = num_samples % unique_bins
+    
+    # Sample from each bin
+    sampled_dfs = []
+    for bin_idx in sorted(data['_age_bin_temp'].unique()):
+        bin_data = data[data['_age_bin_temp'] == bin_idx]
+        
+        # Add one extra sample to some bins to handle remainder
+        n_from_bin = samples_per_bin + (1 if bin_idx < remainder else 0)
+        n_from_bin = min(n_from_bin, len(bin_data))  # Don't sample more than available
+        
+        if len(bin_data) > 0 and n_from_bin > 0:
+            sampled = bin_data.sample(n=n_from_bin, random_state=random_state + int(bin_idx))
+            sampled_dfs.append(sampled)
+    
+    result = pd.concat(sampled_dfs).drop(columns=['_age_bin_temp'])
+    
+    # If we still don't have enough samples (edge case), fill from remaining data
+    if len(result) < num_samples:
+        remaining_needed = num_samples - len(result)
+        available = data[~data.index.isin(result.index)].drop(columns=['_age_bin_temp'])
+        if len(available) > 0:
+            additional = available.sample(n=min(remaining_needed, len(available)), 
+                                         random_state=random_state)
+            result = pd.concat([result, additional])
+    
+    return result
 
 
+def uniform_age_sampling(data, fraction, age_col='age', jitter_range=2, random_state=42):
+    """
+    Sample data to achieve uniform coverage across age range.
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - age_col (str): Name of age column
+    - jitter_range (int): Random jitter to add to indices (default=2)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Sampled DataFrame with uniform age coverage
+    """
+    import numpy as np
+    
+    num_samples = int(len(data) * fraction)
+    
+    # Sort by age
+    data_sorted = data.sort_values(age_col).reset_index(drop=True)
+    
+    # Create evenly spaced indices
+    indices = np.linspace(0, len(data_sorted) - 1, num_samples).astype(int)
+    
+    # Add small random jitter to avoid always picking exact same positions
+    if jitter_range > 0:
+        np.random.seed(random_state)
+        jitter = np.random.randint(-jitter_range, jitter_range + 1, size=len(indices))
+        indices = np.clip(indices + jitter, 0, len(data_sorted) - 1)
+    
+    # Remove duplicates that might occur after jitter
+    indices = np.unique(indices)
+    
+    # If we lost samples due to deduplication, add more
+    if len(indices) < num_samples:
+        remaining_needed = num_samples - len(indices)
+        all_indices = set(range(len(data_sorted)))
+        available_indices = list(all_indices - set(indices))
+        np.random.seed(random_state + 1)
+        additional_indices = np.random.choice(available_indices, 
+                                             size=min(remaining_needed, len(available_indices)), 
+                                             replace=False)
+        indices = np.concatenate([indices, additional_indices])
+    
+    return data_sorted.iloc[indices].copy()
 
 
+def stratified_multifeature_sampling(data, fraction, stratify_cols, age_col='age', 
+                                     n_age_bins=5, random_state=42):
+    """
+    Sample data stratified by multiple features.
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - stratify_cols (list): List of column names to stratify by (must include age_col)
+    - age_col (str): Name of age column (must be in stratify_cols)
+    - n_age_bins (int): Number of bins for age stratification (default=5)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Sampled DataFrame with good coverage across features
+    """
+    import pandas as pd
+    import numpy as np
+    
+    if age_col not in stratify_cols:
+        raise ValueError(f"age_col '{age_col}' must be in stratify_cols")
+    
+    data_copy = data.copy()
+    num_samples = int(len(data) * fraction)
+    
+    # Create stratification variable
+    strat_parts = []
+    
+    for col in stratify_cols:
+        if col == age_col:
+            # Bin age
+            try:
+                data_copy[f'_{col}_binned'] = pd.qcut(data_copy[col], q=n_age_bins, 
+                                                       labels=False, duplicates='drop')
+            except ValueError:
+                data_copy[f'_{col}_binned'] = pd.cut(data_copy[col], bins=n_age_bins,
+                                                      labels=False, duplicates='drop')
+            strat_parts.append(data_copy[f'_{col}_binned'].astype(str))
+        elif data_copy[col].dtype in ['float64', 'float32', 'int64', 'int32']:
+            # Bin continuous variables
+            try:
+                data_copy[f'_{col}_binned'] = pd.qcut(data_copy[col], q=n_age_bins, 
+                                                       labels=False, duplicates='drop')
+            except ValueError:
+                data_copy[f'_{col}_binned'] = pd.cut(data_copy[col], bins=n_age_bins,
+                                                      labels=False, duplicates='drop')
+            strat_parts.append(data_copy[f'_{col}_binned'].astype(str))
+        else:
+            # Use categorical variables directly
+            strat_parts.append(data_copy[col].astype(str))
+    
+    data_copy['_strat_group'] = '_'.join([s for s in strat_parts[0]])
+    for i in range(1, len(strat_parts)):
+        data_copy['_strat_group'] = data_copy['_strat_group'] + '_' + strat_parts[i]
+    
+    # Sample proportionally from each stratum
+    sampled_dfs = []
+    for group in data_copy['_strat_group'].unique():
+        group_data = data_copy[data_copy['_strat_group'] == group]
+        group_fraction = len(group_data) / len(data_copy)
+        n_from_group = max(1, int(num_samples * group_fraction))
+        n_from_group = min(n_from_group, len(group_data))
+        
+        if len(group_data) > 0 and n_from_group > 0:
+            sampled = group_data.sample(n=n_from_group, random_state=random_state)
+            sampled_dfs.append(sampled)
+    
+    result = pd.concat(sampled_dfs) if sampled_dfs else data_copy.iloc[:0].copy()
+    
+    # If we didn't get enough samples, add more from largest groups
+    if len(result) < num_samples:
+        remaining = num_samples - len(result)
+        available = data_copy[~data_copy.index.isin(result.index)]
+        if len(available) > 0:
+            additional = available.sample(n=min(remaining, len(available)), 
+                                         random_state=random_state)
+            result = pd.concat([result, additional])
+    
+    # Remove helper columns
+    cols_to_drop = [c for c in result.columns if c.startswith('_')]
+    result = result.drop(columns=cols_to_drop)
+    
+    return result
+
+
+def random_sampling(data, fraction, random_state=42):
+    """
+    Simple random sampling (baseline strategy).
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Randomly sampled DataFrame
+    """
+    num_samples = int(len(data) * fraction)
+    return data.sample(n=num_samples, random_state=random_state)
+
+
+def _apply_sampling_strategy(data, fraction, strategy, sampling_params):
+    """
+    Internal function to apply the selected sampling strategy.
+    
+    Parameters:
+    - data (pandas.DataFrame): Data to sample from
+    - fraction (float): Fraction to sample
+    - strategy (str): Sampling strategy name
+    - sampling_params (dict): Parameters for the sampling strategy
+    
+    Returns:
+    - pandas.DataFrame: Sampled data
+    """
+    if strategy == 'random':
+        return random_sampling(data, fraction, **sampling_params)
+    elif strategy == 'stratified_age':
+        return stratified_age_sampling(data, fraction, **sampling_params)
+    elif strategy == 'uniform_age':
+        return uniform_age_sampling(data, fraction, **sampling_params)
+    elif strategy == 'stratified_multi':
+        return stratified_multifeature_sampling(data, fraction, **sampling_params)
+    else:
+        raise ValueError(f"Unknown sampling strategy: {strategy}. "
+                        f"Choose from: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'")
 
 
 # def plot_z_scores_site(z_scores, test_data, affected=None):
