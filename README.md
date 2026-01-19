@@ -13,43 +13,76 @@ link functions.
 ---
 
 ## Installation
-**Important**</br>
-Python, R, `rpy2`, and the R package `gamlss` **must all come from the same environment**. Mixing system R with conda/micromamba Python will cause crashes (especially in Jupyter).
 
-### 1. Create a micromamba / conda environment
-```bash
-  conda env create -f environment.yml
-  conda activate gamlss
-```
-### 2. Register Project in pip
-```bash
-  python -m pip install -e . --no-deps
-```
+### Recommended: Conda Environment Method
 
-### 3. Install R package gamlss
+This method ensures R, Python, and rpy2 are all from the same environment, preventing compatibility issues.
+
+**Important:** Python, R, `rpy2`, and the R package `gamlss` **must all come from the same environment**. Mixing system R with conda/micromamba Python will cause crashes (especially in Jupyter).
+
+#### 1. Create a conda environment
 ```bash
-  R -q -e "install.packages('gamlss', repos='https://cloud.r-project.org')"
+conda env create -f environment.yml
+conda activate gamlss
 ```
 
-### 4. (Optional) Jupyter support
+#### 2. Install the package
+```bash
+python -m pip install -e . --no-deps
+```
+
+**Note:** The `--no-deps` flag prevents pip from reinstalling dependencies that conda already provided.
+
+#### 3. Install R gamlss package
+```bash
+R -q -e "install.packages('gamlss', repos='https://cloud.r-project.org')"
+```
+
+#### 4. (Optional) Jupyter support
 If you want to use the package in Jupyter:
 ```bash
-  python -m ipykernel install --user --name gamlss --display-name "Python (gamlss)"
+python -m ipykernel install --user --name gamlss --display-name "Python (gamlss)"
 ```
 
-### 5. Verify Installation
-Verify that the installation ran successful by executing the following commands in your terminal:
+#### 5. Verify Installation
 ```bash
-  python -c "import gamlss_python; print(gamlss_python.__file__)"
-  python -c "import rpy2.robjects as ro; print(ro.r('R.version.string'))"
-  python -c "from gamlss_python import Gamlss; print('Gamlss import OK')"
+python -c "import gamlss_python; print(gamlss_python.__file__)"
+python -c "import rpy2.robjects as ro; print(ro.r('R.version.string'))"
+python -c "from gamlss_python import Gamlss; print('Gamlss import OK')"
 ```
-### Important!
-Do not install `rpy2` via pip.
 
-Install `r-base` and `rpy2` via conda-forge (micromamba/conda).
+---
 
-This project is installed with `pip -e . --no-deps` via `environment.yml` to avoid pip/conda conflicts.
+### Alternative: Existing Environment Method
+
+If you already have a working Python environment with a compatible `rpy2` installation, you can use this simpler approach:
+
+#### 1. Clone the repository
+```bash
+git clone https://github.com/nsharma3150/GAMLSS-python
+cd GAMLSS-python
+```
+
+#### 2. Install the package
+```bash
+pip install -e .
+```
+
+**Prerequisites:**
+- Python 3.8+ with `rpy2` already installed
+- R 4.1.2+ installed on your system
+- R `gamlss` package installed
+
+#### 3. Install R gamlss package (if not already installed)
+```r
+# In R console:
+install.packages("gamlss")
+```
+
+#### 4. Restart your Python kernel
+If using Jupyter notebooks, restart the kernel to recognize the new package.
+
+**Note:** If you encounter rpy2 compatibility issues, use the recommended conda environment method instead.
 
 
 ## Usage

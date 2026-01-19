@@ -18,7 +18,7 @@ utils = importr('utils')
 grdevices = importr('grDevices')
 
 # Import from other modules (adjust path as needed)
-from functions.gamlss_main import Gamlss
+from gamlss_python.gamlss_main import Gamlss
 
 # Set R library path
 os.environ["R_LIBS_USER"] = "/usr/local/lib/R/site-library"

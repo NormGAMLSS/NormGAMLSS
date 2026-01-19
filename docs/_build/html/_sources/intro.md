@@ -35,7 +35,7 @@ While GAMLSS is natively available in R, this Python package provides:
 ## Quick Example
 
 ```python
-from functions import Gamlss
+from gamlss_python import Gamlss
 
 # Fit a GAMLSS model
 model = Gamlss('my_model', ['age', 'sex', 'site'], 'brain_volume')

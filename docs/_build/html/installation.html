@@ -370,35 +370,33 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-python-environment-setup">Step 1: Python Environment Setup</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#create-conda-environment-recommended">Create Conda Environment (Recommended)</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#alternative-virtual-environment">Alternative: Virtual Environment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-1-recommended-conda-environment">Installation Method 1: Recommended - Conda Environment</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-download-gamlss-python-package">Step 1: Download GAMLSS Python Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-create-conda-environment">Step 2: Create Conda Environment</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-install-the-package">Step 3: Install the Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-install-r-gamlss-package">Step 4: Install R GAMLSS Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-optional-jupyter-support">Step 5: (Optional) Jupyter Support</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-verify-installation">Step 6: Verify Installation</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-install-python-dependencies">Step 2: Install Python Dependencies</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#using-requirements-txt">Using requirements.txt</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#manual-installation">Manual Installation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-2-alternative-existing-environment">Installation Method 2: Alternative - Existing Environment</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites-for-this-method">Prerequisites for This Method</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-download-package">Step 1: Download Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-activate-your-environment">Step 2: Activate Your Environment</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Step 3: Install the Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-install-r-packages">Step 4: Install R Packages</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-verify-installation">Step 5: Verify Installation</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-restart-python-kernel">Step 6: Restart Python Kernel</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-r-installation-and-setup">Step 3: R Installation and Setup</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#install-r">Install R</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#install-required-r-packages">Install Required R Packages</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-verify-installation">Step 4: Verify Installation</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#test-python-r-integration">Test Python-R Integration</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-download-gamlss-python-package">Step 5: Download GAMLSS Python Package</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-1-clone-from-repository">Option 1: Clone from Repository</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-2-download-package-files">Option 2: Download Package Files</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-install-the-package">Step 6: Install the Package</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#package-structure">Package Structure</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#using-the-package">Using the Package</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting-common-issues">Troubleshooting Common Issues</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-rpy2-installation-fails">Issue: rpy2 installation fails</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-r-packages-not-found">Issue: R packages not found</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-graphics-plotting-problems">Issue: Graphics/plotting problems</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-conversion-rules-for-rpy2-robjects-appear-to-be-missing">Issue: “Conversion rules for rpy2.robjects appear to be missing”</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-mixing-system-r-with-conda-python">Issue: Mixing system R with conda Python</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-permission-errors">Issue: Permission errors</a></li>
 </ul>
 </li>
@@ -408,6 +406,7 @@ document.write(`
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verification-checklist">Verification Checklist</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#which-installation-method-should-i-use">Which Installation Method Should I Use?</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#next-steps">Next Steps</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#getting-help">Getting Help</a></li>
 </ul>
@@ -432,71 +431,120 @@ document.write(`
 <li><p><strong>Operating System</strong>: Windows, macOS, or Linux</p></li>
 </ul>
 </section>
-<section id="step-1-python-environment-setup">
-<h2>Step 1: Python Environment Setup<a class="headerlink" href="#step-1-python-environment-setup" title="Link to this heading">#</a></h2>
-<section id="create-conda-environment-recommended">
-<h3>Create Conda Environment (Recommended)<a class="headerlink" href="#create-conda-environment-recommended" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Create new conda environment</span>
-conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>gamlss<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.10.15
+<hr class="docutils" />
+<section id="installation-method-1-recommended-conda-environment">
+<h2>Installation Method 1: Recommended - Conda Environment<a class="headerlink" href="#installation-method-1-recommended-conda-environment" title="Link to this heading">#</a></h2>
+<p>This method ensures R, Python, and rpy2 are all compatible and from the same source, preventing crashes.</p>
+<section id="step-1-download-gamlss-python-package">
+<h3>Step 1: Download GAMLSS Python Package<a class="headerlink" href="#step-1-download-gamlss-python-package" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nsharma3150/GAMLSS-python
+<span class="nb">cd</span><span class="w"> </span>GAMLSS-python
+</pre></div>
+</div>
+</section>
+<section id="step-2-create-conda-environment">
+<h3>Step 2: Create Conda Environment<a class="headerlink" href="#step-2-create-conda-environment" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Create conda environment from provided file</span>
+conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
 conda<span class="w"> </span>activate<span class="w"> </span>gamlss
 </pre></div>
 </div>
-</section>
-<section id="alternative-virtual-environment">
-<h3>Alternative: Virtual Environment<a class="headerlink" href="#alternative-virtual-environment" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Create virtual environment  </span>
-python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>gamlss_env
-<span class="c1"># Activate (Windows)</span>
-gamlss_env<span class="se">\S</span>cripts<span class="se">\a</span>ctivate
-<span class="c1"># Activate (macOS/Linux)  </span>
-<span class="nb">source</span><span class="w"> </span>gamlss_env/bin/activate
-</pre></div>
-</div>
-</section>
-</section>
-<section id="step-2-install-python-dependencies">
-<h2>Step 2: Install Python Dependencies<a class="headerlink" href="#step-2-install-python-dependencies" title="Link to this heading">#</a></h2>
-<section id="using-requirements-txt">
-<h3>Using requirements.txt<a class="headerlink" href="#using-requirements-txt" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-</pre></div>
-</div>
-</section>
-<section id="manual-installation">
-<h3>Manual Installation<a class="headerlink" href="#manual-installation" title="Link to this heading">#</a></h3>
-<p>If you don’t have the requirements.txt file:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Core dependencies</span>
-pip<span class="w"> </span>install<span class="w"> </span>numpy<span class="w"> </span>pandas<span class="w"> </span>scipy<span class="w"> </span>matplotlib
-pip<span class="w"> </span>install<span class="w"> </span>jupyter<span class="w"> </span>ipython
-
-<span class="c1"># R integration</span>
-pip<span class="w"> </span>install<span class="w"> </span>rpy2
-
-<span class="c1"># Optional: For brain visualization</span>
-pip<span class="w"> </span>install<span class="w"> </span>nilearn
-
-<span class="c1"># Optional: For parallel processing optimization</span>
-pip<span class="w"> </span>install<span class="w"> </span>multiprocessing
-</pre></div>
-</div>
-</section>
-</section>
-<section id="step-3-r-installation-and-setup">
-<h2>Step 3: R Installation and Setup<a class="headerlink" href="#step-3-r-installation-and-setup" title="Link to this heading">#</a></h2>
-<section id="install-r">
-<h3>Install R<a class="headerlink" href="#install-r" title="Link to this heading">#</a></h3>
+<p>This installs:</p>
 <ul class="simple">
-<li><p><strong>Windows</strong>: Download from <a class="reference external" href="https://cran.r-project.org/bin/windows/base/">CRAN</a></p></li>
-<li><p><strong>macOS</strong>: Download from <a class="reference external" href="https://cran.r-project.org/bin/macosx/">CRAN</a> or use <code class="docutils literal notranslate"><span class="pre">brew</span> <span class="pre">install</span> <span class="pre">r</span></code></p></li>
-<li><p><strong>Linux (Ubuntu/Debian)</strong>: <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt-get</span> <span class="pre">install</span> <span class="pre">r-base</span> <span class="pre">r-base-dev</span></code></p></li>
+<li><p>Python 3.10</p></li>
+<li><p>R and rpy2 from conda-forge (ensuring compatibility)</p></li>
+<li><p>All required Python packages (numpy, pandas, scipy, matplotlib, etc.)</p></li>
 </ul>
 </section>
-<section id="install-required-r-packages">
-<h3>Install Required R Packages<a class="headerlink" href="#install-required-r-packages" title="Link to this heading">#</a></h3>
+<section id="step-3-install-the-package">
+<h3>Step 3: Install the Package<a class="headerlink" href="#step-3-install-the-package" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--no-deps
+</pre></div>
+</div>
+<p><strong>Note:</strong> The <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> flag prevents pip from reinstalling dependencies that conda already provided.</p>
+</section>
+<section id="step-4-install-r-gamlss-package">
+<h3>Step 4: Install R GAMLSS Package<a class="headerlink" href="#step-4-install-r-gamlss-package" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>R<span class="w"> </span>-q<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;install.packages(&#39;gamlss&#39;, repos=&#39;https://cloud.r-project.org&#39;)&quot;</span>
+</pre></div>
+</div>
+<p>Install additional R packages (optional):</p>
+<div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="c1"># In R console or via command:</span>
+<span class="n">R</span><span class="w"> </span><span class="o">-</span><span class="n">q</span><span class="w"> </span><span class="o">-</span><span class="n">e</span><span class="w"> </span><span class="s">&quot;install.packages(c(&#39;gamlss.dist&#39;, &#39;gamlss.add&#39;, &#39;gamlss.mx&#39;), repos=&#39;https://cloud.r-project.org&#39;)&quot;</span>
+</pre></div>
+</div>
+</section>
+<section id="step-5-optional-jupyter-support">
+<h3>Step 5: (Optional) Jupyter Support<a class="headerlink" href="#step-5-optional-jupyter-support" title="Link to this heading">#</a></h3>
+<p>If you want to use the package in Jupyter notebooks:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>gamlss<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">&quot;Python (gamlss)&quot;</span>
+</pre></div>
+</div>
+<p>Start Jupyter:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>jupyter<span class="w"> </span>notebook
+</pre></div>
+</div>
+</section>
+<section id="step-6-verify-installation">
+<h3>Step 6: Verify Installation<a class="headerlink" href="#step-6-verify-installation" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import gamlss_python; print(gamlss_python.__file__)&quot;</span>
+python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import rpy2.robjects as ro; print(ro.r(&#39;R.version.string&#39;))&quot;</span>
+python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from gamlss_python import Gamlss; print(&#39;✅ Gamlss import OK&#39;)&quot;</span>
+</pre></div>
+</div>
+<p>Expected output:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>/path/to/gamlss_python/__init__.py
+R version 4.x.x (...)
+✅ Gamlss import OK
+</pre></div>
+</div>
+</section>
+</section>
+<hr class="docutils" />
+<section id="installation-method-2-alternative-existing-environment">
+<h2>Installation Method 2: Alternative - Existing Environment<a class="headerlink" href="#installation-method-2-alternative-existing-environment" title="Link to this heading">#</a></h2>
+<p>If you already have a working Python environment with rpy2 installed and compatible with your system R.</p>
+<section id="prerequisites-for-this-method">
+<h3>Prerequisites for This Method<a class="headerlink" href="#prerequisites-for-this-method" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Python 3.8+ environment already set up</p></li>
+<li><p>rpy2 already installed and working</p></li>
+<li><p>R 4.1.2+ installed on your system</p></li>
+<li><p><strong>Important:</strong> Your rpy2 must be compatible with your R installation</p></li>
+</ul>
+</section>
+<section id="step-1-download-package">
+<h3>Step 1: Download Package<a class="headerlink" href="#step-1-download-package" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nsharma3150/GAMLSS-python
+<span class="nb">cd</span><span class="w"> </span>GAMLSS-python
+</pre></div>
+</div>
+</section>
+<section id="step-2-activate-your-environment">
+<h3>Step 2: Activate Your Environment<a class="headerlink" href="#step-2-activate-your-environment" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Activate your existing conda environment</span>
+conda<span class="w"> </span>activate<span class="w"> </span>your_env
+
+<span class="c1"># Or activate your virtual environment</span>
+<span class="nb">source</span><span class="w"> </span>your_venv/bin/activate<span class="w">  </span><span class="c1"># macOS/Linux</span>
+<span class="c1"># or</span>
+your_venv<span class="se">\S</span>cripts<span class="se">\a</span>ctivate<span class="w">  </span><span class="c1"># Windows</span>
+</pre></div>
+</div>
+</section>
+<section id="id1">
+<h3>Step 3: Install the Package<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</pre></div>
+</div>
+<p>This will install the package and any missing dependencies.</p>
+</section>
+<section id="step-4-install-r-packages">
+<h3>Step 4: Install R Packages<a class="headerlink" href="#step-4-install-r-packages" title="Link to this heading">#</a></h3>
 <p>Open R or RStudio and run:</p>
 <div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="c1"># Essential packages</span>
 <span class="nf">install.packages</span><span class="p">(</span><span class="s">&quot;gamlss&quot;</span><span class="p">)</span>
-<span class="nf">install.packages</span><span class="p">(</span><span class="s">&quot;gamlss.dist&quot;</span><span class="p">)</span><span class="w"> </span>
+<span class="nf">install.packages</span><span class="p">(</span><span class="s">&quot;gamlss.dist&quot;</span><span class="p">)</span>
 <span class="nf">install.packages</span><span class="p">(</span><span class="s">&quot;gamlss.add&quot;</span><span class="p">)</span>
 
 <span class="c1"># Optional: Additional distributions and tools</span>
@@ -507,12 +555,9 @@ pip<span class="w"> </span>install<span class="w"> </span>multiprocessing
 </pre></div>
 </div>
 </section>
-</section>
-<section id="step-4-verify-installation">
-<h2>Step 4: Verify Installation<a class="headerlink" href="#step-4-verify-installation" title="Link to this heading">#</a></h2>
-<section id="test-python-r-integration">
-<h3>Test Python-R Integration<a class="headerlink" href="#test-python-r-integration" title="Link to this heading">#</a></h3>
-<p>Create a test script <code class="docutils literal notranslate"><span class="pre">test_installation.py</span></code>:</p>
+<section id="step-5-verify-installation">
+<h3>Step 5: Verify Installation<a class="headerlink" href="#step-5-verify-installation" title="Link to this heading">#</a></h3>
+<p>Create and run a test script <code class="docutils literal notranslate"><span class="pre">test_installation.py</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">robjects</span>
@@ -521,12 +566,19 @@ pip<span class="w"> </span>install<span class="w"> </span>multiprocessing
 <span class="c1"># Test R connection</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;R version:&quot;</span><span class="p">,</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;R.version.string&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
 
-<span class="c1"># Test GAMLSS package</span>
+<span class="c1"># Test GAMLSS R package</span>
 <span class="k">try</span><span class="p">:</span>
     <span class="n">gamlss</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;gamlss&#39;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;✅ GAMLSS R package loaded successfully&quot;</span><span class="p">)</span>
 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;❌ Error loading GAMLSS:&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+
+<span class="c1"># Test gamlss_python package</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;✅ gamlss_python package imported successfully&quot;</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;❌ Error importing gamlss_python:&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
 
 <span class="c1"># Test basic R functionality</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;1 + 1&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
@@ -539,54 +591,43 @@ pip<span class="w"> </span>install<span class="w"> </span>multiprocessing
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>test_installation.py
 </pre></div>
 </div>
-<p>Expected output:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>R version: R version 4.x.x (...)
-✅ GAMLSS R package loaded successfully  
-✅ Basic R computation works: 1 + 1 = 2.0
-🎉 Installation successful!
+</section>
+<section id="step-6-restart-python-kernel">
+<h3>Step 6: Restart Python Kernel<a class="headerlink" href="#step-6-restart-python-kernel" title="Link to this heading">#</a></h3>
+<p>If using Jupyter notebooks, <strong>restart the kernel</strong> to recognize the new package.</p>
+<p><strong>Note:</strong> If you encounter rpy2 compatibility issues with this method, use the recommended conda environment method (Method 1) instead.</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="package-structure">
+<h2>Package Structure<a class="headerlink" href="#package-structure" title="Link to this heading">#</a></h2>
+<p>After installation, the package is organized as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GAMLSS-python/
+├── gamlss_python/              # Main package directory
+│   ├── __init__.py            # Package initialization
+│   ├── gamlss_main.py         # Core GAMLSS class
+│   ├── utils.py               # Utility functions
+│   ├── model_utils.py         # Model comparison tools
+│   └── site_transfer_utils.py # Multi-site transfer functions
+├── docs/                       # Documentation
+├── environment.yml             # Conda environment specification
+└── pyproject.toml             # Package configuration
 </pre></div>
 </div>
 </section>
-</section>
-<section id="step-5-download-gamlss-python-package">
-<h2>Step 5: Download GAMLSS Python Package<a class="headerlink" href="#step-5-download-gamlss-python-package" title="Link to this heading">#</a></h2>
-<section id="option-1-clone-from-repository">
-<h3>Option 1: Clone from Repository<a class="headerlink" href="#option-1-clone-from-repository" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nsharma3150/GAMLSS-python
-<span class="nb">cd</span><span class="w"> </span>GAMLSS-python
-</pre></div>
-</div>
-</section>
-<section id="option-2-download-package-files">
-<h3>Option 2: Download Package Files<a class="headerlink" href="#option-2-download-package-files" title="Link to this heading">#</a></h3>
-<p>Download and extract the package files to your working directory. The main package is organized in the <code class="docutils literal notranslate"><span class="pre">functions/</span></code> directory with:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">functions/gamlss_main.py</span></code> - Core GAMLSS class</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">functions/utils.py</span></code> - Utility functions</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">functions/model_utils.py</span></code> - Model comparison tools</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">functions/site_transfer_utils.py</span></code> - Multi-site transfer functions</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">functions/__init__.py</span></code> - Package initialization</p></li>
-</ul>
-</section>
-<section id="step-6-install-the-package">
-<h3>Step 6: Install the Package<a class="headerlink" href="#step-6-install-the-package" title="Link to this heading">#</a></h3>
-<p>To make the package importable from anywhere, install it in editable mode from the repository root:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>GAMLSS-python
-pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
-</pre></div>
-</div>
-<p>This allows you to import the package without needing to manually set Python paths:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<section id="using-the-package">
+<h2>Using the Package<a class="headerlink" href="#using-the-package" title="Link to this heading">#</a></h2>
+<p>After installation, import the package:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
 
+<span class="c1"># Create and fit a model</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="s1">&#39;my_model&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">],</span> <span class="s1">&#39;outcome&#39;</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><strong>Note:</strong> After installation, restart your Python kernel or Jupyter notebook to recognize the new package.</p>
 </section>
-</section>
+<hr class="docutils" />
 <section id="troubleshooting-common-issues">
 <h2>Troubleshooting Common Issues<a class="headerlink" href="#troubleshooting-common-issues" title="Link to this heading">#</a></h2>
 <section id="issue-rpy2-installation-fails">
@@ -609,12 +650,17 @@ sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w
 pip<span class="w"> </span>install<span class="w"> </span>rpy2
 </pre></div>
 </div>
+<p><strong>Best solution:</strong> Use Method 1 (conda environment) to avoid these issues.</p>
 </section>
 <section id="issue-r-packages-not-found">
 <h3>Issue: R packages not found<a class="headerlink" href="#issue-r-packages-not-found" title="Link to this heading">#</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Set R library path explicitly</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Set R library path explicitly in your Python code</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;R_LIBS_USER&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;/path/to/R/library&quot;</span>
+</pre></div>
+</div>
+<p>Or in bash:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">R_LIBS_USER</span><span class="o">=</span>/path/to/R/library
 </pre></div>
 </div>
 </section>
@@ -629,6 +675,20 @@ brew<span class="w"> </span>install<span class="w"> </span>cairo
 </pre></div>
 </div>
 </section>
+<section id="issue-conversion-rules-for-rpy2-robjects-appear-to-be-missing">
+<h3>Issue: “Conversion rules for rpy2.robjects appear to be missing”<a class="headerlink" href="#issue-conversion-rules-for-rpy2-robjects-appear-to-be-missing" title="Link to this heading">#</a></h3>
+<p>This usually means rpy2 converters aren’t initialized. The package handles this automatically, but if you see this error:</p>
+<ol class="arabic simple">
+<li><p>Restart your Python kernel</p></li>
+<li><p>Make sure you’re importing from <code class="docutils literal notranslate"><span class="pre">gamlss_python</span></code> (not trying to import modules directly)</p></li>
+<li><p>Check that you installed correctly: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">list</span> <span class="pre">|</span> <span class="pre">grep</span> <span class="pre">gamlss</span></code></p></li>
+</ol>
+</section>
+<section id="issue-mixing-system-r-with-conda-python">
+<h3>Issue: Mixing system R with conda Python<a class="headerlink" href="#issue-mixing-system-r-with-conda-python" title="Link to this heading">#</a></h3>
+<p><strong>Symptoms:</strong> Crashes, segmentation faults, especially in Jupyter</p>
+<p><strong>Solution:</strong> Use Method 1 (conda environment) which installs both R and Python from conda-forge.</p>
+</section>
 <section id="issue-permission-errors">
 <h3>Issue: Permission errors<a class="headerlink" href="#issue-permission-errors" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Install packages in user directory</span>
@@ -637,15 +697,18 @@ pip<span class="w"> </span>install<span class="w"> </span>--user<span class="w">
 </div>
 </section>
 </section>
+<hr class="docutils" />
 <section id="environment-configuration">
 <h2>Environment Configuration<a class="headerlink" href="#environment-configuration" title="Link to this heading">#</a></h2>
 <section id="for-jupyter-notebooks">
 <h3>For Jupyter Notebooks<a class="headerlink" href="#for-jupyter-notebooks" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Install kernel for your environment</span>
-python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>gamlss<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">&quot;GAMLSS Python&quot;</span>
+python<span class="w"> </span>-m<span class="w"> </span>ipykernel<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>--name<span class="w"> </span>gamlss<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">&quot;Python (gamlss)&quot;</span>
 
 <span class="c1"># Start Jupyter</span>
 jupyter<span class="w"> </span>notebook
+
+<span class="c1"># In Jupyter: Kernel → Change Kernel → Python (gamlss)</span>
 </pre></div>
 </div>
 </section>
@@ -663,6 +726,7 @@ jupyter<span class="w"> </span>notebook
 </div>
 </section>
 </section>
+<hr class="docutils" />
 <section id="verification-checklist">
 <h2>Verification Checklist<a class="headerlink" href="#verification-checklist" title="Link to this heading">#</a></h2>
 <p>Before proceeding, ensure:</p>
@@ -671,10 +735,43 @@ jupyter<span class="w"> </span>notebook
 <li><p>[ ] All Python packages installed without errors</p></li>
 <li><p>[ ] R installed and accessible</p></li>
 <li><p>[ ] GAMLSS R package loads without errors</p></li>
+<li><p>[ ] gamlss_python package imports successfully</p></li>
 <li><p>[ ] Test script runs successfully</p></li>
-<li><p>[ ] GAMLSS Python files downloaded/cloned</p></li>
 </ul>
 </section>
+<hr class="docutils" />
+<section id="which-installation-method-should-i-use">
+<h2>Which Installation Method Should I Use?<a class="headerlink" href="#which-installation-method-should-i-use" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Situation</p></th>
+<th class="head"><p>Recommended Method</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Fresh installation</p></td>
+<td><p>✅ Method 1 (Conda)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Working environment with compatible rpy2</p></td>
+<td><p>✅ Method 2 (pip)</p></td>
+</tr>
+<tr class="row-even"><td><p>Experiencing rpy2 crashes</p></td>
+<td><p>✅ Method 1 (Conda)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Using Jupyter notebooks</p></td>
+<td><p>✅ Method 1 (Conda)</p></td>
+</tr>
+<tr class="row-even"><td><p>System R + pip causing issues</p></td>
+<td><p>✅ Method 1 (Conda)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Quick installation on denBi server</p></td>
+<td><p>✅ Method 1 (Conda)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<hr class="docutils" />
 <section id="next-steps">
 <h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
 <p>Once installation is complete:</p>
@@ -690,7 +787,8 @@ jupyter<span class="w"> </span>notebook
 <ol class="arabic simple">
 <li><p>Check the <a class="reference internal" href="troubleshooting.html"><span class="std std-doc">Troubleshooting Guide</span></a></p></li>
 <li><p>Verify all prerequisites are met</p></li>
-<li><p>Try the installation steps in a fresh environment</p></li>
+<li><p>Try Method 1 (conda environment) if Method 2 fails</p></li>
+<li><p>Ensure you restart Python/Jupyter kernel after installation</p></li>
 <li><p>Consult the rpy2 and R documentation for system-specific issues</p></li>
 </ol>
 <p>Remember: A successful installation is crucial for everything that follows, so take time to verify each step works correctly!</p>
@@ -762,35 +860,33 @@ jupyter<span class="w"> </span>notebook
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-python-environment-setup">Step 1: Python Environment Setup</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#create-conda-environment-recommended">Create Conda Environment (Recommended)</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#alternative-virtual-environment">Alternative: Virtual Environment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-1-recommended-conda-environment">Installation Method 1: Recommended - Conda Environment</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-download-gamlss-python-package">Step 1: Download GAMLSS Python Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-create-conda-environment">Step 2: Create Conda Environment</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-install-the-package">Step 3: Install the Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-install-r-gamlss-package">Step 4: Install R GAMLSS Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-optional-jupyter-support">Step 5: (Optional) Jupyter Support</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-verify-installation">Step 6: Verify Installation</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-install-python-dependencies">Step 2: Install Python Dependencies</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#using-requirements-txt">Using requirements.txt</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#manual-installation">Manual Installation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-2-alternative-existing-environment">Installation Method 2: Alternative - Existing Environment</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites-for-this-method">Prerequisites for This Method</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-download-package">Step 1: Download Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-activate-your-environment">Step 2: Activate Your Environment</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Step 3: Install the Package</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-install-r-packages">Step 4: Install R Packages</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-verify-installation">Step 5: Verify Installation</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-restart-python-kernel">Step 6: Restart Python Kernel</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-r-installation-and-setup">Step 3: R Installation and Setup</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#install-r">Install R</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#install-required-r-packages">Install Required R Packages</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-verify-installation">Step 4: Verify Installation</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#test-python-r-integration">Test Python-R Integration</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-download-gamlss-python-package">Step 5: Download GAMLSS Python Package</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-1-clone-from-repository">Option 1: Clone from Repository</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#option-2-download-package-files">Option 2: Download Package Files</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-install-the-package">Step 6: Install the Package</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#package-structure">Package Structure</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#using-the-package">Using the Package</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting-common-issues">Troubleshooting Common Issues</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-rpy2-installation-fails">Issue: rpy2 installation fails</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-r-packages-not-found">Issue: R packages not found</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-graphics-plotting-problems">Issue: Graphics/plotting problems</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-conversion-rules-for-rpy2-robjects-appear-to-be-missing">Issue: “Conversion rules for rpy2.robjects appear to be missing”</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-mixing-system-r-with-conda-python">Issue: Mixing system R with conda Python</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#issue-permission-errors">Issue: Permission errors</a></li>
 </ul>
 </li>
@@ -800,6 +896,7 @@ jupyter<span class="w"> </span>notebook
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verification-checklist">Verification Checklist</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#which-installation-method-should-i-use">Which Installation Method Should I Use?</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#next-steps">Next Steps</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#getting-help">Getting Help</a></li>
 </ul>

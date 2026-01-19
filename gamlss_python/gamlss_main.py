@@ -20,6 +20,7 @@ import os
 import re
 import gc
 
+
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
@@ -266,7 +267,7 @@ class Gamlss:
         edgecolors = 'skyblue'
 
         if use_transfer:
-            from functions.site_transfer_utils import z_score_transfer
+            from gamlss_python.site_transfer_utils import z_score_transfer
             z_scores = z_score_transfer(
                 self, gam_refit_path, test_data, train_data, func_name
             )
@@ -449,7 +450,7 @@ class Gamlss:
 
         # Get predictions and z-scores using filtered data
         if use_transfer:
-            from functions.site_transfer_utils import get_transfer_predictions_and_zscores
+            from gamlss_python.site_transfer_utils import get_transfer_predictions_and_zscores
             predictions, z_scores = get_transfer_predictions_and_zscores(
                 self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True
             )
@@ -593,7 +594,7 @@ class Gamlss:
         
         # Get predictions (with or without transfer)
         if use_transfer:
-            from functions.site_transfer_utils import get_transfer_predictions
+            from gamlss_python.site_transfer_utils import get_transfer_predictions
             predictions = get_transfer_predictions(
                 self, gam_refit_path, filtered_test_data, train_data, transform=transform
             )
@@ -1469,7 +1470,7 @@ class Gamlss:
             x_label = list(x_axis.values())[0]
 
             if use_transfer:
-                from functions.site_transfer_utils import centiles_transfer
+                from gamlss_python.site_transfer_utils import centiles_transfer
                 centile_values = centiles_transfer(
                     self, gam_refit_path, grid_data, train_data, centiles, func_name
                 )

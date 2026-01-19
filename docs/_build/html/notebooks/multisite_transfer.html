@@ -511,8 +511,8 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">multisite_transfer</span><span class="p">,</span> 
     <span class="n">stratified_age_sampling</span><span class="p">,</span>
     <span class="n">uniform_age_sampling</span><span class="p">,</span>
@@ -698,7 +698,7 @@ Test Data Generated:
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Number of unique sites in the training set: 5
 Number of unique sites in the test set: 4
-Test sites not present in the training set: [&#39;ZSCPY&#39;, &#39;OTLIE&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;]
+Test sites not present in the training set: [&#39;OTLIE&#39;, &#39;ZSCPY&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;]
 Number of extra sites: 4
 </pre></div>
 </div>
@@ -729,17 +729,17 @@ Number of extra sites: 4
   <tbody>
     <tr>
       <th>0</th>
-      <td>ZSCPY</td>
-      <td>250</td>
-      <td>199</td>
-      <td>Len: 51, ['Dementia', 'Schizo', 'MDD']</td>
-    </tr>
-    <tr>
-      <th>1</th>
       <td>OTLIE</td>
       <td>250</td>
       <td>198</td>
       <td>Len: 52, ['Schizo', 'MDD', 'Dementia']</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>ZSCPY</td>
+      <td>250</td>
+      <td>199</td>
+      <td>Len: 51, ['Dementia', 'Schizo', 'MDD']</td>
     </tr>
     <tr>
       <th>2</th>
@@ -911,7 +911,7 @@ Key Characteristics:
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Applying sampling strategies...&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">random_sampling</span><span class="p">,</span>
     <span class="n">stratified_age_sampling</span><span class="p">,</span>
     <span class="n">uniform_age_sampling</span>
@@ -2931,7 +2931,7 @@ Prediction Adjustment:
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functions.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
 
 <span class="c1"># Load main model for plotting</span>
 <span class="n">main_model_nonlinear</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">)</span>
