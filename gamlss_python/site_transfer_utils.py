@@ -153,15 +153,22 @@ def adjust_predictions(predictions, gam_refit_name):
     """
     Adjust predictions using a GAM refit model already loaded in R environment.
     
+    The adjustment method depends on the link function used for each parameter:
+    - Identity: additive adjustment (μ_adj = μ_pred + β₀)
+    - Log: multiplicative adjustment (μ_adj = μ_pred × exp(β₀))
+    - Logit: odds-ratio adjustment
+    - Inverse: reciprocal space adjustment
+    - Sqrt: square-root space adjustment
+    
     Parameters:
-    - predictions (pandas.DataFrame): DataFrame with original predictions
+    - predictions (pandas.DataFrame): DataFrame with original predictions on response scale
     - gam_refit_name (str): Name of the GAM refit model in R environment
     
     Returns:
-    - pandas.DataFrame: Adjusted predictions
+    - pandas.DataFrame: Adjusted predictions on response scale
     
-    Note: This function expects the model to already be loaded in R.
-    For use with saved models, load them first using Gamlss.load_model()
+    Note: Input predictions must be on response/natural scale (from predict_all with transform=True)
+          Output predictions remain on response/natural scale
     """
     adjusted_predictions = predictions.copy()
     available_params = robjects.r(f"{gam_refit_name}$parameters")
@@ -169,9 +176,36 @@ def adjust_predictions(predictions, gam_refit_name):
 
     for param in param_names:
         link = find_link(gam_refit_name, param)
-        adjusted_predictions[f'{param}_pred'] += apply_inverse_link(
-            get_coef(gam_refit_name, param), link
-        )
+        intercept = get_coef(gam_refit_name, param)
+        
+        # Get the predicted values (on response scale)
+        pred_values = adjusted_predictions[f'{param}_pred'].values
+        
+        if link == "identity":
+            # Identity: μ = β₀ + μ_pred (additive)
+            adjusted_predictions[f'{param}_pred'] = pred_values + intercept
+            
+        elif link == "log":
+            # Log: log(μ) = β₀ + log(μ_pred) → μ = μ_pred × exp(β₀) (multiplicative)
+            adjusted_predictions[f'{param}_pred'] = pred_values * np.exp(intercept)
+            
+        elif link == "logit":
+            # Logit: logit(p) = β₀ + logit(p_pred)
+            # → p/(1-p) = exp(β₀) × p_pred/(1-p_pred)
+            # → p = exp(β₀) × p_pred / (1 - p_pred + exp(β₀) × p_pred)
+            k = np.exp(intercept)
+            adjusted_predictions[f'{param}_pred'] = (k * pred_values) / (1 - pred_values + k * pred_values)
+            
+        elif link == "inverse":
+            # Inverse: 1/μ = β₀ + 1/μ_pred → μ = μ_pred / (1 + β₀ × μ_pred)
+            adjusted_predictions[f'{param}_pred'] = pred_values / (1 + intercept * pred_values)
+            
+        elif link == "sqrt":
+            # Sqrt: √μ = β₀ + √μ_pred → μ = (β₀ + √μ_pred)²
+            adjusted_predictions[f'{param}_pred'] = (intercept + np.sqrt(pred_values)) ** 2
+            
+        else:
+            raise ValueError(f"Unsupported link function: {link}")
 
     return adjusted_predictions
 
