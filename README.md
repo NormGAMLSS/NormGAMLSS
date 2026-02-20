@@ -1,14 +1,32 @@
-## Description
-This package provides Python bindings and utilities for fitting and analyzing
-**Generalized Additive Models for Location, Scale and Shape (GAMLSS)** by
-integrating the **R `gamlss` package** via the `rpy2` interface.
+## Normative Modeling in GAMLSS
 
-It allows users to define, fit, evaluate, and reuse GAMLSS models from Python,
-while leveraging the mature and feature-rich GAMLSS implementation in R.
+This package provides Python bindings and high-level utilities for fitting, evaluating, and deploying **Generalized Additive Models for Location, Scale and Shape (GAMLSS)** with a **dedicated focus on normative modeling**.
 
-The response distribution’s **location, scale, skewness, and kurtosis** can be
-modeled as functions of explanatory variables using flexible distributions and
-link functions.
+The software is an outcome of methodological and applied work at the [Laboratory for Mental Health Mapping (MHM-Lab)](https://mhm-lab.github.io).
+
+Unlike generic GAMLSS wrappers, this package is **purpose-built for normative modeling workflows**, offering reproducible routines for:
+
+- **Defining normative models** with covariate-dependent location, scale, skewness, and kurtosis  
+- **Evaluating models** using predictive, calibration, and deviation-based metrics  
+- **Transferring trained models to unseen sites or cohorts** without refitting  
+
+Importantly, **model transfer for GAMLSS-based normative models**—a key requirement in multi-site neuroimaging and clinical studies—has **not previously been supported in standard GAMLSS workflows**. This package introduces explicit support for such transfer, enabling reuse of large reference models while preserving their normative structure.
+
+The framework captures age-dependent, nonlinear, and heteroscedastic population trajectories via smooth, covariate-dependent distributional parameters, while integrating seamlessly with modern Python-based machine-learning, neuroimaging, and data-science pipelines.
+
+### Citation
+
+If this package is useful in your work, please consider citing:
+
+1. Sharma et al., *in preparation*  
+2. Yanwu et al., *in preparation*  
+3. Sicheng et al., *in preparation*  
+4. Mallus et al., *in preparation*  
+
+For general background on normative modeling, we recommend:
+
+- [Marquand et al. (2019). *Conceptualizing mental disorders as deviations from normative functioning*. Molecular Psychiatry](https://www.nature.com/articles/s41380-019-0441-1)  
+- [Rutherford et al. (2022). *The normative modeling framework for computational psychiatry*. Nature Protocols](https://www.nature.com/articles/s41596-022-00696-5)
 
 ---
 
