@@ -28,6 +28,23 @@ os.environ["R_LIBS_USER"] = "/usr/local/lib/R/site-library"
 # Helper Functions
 # ============================================================================
 
+def _resolve_n_samples(data, sample_size):
+    """
+    Resolve sample_size to an integer count.
+    - 0 < sample_size < 1  → treated as a fraction of len(data)
+    - sample_size >= 1     → treated as an absolute number of samples
+    """
+    if sample_size <= 0:
+        raise ValueError("sample_size must be positive.")
+    if 0 < sample_size < 1:
+        return int(len(data) * sample_size)
+    if isinstance(sample_size, float) and not sample_size.is_integer():
+        raise ValueError("sample_size >= 1 must be an integer (or int-valued float).")
+    n = int(sample_size)
+    if n > len(data):
+        raise ValueError(f"sample_size ({n}) exceeds available data ({len(data)}).")
+    return n
+
 def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
     """
     Filter data to include only healthy subjects based on various affected status formats.
@@ -149,7 +166,7 @@ def get_coef(model_name, param):
     return robjects.r[model_name].rx2(f'{param}.coefficients')[0]
 
 
-def adjust_predictions(predictions, gam_refit_name):
+def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     """
     Adjust predictions using a GAM refit model already loaded in R environment.
     
@@ -163,6 +180,8 @@ def adjust_predictions(predictions, gam_refit_name):
     Parameters:
     - predictions (pandas.DataFrame): DataFrame with original predictions on response scale
     - gam_refit_name (str): Name of the GAM refit model in R environment
+    - params_to_adjust (list, optional): List of parameters to adjust. 
+        If None, adjusts all available parameters.
     
     Returns:
     - pandas.DataFrame: Adjusted predictions on response scale
@@ -173,8 +192,16 @@ def adjust_predictions(predictions, gam_refit_name):
     adjusted_predictions = predictions.copy()
     available_params = robjects.r(f"{gam_refit_name}$parameters")
     param_names = list(available_params)
+    
+    # If None, adjust all parameters (default behavior)
+    if params_to_adjust is None:
+        params_to_adjust = param_names
 
-    for param in param_names:
+    for param in params_to_adjust:  # Changed from param_names to params_to_adjust
+        if param not in param_names:
+            print(f"Warning: {param} not in model parameters, skipping")
+            continue
+
         link = find_link(gam_refit_name, param)
         intercept = get_coef(gam_refit_name, param)
         
@@ -264,9 +291,9 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
 # ============================================================================
 
 def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site, 
-                  fraction, y_val, x_vals, iterations=100, save_folder=None,
+                  sample_size, y_val, x_vals, iterations=100, save_folder=None,
                   affected=None, affected_col_name='affected',
-                  sampling_strategy='stratified_age', sampling_params=None):
+                  sampling_strategy='stratified_age', sampling_params=None,params_to_adjust=None):
     """
     Perform site transfer for a single new site with configurable sampling strategy.
     
@@ -276,7 +303,8 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     - df2 (pandas.DataFrame): Test dataset
     - new_site (str): Name of the new site
     - selected_site (str): Name of the selected proxy site
-    - fraction (float): Fraction of data to use for adjustment (0.0 to 1.0)
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
     - y_val (str): Name of the target variable
     - x_vals (list of str): List of predictor variable names
     - iterations (int): Number of iterations for the adjustment model (default=100)
@@ -291,7 +319,11 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         For 'uniform_age': {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
         For 'stratified_multi': {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
                                   'n_age_bins': 5, 'random_state': 42}
-    
+    - params_to_adjust (list, optional): List of parameters to fit and adjust.
+        Examples: ['mu'], ['mu', 'sigma'], ['mu', 'sigma', 'nu', 'tau']
+        If None (default), fits and adjusts all available parameters.
+
+                                  
     Returns:
     - predictions_df (pandas.DataFrame): Original predictions for the new site
     - adjusted_predictions (pandas.DataFrame): Adjusted predictions for the new site
@@ -324,7 +356,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                                                affected_col_name=affected_col_name)
     
     # Apply sampling strategy
-    site_sub_data = _apply_sampling_strategy(healthy_samples, fraction, 
+    site_sub_data = _apply_sampling_strategy(healthy_samples, sample_size, 
                                              sampling_strategy, sampling_params)
     
     train_set_index = list(site_sub_data.index)
@@ -364,32 +396,51 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     available_params = robjects.r(f"{main_model.model_name}$parameters")
     param_names = list(available_params)
 
+    # If None, adjust all parameters (default behavior)
+    if params_to_adjust is None:
+        params_to_adjust = param_names
+
+    # Validate params_to_adjust
+    for param in params_to_adjust:
+        if param not in param_names:
+            raise ValueError(f"Parameter '{param}' not available in model. "
+                        f"Available parameters: {param_names}")
+
     # Set predictions as temporary variables in R
     for param in param_names:
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_data = robjects.conversion.py2rpy(new_site_subpred[f'{param}_pred'])
             robjects.globalenv[f'{param}_pred_temp'] = r_data
-    
-    # Create unique model name with site and sample count
-    fraction_pct = int(fraction * 100)
-    gam_refit_name = f'gam_refit_{new_site}_{fraction_pct}'
-    print(f"Creating adjustment model: {gam_refit_name} (using {len(site_sub_data)} samples)")
 
-    # Generate R code for adjustment model
-    r_code = f"""
+    # Create unique model name
+    sample_size_label = int(sample_size * 100) if sample_size < 1 else int(sample_size)
+    gam_refit_name = f'gam_refit_{new_site}_{sample_size_label}'
+    print(f"Creating adjustment model: {gam_refit_name}")
+    print(f"  Adjusting parameters: {params_to_adjust}")
+
+    # Generate R code - ONLY for params in params_to_adjust
+    if 'mu' in params_to_adjust:
+        r_code = f"""
     model <- gamlss(y ~ 1 + {create_offset_term('mu', find_link(main_model.model_name, param='mu'), suffix="_pred_temp")},
     """
+    else:
+        r_code = f"""
+    model <- gamlss(y ~ 1,
+    """
 
-    for param in param_names[1:]:
-        r_code += f"{param}.formula = ~ 1 + {create_offset_term(param, find_link(main_model.model_name, param=param), suffix='_pred_temp')},\n"
+    # Only add formulas for OTHER parameters that ARE in params_to_adjust
+    for param in param_names[1:]:  # sigma, nu, tau
+        if param in params_to_adjust:
+            r_code += f"{param}.formula = ~ 1 + {create_offset_term(param, find_link(main_model.model_name, param=param), suffix='_pred_temp')},\n"
+        # If not in params_to_adjust, don't specify formula → defaults to ~1
 
-    r_code = r_code.rstrip('\n')
+    r_code = r_code.rstrip('\n')  # ← Changed: Remove ONLY newline, not comma
 
     # Add family and method
     family = robjects.r(f"{main_model.model_name}$family")[0]
     r_code += f"""
-    family = {family}(),
-    method = RS({iterations})
+        family = {family}(),
+        method = RS({iterations})
     )
     """
 
@@ -430,9 +481,9 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
 # ============================================================================
 
 def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected_sites, 
-                       fractions, y_val, x_vals, iterations=100, save_folder=None, 
+                       sample_sizes, y_val, x_vals, iterations=100, save_folder=None, 
                        file_name=None, affected=None, affected_col_name='affected',
-                       sampling_strategy='stratified_age', sampling_params=None):
+                       sampling_strategy='stratified_age', sampling_params=None, params_to_adjust=None):
     """
     Perform site transfer for multiple new sites with configurable sampling.
     
@@ -442,7 +493,8 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - df2 (pandas.DataFrame): Test dataset
     - new_sites (list of str): List of new sites to transfer to
     - selected_sites (str or list of str): Single proxy site or list of proxy sites
-    - fractions (float or list of float): Single fraction or list of fractions
+    - sample_sizes (float, int, or list): Single value or list of values per site.
+        Each value is a fraction if 0 < value < 1, or absolute count if >= 1.
     - y_val (str): Name of the target variable
     - x_vals (list of str): List of predictor variable names
     - iterations (int): Number of iterations for adjustment model (default=100)
@@ -453,7 +505,9 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - sampling_strategy (str): Sampling strategy to use (default='stratified_age')
         Options: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'
     - sampling_params (dict, optional): Parameters for the sampling strategy (see site_transfer)
-    
+    - params_to_adjust (list, optional): List of parameters to fit and adjust.
+        If None (default), fits and adjusts all available parameters.
+
     Returns:
     - dict: Dictionary with results for each new site
     """
@@ -461,11 +515,11 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     # Ensure selected_sites and fractions are lists
     if isinstance(selected_sites, str):
         selected_sites = [selected_sites] * len(new_sites)
-    if isinstance(fractions, (int, float)):
-        fractions = [fractions] * len(new_sites)
+    if isinstance(sample_sizes, (int, float)):
+        sample_sizes = [sample_sizes] * len(new_sites)
     
-    assert len(new_sites) == len(selected_sites) == len(fractions), \
-        "Length mismatch: new_sites, selected_sites, and fractions must have same length"
+    assert len(new_sites) == len(selected_sites) == len(sample_sizes), \
+        "Length mismatch: new_sites, selected_sites, and sample_sizes must have same length"
     
     # Set default sampling parameters if not provided
     if sampling_params is None:
@@ -494,20 +548,20 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     
     results = {}
     
-    for new_site, selected_site, fraction in tqdm(
-        zip(new_sites, selected_sites, fractions), 
+    for new_site, selected_site, sample_size in tqdm(
+        zip(new_sites, selected_sites, sample_sizes), 
         total=len(new_sites),
         desc="Processing sites"
     ):
         print(f"\n{'='*70}")
-        print(f"Processing: {new_site} (proxy: {selected_site}, fraction: {fraction})")
+        print(f"Processing: {new_site} (proxy: {selected_site}, sample_size: {sample_size})")
         print(f"{'='*70}")
         
         predictions_df, adjusted_predictions, z_scores, train_set_index, model_path = site_transfer(
             main_model_path, main_traindata, df2, new_site, selected_site, 
-            fraction, y_val, x_vals, iterations, save_folder=models_folder,
+            sample_size, y_val, x_vals, iterations, save_folder=models_folder,
             affected=affected, affected_col_name=affected_col_name,
-            sampling_strategy=sampling_strategy, sampling_params=sampling_params
+            sampling_strategy=sampling_strategy, sampling_params=sampling_params, params_to_adjust=params_to_adjust
         )
         
         results[new_site] = {
@@ -516,9 +570,10 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             "z_scores": z_scores,
             "train_set_index": train_set_index,
             "selected_site": selected_site,
-            "fraction": fraction,
+            "sample_size": sample_size,
             "sampling_strategy": sampling_strategy,
             "sampling_params": sampling_params,
+            "params_to_adjust": params_to_adjust,
             "gam_refit_model_path": model_path
         }
     
@@ -617,7 +672,7 @@ def plot_sampling_coverage(original_data, sampled_data, age_col='age',
 # ============================================================================
 
 def centiles_transfer(main_model, gam_refit_path, test_data, train_data, 
-                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH'):
+                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', params_to_adjust=None):
     """
     Calculate centiles with site transfer adjustments by loading a saved model.
     
@@ -630,7 +685,9 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - train_data (pandas.DataFrame): DataFrame with training data
     - centiles (list): List of centiles to calculate (default=[3,10,25,50,75,90,97])
     - func_name (str): Distribution type (default='SHASH')
-    
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+
     Returns:
     - numpy.ndarray: Adjusted centile values with shape (n_samples, n_centiles)
     
@@ -657,12 +714,11 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     try:
         # Get unadjusted predictions from main model
         predictions = main_model.predict_all(test_data, train_data, transform=True)
-        
         # Apply adjustments using loaded model (now in R environment)
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name)
-        
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
         param_names = adjusted_predictions.columns
-        
+
         train_data_name = f"{main_model.model_name}_traindata"
         test_data_name = f"{main_model.model_name}_newdata"
         
@@ -710,7 +766,7 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
 # Z-Score Transfer Function (for plotting)
 # ============================================================================
 
-def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_name='SHASH'):
+def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_name='SHASH', params_to_adjust=None):
     """
     Calculate z-scores with site transfer adjustments by loading a saved model.
     
@@ -722,6 +778,8 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_nam
     - test_data (pandas.DataFrame): DataFrame with test data
     - train_data (pandas.DataFrame): DataFrame with training data
     - func_name (str): Distribution type (default='SHASH')
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
     
     Returns:
     - numpy.ndarray: Z-scores with transfer adjustments
@@ -741,10 +799,9 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_nam
     try:
         # Get unadjusted predictions from main model
         predictions = main_model.predict_all(test_data, train_data, transform=True)
-        
         # Apply adjustments using loaded model (now in R environment)
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name)
-        
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
         # Calculate z-scores using adjusted predictions
         z_scores = calculate_z_score_transfer(
             adjusted_predictions, 
@@ -764,7 +821,7 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_nam
 # Evaluation Helper Functions
 # ============================================================================
 
-def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, transform=True):
+def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, transform=True, params_to_adjust=None):
     """
     Get site-adjusted predictions only (for evaluate_ml).
     
@@ -774,7 +831,9 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
     - test_data (pandas.DataFrame): Test data
     - train_data (pandas.DataFrame): Training data
     - transform (bool): Whether to apply transformations
-    
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+
     Returns:
     - pandas.DataFrame: Adjusted predictions
     """
@@ -790,15 +849,15 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
         predictions = main_model.predict_all(test_data, train_data, transform=transform)
         
         # Apply site-specific adjustments
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name)
-        
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
         return adjusted_predictions
     finally:
         # Clean up
         del gam_refit_model
-        
-def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data, 
-                                         train_data, func_name='SHASH', transform=True):
+
+def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
+                                         train_data, func_name='SHASH', transform=True, params_to_adjust=None):
     """
     Get site-adjusted predictions AND z-scores (for evaluate).
     
@@ -809,7 +868,9 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
     - train_data (pandas.DataFrame): Training data
     - func_name (str): Distribution type (for z-scores)
     - transform (bool): Whether to apply transformations
-    
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+
     Returns:
     - tuple: (adjusted_predictions DataFrame, z_scores array)
     """
@@ -825,8 +886,8 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
         predictions = main_model.predict_all(test_data, train_data, transform=transform)
         
         # Apply site-specific adjustments
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name)
-        
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
         # Calculate z-scores from adjusted predictions
         z_scores = calculate_z_score_transfer(
             adjusted_predictions, 
@@ -845,13 +906,14 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
 # Sampling Strategy Functions
 # ============================================================================
 
-def stratified_age_sampling(data, fraction, age_col='age', n_bins=10, random_state=42):
+def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_state=42):
     """
     Sample data uniformly across age quantiles.
     
     Parameters:
     - data (pandas.DataFrame): DataFrame to sample from
-    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
     - age_col (str): Name of age column
     - n_bins (int): Number of age bins to create (default=10)
     - random_state (int): Random seed for reproducibility
@@ -863,7 +925,7 @@ def stratified_age_sampling(data, fraction, age_col='age', n_bins=10, random_sta
     import pandas as pd
     
     data = data.copy()
-    num_samples = int(len(data) * fraction)
+    num_samples = _resolve_n_samples(data, sample_size)
     
     # Adjust number of bins if we don't have enough samples
     n_bins = min(n_bins, num_samples, len(data))
@@ -907,13 +969,14 @@ def stratified_age_sampling(data, fraction, age_col='age', n_bins=10, random_sta
     return result
 
 
-def uniform_age_sampling(data, fraction, age_col='age', jitter_range=2, random_state=42):
+def uniform_age_sampling(data, sample_size, age_col='age', jitter_range=2, random_state=42):
     """
     Sample data to achieve uniform coverage across age range.
     
     Parameters:
     - data (pandas.DataFrame): DataFrame to sample from
-    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
     - age_col (str): Name of age column
     - jitter_range (int): Random jitter to add to indices (default=2)
     - random_state (int): Random seed for reproducibility
@@ -923,7 +986,7 @@ def uniform_age_sampling(data, fraction, age_col='age', jitter_range=2, random_s
     """
     import numpy as np
     
-    num_samples = int(len(data) * fraction)
+    num_samples = _resolve_n_samples(data, sample_size)
     
     # Sort by age
     data_sorted = data.sort_values(age_col).reset_index(drop=True)
@@ -954,14 +1017,15 @@ def uniform_age_sampling(data, fraction, age_col='age', jitter_range=2, random_s
     return data_sorted.iloc[indices].copy()
 
 
-def stratified_multifeature_sampling(data, fraction, stratify_cols, age_col='age', 
+def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='age', 
                                      n_age_bins=5, random_state=42):
     """
     Sample data stratified by multiple features.
     
     Parameters:
     - data (pandas.DataFrame): DataFrame to sample from
-    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
     - stratify_cols (list): List of column names to stratify by (must include age_col)
     - age_col (str): Name of age column (must be in stratify_cols)
     - n_age_bins (int): Number of bins for age stratification (default=5)
@@ -977,8 +1041,8 @@ def stratified_multifeature_sampling(data, fraction, stratify_cols, age_col='age
         raise ValueError(f"age_col '{age_col}' must be in stratify_cols")
     
     data_copy = data.copy()
-    num_samples = int(len(data) * fraction)
-    
+    num_samples = _resolve_n_samples(data, sample_size)
+
     # Create stratification variable
     strat_parts = []
     
@@ -1039,29 +1103,31 @@ def stratified_multifeature_sampling(data, fraction, stratify_cols, age_col='age
     return result
 
 
-def random_sampling(data, fraction, random_state=42):
+def random_sampling(data, sample_size, random_state=42):
     """
     Simple random sampling (baseline strategy).
     
     Parameters:
     - data (pandas.DataFrame): DataFrame to sample from
-    - fraction (float): Fraction of data to sample (0.0 to 1.0)
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
     - random_state (int): Random seed for reproducibility
     
     Returns:
     - pandas.DataFrame: Randomly sampled DataFrame
     """
-    num_samples = int(len(data) * fraction)
+    num_samples = _resolve_n_samples(data, sample_size)
     return data.sample(n=num_samples, random_state=random_state)
 
 
-def _apply_sampling_strategy(data, fraction, strategy, sampling_params):
+def _apply_sampling_strategy(data, sample_size, strategy, sampling_params):
     """
     Internal function to apply the selected sampling strategy.
     
     Parameters:
     - data (pandas.DataFrame): Data to sample from
-    - fraction (float): Fraction to sample
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
     - strategy (str): Sampling strategy name
     - sampling_params (dict): Parameters for the sampling strategy
     
@@ -1069,13 +1135,13 @@ def _apply_sampling_strategy(data, fraction, strategy, sampling_params):
     - pandas.DataFrame: Sampled data
     """
     if strategy == 'random':
-        return random_sampling(data, fraction, **sampling_params)
+        return random_sampling(data, sample_size, **sampling_params)
     elif strategy == 'stratified_age':
-        return stratified_age_sampling(data, fraction, **sampling_params)
+        return stratified_age_sampling(data, sample_size, **sampling_params)
     elif strategy == 'uniform_age':
-        return uniform_age_sampling(data, fraction, **sampling_params)
+        return uniform_age_sampling(data, sample_size, **sampling_params)
     elif strategy == 'stratified_multi':
-        return stratified_multifeature_sampling(data, fraction, **sampling_params)
+        return stratified_multifeature_sampling(data, sample_size, **sampling_params)
     else:
         raise ValueError(f"Unknown sampling strategy: {strategy}. "
                         f"Choose from: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'")

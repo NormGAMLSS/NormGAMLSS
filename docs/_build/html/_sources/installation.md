@@ -4,35 +4,37 @@ This guide walks you through setting up the GAMLSS Python package and its depend
 
 ## Prerequisites
 
-- **Python**: 3.8 or higher (3.10+ recommended)
+- **Python**: 3.10 (the only version currently tested and supported)
 - **R**: Version 4.1.2 or higher
 - **Operating System**: Windows, macOS, or Linux
 
 ---
 
-## Installation Method 1: Recommended - Conda Environment
+## Installation Method 1: Recommended — Conda Environment
 
-This method ensures R, Python, and rpy2 are all compatible and from the same source, preventing crashes.
+This is the only fully supported installation path. It ensures R, Python, and rpy2 are all compatible and sourced from conda-forge, which prevents the most common class of crashes (version conflicts between system R and Python-bound rpy2).
 
-### Step 1: Download GAMLSS Python Package
+### Step 1: Download the Package
 
 ```bash
 git clone https://github.com/nsharma3150/GAMLSS-python
 cd GAMLSS-python
 ```
 
-### Step 2: Create Conda Environment
+### Step 2: Create the Conda Environment
 
 ```bash
-# Create conda environment from provided file
 conda env create -f environment.yml
 conda activate gamlss
 ```
 
 This installs:
 - Python 3.10
-- R and rpy2 from conda-forge (ensuring compatibility)
+- rpy2 3.5.11 from conda-forge (pinned to last compatible version — see note below)
+- R from conda-forge, ensuring compatibility with rpy2
 - All required Python packages (numpy, pandas, scipy, matplotlib, etc.)
+
+> **Why rpy2 3.5.11?** From rpy2 3.6.x onward, the `pandas2ri.activate()` API was removed and raises an exception rather than a deprecation warning. The package has been updated to not use that API, but 3.5.11 remains the pinned version for stability until full 3.6.x compatibility is confirmed and tested.
 
 ### Step 3: Install the Package
 
@@ -40,30 +42,24 @@ This installs:
 python -m pip install -e . --no-deps
 ```
 
-**Note:** The `--no-deps` flag prevents pip from reinstalling dependencies that conda already provided.
+The `--no-deps` flag is important — it prevents pip from overwriting the dependency versions that conda already resolved.
 
-### Step 4: Install R GAMLSS Package
+### Step 4: Install the R GAMLSS Package
 
 ```bash
 R -q -e "install.packages('gamlss', repos='https://cloud.r-project.org')"
 ```
 
-Install additional R packages (optional):
-```r
-# In R console or via command:
+Optional additional R packages:
+
+```bash
 R -q -e "install.packages(c('gamlss.dist', 'gamlss.add', 'gamlss.mx'), repos='https://cloud.r-project.org')"
 ```
 
 ### Step 5: (Optional) Jupyter Support
 
-If you want to use the package in Jupyter notebooks:
-
 ```bash
 python -m ipykernel install --user --name gamlss --display-name "Python (gamlss)"
-```
-
-Start Jupyter:
-```bash
 jupyter notebook
 ```
 
@@ -76,6 +72,7 @@ python -c "from gamlss_python import Gamlss; print('✅ Gamlss import OK')"
 ```
 
 Expected output:
+
 ```
 /path/to/gamlss_python/__init__.py
 R version 4.x.x (...)
@@ -84,18 +81,19 @@ R version 4.x.x (...)
 
 ---
 
-## Installation Method 2: Alternative - Existing Environment
+## Installation Method 2: Existing Environment (Advanced Users Only)
 
-If you already have a working Python environment with rpy2 installed and compatible with your system R.
+> ⚠️ **Read this section carefully before proceeding.**
+>
+> This method is intended for users who already have a working Python environment with a compatible rpy2 version installed. It is **not a general-purpose alternative** to Method 1.
+>
+> **Tested configuration:** Python 3.10, rpy2 3.5.11, R 4.1.2+. Other combinations are untested and may not work.
+>
+> Running `pip install -e .` in a shared environment can silently overwrite existing package versions and break other projects. If you are working in an environment used by multiple projects, use Method 1 instead and keep them isolated.
+>
+> If you encounter any issues with this method, switch to **Method 1 — it is the only fully supported path.**
 
-### Prerequisites for This Method
-
-- Python 3.8+ environment already set up
-- rpy2 already installed and working
-- R 4.1.2+ installed on your system
-- **Important:** Your rpy2 must be compatible with your R installation
-
-### Step 1: Download Package
+### Step 1: Download the Package
 
 ```bash
 git clone https://github.com/nsharma3150/GAMLSS-python
@@ -105,43 +103,53 @@ cd GAMLSS-python
 ### Step 2: Activate Your Environment
 
 ```bash
-# Activate your existing conda environment
+# Conda environment
 conda activate your_env
 
-# Or activate your virtual environment
-source your_venv/bin/activate  # macOS/Linux
-# or
-your_venv\Scripts\activate  # Windows
+# Or virtual environment (macOS/Linux)
+source your_venv/bin/activate
+
+# Or virtual environment (Windows)
+your_venv\Scripts\activate
 ```
 
-### Step 3: Install the Package
+### Step 3: Verify rpy2 Version
+
+Before installing, confirm your rpy2 version is compatible:
 
 ```bash
-pip install -e .
+python -c "import rpy2; print(rpy2.__version__)"
 ```
 
-This will install the package and any missing dependencies.
+You should see `3.5.x`. If you have 3.6.x or later, the package may not work correctly — use Method 1 instead.
 
-### Step 4: Install R Packages
+### Step 4: Install the Package
 
-Open R or RStudio and run:
+```bash
+pip install -e . --no-deps
+```
+
+Using `--no-deps` is strongly recommended to avoid pip silently changing dependency versions in your environment.
+
+### Step 5: Install R Packages
+
+In R or RStudio:
 
 ```r
-# Essential packages
 install.packages("gamlss")
 install.packages("gamlss.dist")
 install.packages("gamlss.add")
 
-# Optional: Additional distributions and tools
+# Optional
 install.packages(c("gamlss.mx", "gamlss.tr", "gamlss.cens"))
 
-# Verify installation
+# Verify
 library(gamlss)
 ```
 
-### Step 5: Verify Installation
+### Step 6: Verify Installation
 
-Create and run a test script `test_installation.py`:
+Create and run `test_installation.py`:
 
 ```python
 import numpy as np
@@ -149,172 +157,156 @@ import pandas as pd
 import rpy2.robjects as robjects
 from rpy2.robjects.packages import importr
 
-# Test R connection
 print("R version:", robjects.r('R.version.string')[0])
 
-# Test GAMLSS R package
 try:
     gamlss = importr('gamlss')
     print("✅ GAMLSS R package loaded successfully")
 except Exception as e:
     print("❌ Error loading GAMLSS:", e)
 
-# Test gamlss_python package
 try:
     from gamlss_python import Gamlss
     print("✅ gamlss_python package imported successfully")
 except Exception as e:
     print("❌ Error importing gamlss_python:", e)
 
-# Test basic R functionality
 result = robjects.r('1 + 1')[0]
 print(f"✅ Basic R computation works: 1 + 1 = {result}")
-
 print("🎉 Installation successful!")
 ```
 
-Run the test:
 ```bash
 python test_installation.py
 ```
 
-### Step 6: Restart Python Kernel
+### Step 7: Restart Python Kernel
 
-If using Jupyter notebooks, **restart the kernel** to recognize the new package.
+If using Jupyter notebooks, restart the kernel after installation.
 
-**Note:** If you encounter rpy2 compatibility issues with this method, use the recommended conda environment method (Method 1) instead.
+---
+
+## Which Method Should I Use?
+
+| Situation | Recommended Method |
+|---|---|
+| Fresh installation | ✅ Method 1 (Conda) |
+| Existing environment with rpy2 3.5.x confirmed working | Method 2 (with caution) |
+| rpy2 version unknown or ≥ 3.6.x | ✅ Method 1 (Conda) |
+| Jupyter notebooks | ✅ Method 1 (Conda) |
+| Shared/multi-project environment | ✅ Method 1 (Conda) |
+| Experiencing crashes or segfaults | ✅ Method 1 (Conda) |
+| Server installation (e.g. denBi) | ✅ Method 1 (Conda) |
 
 ---
 
 ## Package Structure
 
-After installation, the package is organized as:
 ```
 GAMLSS-python/
-├── gamlss_python/              # Main package directory
+├── gamlss_python/
 │   ├── __init__.py            # Package initialization
 │   ├── gamlss_main.py         # Core GAMLSS class
 │   ├── utils.py               # Utility functions
 │   ├── model_utils.py         # Model comparison tools
 │   └── site_transfer_utils.py # Multi-site transfer functions
-├── docs/                       # Documentation
-├── environment.yml             # Conda environment specification
-└── pyproject.toml             # Package configuration
-```
-
-## Using the Package
-
-After installation, import the package:
-
-```python
-from gamlss_python import Gamlss
-from gamlss_python.utils import *
-from gamlss_python.model_utils import *
-
-# Create and fit a model
-model = Gamlss('my_model', ['age', 'sex'], 'outcome')
+├── docs/
+├── environment.yml
+└── pyproject.toml
 ```
 
 ---
 
-## Troubleshooting Common Issues
+## Troubleshooting
 
-### Issue: rpy2 installation fails
+### `DeprecationWarning: activate and deactivate are deprecated`
 
-**Windows**:
+This error means you have rpy2 3.6.x or later installed. From that version, `pandas2ri.activate()` raises an exception instead of just printing a warning.
+
+**Solution:** Pin rpy2 to 3.5.11.
+
 ```bash
-# May need Visual Studio build tools
+# In your conda environment:
+conda install conda-forge::rpy2=3.5.11
+
+# Or with pip (not recommended — use conda for rpy2):
+pip install rpy2==3.5.11
+```
+
+If using Method 1 with the provided `environment.yml`, this is already handled for you.
+
+### `NotImplementedError: Conversion 'rpy2py' not defined for objects of type 'numpy.ndarray'`
+
+This occurs in `plot_diagnostics()` when rpy2 has already converted R objects to numpy arrays before the manual conversion call is reached. This bug has been fixed in the current version. If you see it:
+
+1. Make sure you are on the latest version of the package (`git pull`)
+2. Restart your Python kernel
+
+### rpy2 installation fails
+
+**Best solution in all cases: use Method 1 (conda).** Conda installs a pre-built, compatible rpy2 binary alongside R — no compilation needed.
+
+If you must install via pip:
+
+```bash
+# Windows — may need Visual Studio build tools first
 pip install --upgrade setuptools wheel
-pip install rpy2
-```
+pip install rpy2==3.5.11
 
-**macOS**:
-```bash
-# May need Xcode command line tools
+# macOS — may need Xcode CLI tools first
 xcode-select --install
-pip install rpy2
-```
+pip install rpy2==3.5.11
 
-**Linux**:
-```bash
-# May need additional packages
+# Linux
 sudo apt-get install r-base-dev python3-dev
-pip install rpy2
+pip install rpy2==3.5.11
 ```
 
-**Best solution:** Use Method 1 (conda environment) to avoid these issues.
-
-### Issue: R packages not found
+### R packages not found
 
 ```python
-# Set R library path explicitly in your Python code
 import os
 os.environ["R_LIBS_USER"] = "/path/to/R/library"
 ```
 
-Or in bash:
+Or set it before launching Python:
+
 ```bash
 export R_LIBS_USER=/path/to/R/library
 ```
 
-### Issue: Graphics/plotting problems
+### Graphics/plotting problems
 
 ```bash
-# Install additional system dependencies
-# Ubuntu/Debian:
+# Ubuntu/Debian
 sudo apt-get install libcairo2-dev libxt-dev
 
-# macOS:
+# macOS
 brew install cairo
 ```
 
-### Issue: "Conversion rules for rpy2.robjects appear to be missing"
+### Crashes or segmentation faults (especially in Jupyter)
 
-This usually means rpy2 converters aren't initialized. The package handles this automatically, but if you see this error:
+This almost always means system R and conda Python are being mixed. Use Method 1, which installs R from conda-forge into the same environment as Python.
 
-1. Restart your Python kernel
-2. Make sure you're importing from `gamlss_python` (not trying to import modules directly)
-3. Check that you installed correctly: `pip list | grep gamlss`
-
-### Issue: Mixing system R with conda Python
-
-**Symptoms:** Crashes, segmentation faults, especially in Jupyter
-
-**Solution:** Use Method 1 (conda environment) which installs both R and Python from conda-forge.
-
-### Issue: Permission errors
+### Permission errors
 
 ```bash
-# Install packages in user directory
 pip install --user <package_name>
 ```
 
 ---
 
-## Environment Configuration
+## Environment Variables
 
-### For Jupyter Notebooks
-
-```bash
-# Install kernel for your environment
-python -m ipykernel install --user --name gamlss --display-name "Python (gamlss)"
-
-# Start Jupyter
-jupyter notebook
-
-# In Jupyter: Kernel → Change Kernel → Python (gamlss)
-```
-
-### Setting Environment Variables
-
-If needed, set these in your environment:
+If needed:
 
 ```bash
 # Linux/macOS (.bashrc or .zshrc)
 export R_HOME=/usr/local/lib/R
 export R_LIBS_USER=/path/to/R/library
 
-# Windows (Command Prompt)
+# Windows
 set R_HOME=C:\Program Files\R\R-4.x.x
 set R_LIBS_USER=C:\path\to\R\library
 ```
@@ -323,46 +315,17 @@ set R_LIBS_USER=C:\path\to\R\library
 
 ## Verification Checklist
 
-Before proceeding, ensure:
-
-- [ ] Python environment activated
-- [ ] All Python packages installed without errors
-- [ ] R installed and accessible
+- [ ] Python 3.10 environment activated
+- [ ] rpy2 3.5.11 installed
+- [ ] R 4.1.2+ installed and accessible
 - [ ] GAMLSS R package loads without errors
-- [ ] gamlss_python package imports successfully
-- [ ] Test script runs successfully
-
----
-
-## Which Installation Method Should I Use?
-
-| Situation | Recommended Method |
-|-----------|-------------------|
-| Fresh installation | ✅ Method 1 (Conda) |
-| Working environment with compatible rpy2 | ✅ Method 2 (pip) |
-| Experiencing rpy2 crashes | ✅ Method 1 (Conda) |
-| Using Jupyter notebooks | ✅ Method 1 (Conda) |
-| System R + pip causing issues | ✅ Method 1 (Conda) |
-| Quick installation on denBi server | ✅ Method 1 (Conda) |
+- [ ] `gamlss_python` imports successfully
+- [ ] Test script runs to completion
 
 ---
 
 ## Next Steps
 
-Once installation is complete:
-
-1. 📖 Try the [Quick Start Guide](quick_start.md) for a 5-minute tutorial
-2. 📊 Work through the [Data Setup](data_and_setup_theory.md) chapter
-3. 🔧 Review [Troubleshooting](troubleshooting.md) if you encounter issues
-
-## Getting Help
-
-If you encounter installation issues:
-
-1. Check the [Troubleshooting Guide](troubleshooting.md)
-2. Verify all prerequisites are met
-3. Try Method 1 (conda environment) if Method 2 fails
-4. Ensure you restart Python/Jupyter kernel after installation
-5. Consult the rpy2 and R documentation for system-specific issues
-
-Remember: A successful installation is crucial for everything that follows, so take time to verify each step works correctly!
+1. 📖 [Quick Start Guide](quick_start.md) — a 5-minute end-to-end example
+2. 📊 [Data Setup and Preprocessing](data_and_setup_theory.md)
+3. 🔧 [Troubleshooting](troubleshooting.md) if you hit issues

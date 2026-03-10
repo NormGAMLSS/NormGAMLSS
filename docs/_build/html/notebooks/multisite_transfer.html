@@ -394,10 +394,10 @@ document.write(`
 <span id="multisite-transfer"></span><h1>Multisite Model Transfer<a class="headerlink" href="#multisite-model-transfer" title="Link to this heading">#</a></h1>
 <section id="site-transfer-utils-multisite-transfer">
 <h2>site_transfer_utils.<br><strong>multisite_transfer</strong><a class="headerlink" href="#site-transfer-utils-multisite-transfer" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">multisite_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">df2</span><span class="p">,</span> <span class="n">new_sites</span><span class="p">,</span> <span class="n">selected_sites</span><span class="p">,</span> <span class="n">fractions</span><span class="p">,</span> 
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">multisite_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">df2</span><span class="p">,</span> <span class="n">new_sites</span><span class="p">,</span> <span class="n">selected_sites</span><span class="p">,</span> <span class="n">sample_sizes</span><span class="p">,</span> 
                    <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                    <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span>
-                   <span class="n">sampling_strategy</span><span class="o">=</span><span class="s1">&#39;stratified_age&#39;</span><span class="p">,</span> <span class="n">sampling_params</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                   <span class="n">sampling_strategy</span><span class="o">=</span><span class="s1">&#39;stratified_age&#39;</span><span class="p">,</span> <span class="n">sampling_params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences. <strong>Supports multiple sampling strategies to ensure representative coverage across age ranges.</strong> Automatically saves adjustment models with descriptive filenames.</p>
@@ -414,9 +414,10 @@ document.write(`
 <p>        <strong>selected_sites</strong> : <em><strong>str or list of str</strong></em> <br>
             Single proxy site or list of proxy sites (same length as new_sites). <br>
             Proxy sites must exist in training data.</p>
-<p>        <strong>fractions</strong> : <em><strong>float or list of float</strong></em> <br>
-            Single fraction or list of fractions (same length as new_sites). <br>
-            Range: 0.0 to 1.0 (e.g., 0.2 = 20% of healthy samples)</p>
+<p>        <strong>sample_sizes</strong> : <em><strong>float, int, or list</strong></em> <br>
+            Single value or list of values per site (same length as new_sites). <br>
+            If 0 &lt; value &lt; 1, treated as a fraction of healthy samples (e.g., 0.2 = 20%). <br>
+            If value &gt;= 1, treated as an absolute number of samples (e.g., 50 = 50 subjects).</p>
 <p>        <strong>y_val</strong> : <em><strong>str</strong></em> <br>
             Name of the target variable</p>
 <p>        <strong>x_vals</strong> : <em><strong>list of str</strong></em> <br>
@@ -457,6 +458,13 @@ document.write(`
                 <code class="docutils literal notranslate"><span class="pre">{'age_col':</span> <span class="pre">'age',</span> <span class="pre">'jitter_range':</span> <span class="pre">2,</span> <span class="pre">'random_state':</span> <span class="pre">42}</span></code> <br>
             <strong>For ‘stratified_multi’:</strong> <br>
                 <code class="docutils literal notranslate"><span class="pre">{'stratify_cols':</span> <span class="pre">['age',</span> <span class="pre">'sex'],</span> <span class="pre">'age_col':</span> <span class="pre">'age',</span> <span class="pre">'n_age_bins':</span> <span class="pre">5,</span> <span class="pre">'random_state':</span> <span class="pre">42}</span></code></p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list</strong></em>, <em>optional</em> <br>
+            List of distribution parameters to fit and adjust in the transfer model. <br>
+            If None (default), fits and adjusts all available parameters. <br>
+            <strong>Examples:</strong> <br>
+                - <code class="docutils literal notranslate"><span class="pre">['mu']</span></code> — adjust location only <br>
+                - <code class="docutils literal notranslate"><span class="pre">['mu',</span> <span class="pre">'sigma']</span></code> — adjust location and scale <br>
+                - <code class="docutils literal notranslate"><span class="pre">['mu',</span> <span class="pre">'sigma',</span> <span class="pre">'nu',</span> <span class="pre">'tau']</span></code> — adjust all four parameters</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results</strong> : <em><strong>dict</strong></em> <br>
             Dictionary with each new site as key containing: <br>
@@ -465,18 +473,19 @@ document.write(`
             - <strong>‘z_scores’</strong>: <em>ndarray</em> - Z-scores from adjusted predictions <br>
             - <strong>‘train_set_index’</strong>: <em>list</em> - Indices of samples used for training adjustment <br>
             - <strong>‘selected_site’</strong>: <em>str</em> - Proxy site used for transfer <br>
-            - <strong>‘fraction’</strong>: <em>float</em> - Fraction of data used for adjustment <br>
+            - <strong>‘sample_size’</strong>: <em>float or int</em> - Sample size used for adjustment <br>
             - <strong>‘sampling_strategy’</strong>: <em>str</em> - Sampling strategy used <br>
             - <strong>‘sampling_params’</strong>: <em>dict</em> - Parameters used for sampling <br>
+            - <strong>‘params_to_adjust’</strong>: <em>list or None</em> - Distribution parameters that were adjusted <br>
             - <strong>‘gam_refit_model_path’</strong>: <em>str</em> or <em>None</em> - Path to saved adjustment model <br>
-                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{fraction_pct}.rds</span></code></p>
+                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{sample_size_label}.rds</span></code></p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>File Structure Created:</strong></span></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>save_folder/
 ├── adjustment_models/                    # Auto-created subfolder
-│   ├── gam_refit_OTLIE_20.rds           # Site: OTLIE, Fraction: 20%
-│   ├── gam_refit_KEMUB_20.rds           # Site: KEMUB, Fraction: 20%
-│   ├── gam_refit_ZSCPY_20.rds           # Site: ZSCPY, Fraction: 20%
-│   └── gam_refit_HLMEG_20.rds           # Site: HLMEG, Fraction: 20%
+│   ├── gam_refit_OTLIE_20.rds           # Site: OTLIE, sample_size: 0.2 or 20
+│   ├── gam_refit_KEMUB_20.rds           # Site: KEMUB, sample_size: 0.2 or 20
+│   ├── gam_refit_ZSCPY_20.rds           # Site: ZSCPY, sample_size: 0.2 or 20
+│   └── gam_refit_HLMEG_20.rds           # Site: HLMEG, sample_size: 0.2 or 20
 └── multi_site_transfer_results.pkl      # Results dictionary
 </pre></div>
 </div>
@@ -1597,7 +1606,7 @@ R[write to console]:  Algorithm RS has not yet converged
     <span class="n">df2</span><span class="o">=</span><span class="n">test_data1</span><span class="p">,</span>
     <span class="n">new_sites</span><span class="o">=</span><span class="n">new_sites_list</span><span class="p">,</span>
     <span class="n">selected_sites</span><span class="o">=</span><span class="n">selected_sites</span><span class="p">,</span>
-    <span class="n">fractions</span><span class="o">=</span><span class="n">fractions</span><span class="p">,</span>
+    <span class="n">sample_sizes</span><span class="o">=</span><span class="n">fractions</span><span class="p">,</span>
     <span class="n">y_val</span><span class="o">=</span><span class="n">y_val</span><span class="p">,</span>
     <span class="n">x_vals</span><span class="o">=</span><span class="n">x_vals</span><span class="p">,</span>
     <span class="n">iterations</span><span class="o">=</span><span class="n">iterations</span><span class="p">,</span>

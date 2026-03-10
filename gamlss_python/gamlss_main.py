@@ -119,11 +119,11 @@ class Gamlss:
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
 
-            # Update model's data reference
-            robjects.r(f"""
-                {self.model_name}$data <- {train_data_name}
-                {self.model_name}$call$data <- as.name("{train_data_name}")
-            """)
+            # # Update model's data reference
+            # robjects.r(f"""
+            #     {self.model_name}$data <- {train_data_name}
+            #     {self.model_name}$call$data <- as.name("{train_data_name}")
+            # """)
 
             # Suppress R output
             captured_output = io.StringIO()
@@ -134,7 +134,11 @@ class Gamlss:
                 link_funcs = []
 
                 r_code = f"""
-                    m_predicted <- predictAll({self.model_name}, newdata = {test_data_name}, type = "{type_val}", se.fit = FALSE)
+                    m_predicted <- predictAll({self.model_name}, 
+                                            newdata = {test_data_name},
+                                            data = {train_data_name},  # ← Add this parameter
+                                            type = "{type_val}", 
+                                            se.fit = FALSE)
                 """
 
                 for param in param_names:
@@ -861,7 +865,8 @@ class Gamlss:
 
 
 
-    def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None):
+    def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None,
+                            use_transfer=False, gam_refit_path=None):
         """
         Calculate the centile position (percentile) of observed values.
         
@@ -876,10 +881,20 @@ class Gamlss:
         - 'matrix': Calculate percentiles of each observed value against each parameter set
         - 'average': Use average parameters to get one percentile per observed value
         - None: Automatically select based on input (default)
+        - use_transfer (bool): If True, use site transfer adjustments for percentile calculation (default is False)
+        - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required if use_transfer=True.
         
         Returns:
         - numpy.ndarray: Centile positions (0-100) for each observed value.
         """
+        import os
+        
+        # Validate transfer parameters
+        if use_transfer:
+            if gam_refit_path is None:
+                raise ValueError("gam_refit_path must be provided when use_transfer=True")
+            if not os.path.exists(gam_refit_path):
+                raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
         
         if self.y_val not in train_data.columns:
             raise ValueError(f"The column '{self.y_val}' is not present in the training data.")
@@ -887,8 +902,15 @@ class Gamlss:
         # Use CDF function (p + distribution) instead of quantile function
         cdf_func_name = 'p' + func_name
         
-        # Get the model predictions for distribution parameters
-        predictions = self.predict_all(test_data, train_data, transform=True)
+        # Get the model predictions for distribution parameters (with or without transfer)
+        if use_transfer:
+            from gamlss_python.site_transfer_utils import get_transfer_predictions
+            predictions = get_transfer_predictions(
+                self, gam_refit_path, test_data, train_data, transform=True
+            )
+        else:
+            predictions = self.predict_all(test_data, train_data, transform=True)
+        
         param_names = predictions.columns
         
         # If observed_values is not provided, use the y values from test_data
@@ -2119,15 +2141,22 @@ class Gamlss:
 
     ########## Used for plotting
 
+    def _convert_to_numpy(self, r_obj):
+        """Safely convert an R object or already-converted array to numpy."""
+        try:
+            return pandas2ri.rpy2py(r_obj)
+        except NotImplementedError:
+            return np.array(r_obj)
+    
     def get_fitted_values(self):
         model = robjects.r[self.model_name]
         fitted_values = model.rx2('mu.fv')
-        return pandas2ri.rpy2py(fitted_values)
+        return self._convert_to_numpy(fitted_values)
 
     def get_residuals(self):
         model = robjects.r[self.model_name]
         residuals = model.rx2('residuals')
-        return pandas2ri.rpy2py(residuals)
+        return self._convert_to_numpy(residuals)
     
     def get_qq_data(self):
         model = robjects.r[self.model_name]
@@ -2144,23 +2173,21 @@ class Gamlss:
     
     def get_density_data(self):
         model = robjects.r[self.model_name]
-        residuals = model.rx2('residuals')
-        residuals_py = pandas2ri.rpy2py(residuals)
+        residuals_py = self._convert_to_numpy(model.rx2('residuals'))
         kde = gaussian_kde(residuals_py, bw_method='silverman')
         quantile_residuals = np.linspace(min(residuals_py), max(residuals_py), 100)
         density = kde(quantile_residuals)
-        density_data = pd.DataFrame({
+        return pd.DataFrame({
             'quantile_residuals': quantile_residuals,
             'density': density
-        })
-        return density_data, residuals_py
+        }), residuals_py
     
     # Diagnostic plot
     def gamlss_diagnostic_plot(self):
 
         # Initialize an R graphics device
         grdevices.png(file="plot.png", width=600, height=400)
-        # Plot the diagnostic plots
+        # Plot the diagnostic plots 
         base.plot(robjects.r[self.model_name])
 
         # Close the graphics device
@@ -2171,7 +2198,7 @@ class Gamlss:
 
     def plot_diagnostics(self):
         fitted_values = self.get_fitted_values()
-        residuals = self.get_residuals()
+        residuals = self.get_residuals()   # now uses _convert_to_numpy internally
         qq_data = self.get_qq_data()
         density_data, residuals_py = self.get_density_data()
         plt.ion()
