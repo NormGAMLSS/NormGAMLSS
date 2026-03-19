@@ -2160,16 +2160,14 @@ class Gamlss:
     
     def get_qq_data(self):
         model = robjects.r[self.model_name]
-        residuals = model.rx2('residuals')
-        residuals_py = pandas2ri.rpy2py(residuals)
+        residuals_py = self._convert_to_numpy(model.rx2('residuals'))  # ← this
         n = len(residuals_py)
         theoretical_quantiles = norm.ppf(np.arange(1, n + 1) / (n + 1))
         sample_quantiles = np.sort(residuals_py)
-        qq_data = pd.DataFrame({
+        return pd.DataFrame({
             'theoretical_quantiles': theoretical_quantiles,
             'sample_quantiles': sample_quantiles
         })
-        return qq_data
     
     def get_density_data(self):
         model = robjects.r[self.model_name]
