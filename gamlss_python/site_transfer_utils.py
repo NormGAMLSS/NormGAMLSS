@@ -10,12 +10,18 @@ import shutil
 import os
 import pickle
 from tqdm import tqdm
+import warnings
 
+from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
+import logging
+
+rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
+rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 # Import from other modules (adjust path as needed)
 from gamlss_python.gamlss_main import Gamlss
@@ -213,24 +219,91 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
             adjusted_predictions[f'{param}_pred'] = pred_values + intercept
             
         elif link == "log":
-            # Log: log(μ) = β₀ + log(μ_pred) → μ = μ_pred × exp(β₀) (multiplicative)
-            adjusted_predictions[f'{param}_pred'] = pred_values * np.exp(intercept)
+            
+            scale_factor = np.exp(intercept)
+
+            # Warn if sigma or tau adjustment is extreme.
+            # These are positive-constrained parameters — near-zero values
+            # cause the SHASH distribution to collapse to a near-delta function,
+            # producing catastrophic log-density values. mu and nu don't carry
+            # this risk: mu is a location parameter (no concentration effect),
+            # nu is a skewness parameter (doesn't affect spread).
+            if param in ('sigma', 'tau') and (scale_factor < 0.1 or scale_factor > 10):
+                warnings.warn(
+                    f"adjust_predictions: {param} scale factor = {scale_factor:.4f} "
+                    f"(intercept={intercept:.3f}). This is extreme and may produce "
+                    f"near-zero {param} values causing log-density explosion. "
+                    f"Check that the transfer site distribution is compatible "
+                    f"with the proxy site, or restrict params_to_adjust=['mu'].",
+                    RuntimeWarning, stacklevel=2
+                )
+
+            adjusted = pred_values * scale_factor
+
+            # Floor sigma and tau after log-link adjustment.
+            # 1e-6 is below any meaningful biological value for brain measurements
+            # but prevents the SHASH from collapsing to a near-delta function.
+            if param in ('sigma', 'tau'):
+                n_clipped = int(np.sum(adjusted < 1e-6))
+                if n_clipped > 0:
+                    warnings.warn(
+                        f"adjust_predictions: {n_clipped} {param} values clipped "
+                        f"to floor 1e-6 after log-link transfer adjustment.",
+                        RuntimeWarning, stacklevel=2
+                    )
+                adjusted = np.maximum(adjusted, 1e-6)
+
+            adjusted_predictions[f'{param}_pred'] = adjusted
+            
             
         elif link == "logit":
-            # Logit: logit(p) = β₀ + logit(p_pred)
-            # → p/(1-p) = exp(β₀) × p_pred/(1-p_pred)
-            # → p = exp(β₀) × p_pred / (1 - p_pred + exp(β₀) × p_pred)
-            k = np.exp(intercept)
-            adjusted_predictions[f'{param}_pred'] = (k * pred_values) / (1 - pred_values + k * pred_values)
-            
-        elif link == "inverse":
             # Inverse: 1/μ = β₀ + 1/μ_pred → μ = μ_pred / (1 + β₀ × μ_pred)
-            adjusted_predictions[f'{param}_pred'] = pred_values / (1 + intercept * pred_values)
-            
+            # If 1 + intercept * pred_values approaches zero the result blows up.
+            denominator = 1 + intercept * pred_values
+            n_unstable = int(np.sum(np.abs(denominator) < 1e-6))
+            if n_unstable > 0:
+                warnings.warn(
+                    f"adjust_predictions: {n_unstable} {param} values have "
+                    f"near-zero denominator under inverse-link adjustment. "
+                    f"Results for these observations are unreliable.",
+                    RuntimeWarning, stacklevel=2
+                )
+            adjusted = np.where(
+                np.abs(denominator) < 1e-6,
+                np.nan,
+                pred_values / denominator
+            )
+            if param in ('sigma', 'tau'):
+                adjusted = np.where(
+                    np.isfinite(adjusted),
+                    np.maximum(adjusted, 1e-6),
+                    adjusted
+                )
+            adjusted_predictions[f'{param}_pred'] = adjusted
+
+
         elif link == "sqrt":
-            # Sqrt: √μ = β₀ + √μ_pred → μ = (β₀ + √μ_pred)²
-            adjusted_predictions[f'{param}_pred'] = (intercept + np.sqrt(pred_values)) ** 2
             
+            # Sqrt: √μ = β₀ + √μ_pred → μ = (β₀ + √μ_pred)²
+            # If intercept is large and negative, the term inside the square
+            # goes negative before squaring — this is the wrong branch of the
+            # inverse and produces a silently incorrect result.
+            inner = intercept + np.sqrt(pred_values)
+            if param in ('sigma', 'tau'):
+                n_negative = int(np.sum(inner < 0))
+                if n_negative > 0:
+                    warnings.warn(
+                        f"adjust_predictions: {n_negative} {param} values have "
+                        f"negative inner term under sqrt-link inverse. "
+                        f"The adjustment intercept may be too negative. "
+                        f"Results for these observations are unreliable.",
+                        RuntimeWarning, stacklevel=2
+                    )
+            adjusted = inner ** 2
+            if param in ('sigma', 'tau'):
+                adjusted = np.maximum(adjusted, 1e-6)
+            adjusted_predictions[f'{param}_pred'] = adjusted
+
         else:
             raise ValueError(f"Unsupported link function: {link}")
 
@@ -453,8 +526,26 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         robjects.r(f'rm({param}_pred_temp)')
     
     # Apply adjustments
-    adjusted_predictions = adjust_predictions(predictions_df, gam_refit_name)
+    adjusted_predictions = adjust_predictions(predictions_df, gam_refit_name, params_to_adjust=params_to_adjust)
     
+    # Post-adjustment sanity check. Surfaces sigma/tau problems at transfer
+    # time rather than silently corrupting downstream log-score calculations.
+    for _param in ['sigma', 'tau']:
+        _col = f'{_param}_pred'
+        if _col in adjusted_predictions.columns:
+            _vals = adjusted_predictions[_col].values
+            _pct_tiny = float(np.mean(_vals < 0.01) * 100)
+            if _pct_tiny > 5:
+                warnings.warn(
+                    f"site_transfer [{new_site}]: {_pct_tiny:.1f}% of adjusted "
+                    f"{_param} values are < 0.01. Log-scores will be unreliable "
+                    f"for this site. Consider using params_to_adjust=['mu'] to "
+                    f"adjust only the location parameter.",
+                    RuntimeWarning
+                )
+
+
+
     # Calculate z-scores
     z_scores = calculate_z_score_transfer(
         adjusted_predictions, site_data1, y_val, func_name=family

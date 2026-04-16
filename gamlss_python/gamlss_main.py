@@ -20,12 +20,13 @@ import os
 import re
 import gc
 
-
+rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
+rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 
 

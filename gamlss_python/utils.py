@@ -18,12 +18,16 @@ import ast
 import re
 
 
+from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
+import logging
+
+rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
-
+rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 def add_extra_site_data(train_data, test_data, fraction=0.2):
     """
