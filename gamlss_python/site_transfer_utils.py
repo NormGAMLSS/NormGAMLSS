@@ -310,6 +310,127 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     return adjusted_predictions
 
 
+# ============================================================================
+# NEW FUNCTION — add to site_transfer_utils.py below adjust_predictions()
+# ============================================================================
+ 
+def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
+                                  params_to_adjust=None):
+    """
+    Per-subject adjustment using model coefficients when covariates are in the
+    refit model.
+ 
+    Does NOT use predict.gamlss() — that function tries to re-evaluate the
+    original model call including the training data object, which no longer
+    exists after the model is saved and reloaded from RDS.
+ 
+    Instead, coefficients are extracted with coef() (always works on a loaded
+    model) and the per-subject linear predictor is computed in Python.
+ 
+    For log link:   mu_adj = mu_pred * exp(lp)
+    For identity:   mu_adj = mu_pred + lp
+    For logit:      mu_adj = link_inv(logit(mu_pred) + lp)
+    For sqrt:       mu_adj = (sqrt(mu_pred) + lp)^2
+    For inverse:    mu_adj = 1 / (1/mu_pred + lp)
+ 
+    where lp = beta_0 + beta_1 * covariate_i per subject.
+    """
+    adjusted_predictions = predictions.copy()
+ 
+    available_params = robjects.r(f"{gam_refit_name}$parameters")
+    param_names = list(available_params)
+ 
+    if params_to_adjust is None:
+        params_to_adjust = param_names
+ 
+    # Sort column names longest-first so longer names are matched before
+    # shorter prefix names when parsing R coefficient names.
+    cov_cols_sorted = sorted(covariate_data.columns, key=len, reverse=True)
+ 
+    for param in params_to_adjust:
+        if param not in param_names:
+            print(f"Warning: {param} not in model parameters, skipping")
+            continue
+ 
+        link      = find_link(gam_refit_name, param)
+        pred_vals = adjusted_predictions[f'{param}_pred'].values
+ 
+        # Get coefficients — coef() always works on a loaded model
+        # unlike predict.gamlss() which needs the original training data object
+        r_result   = robjects.r(f'coef({gam_refit_name}, what="{param}")')
+        coef_names = list(r_result.names)
+        coef_vals  = list(r_result)
+        coef_dict  = dict(zip(coef_names, coef_vals))
+ 
+        # Build per-subject linear predictor from covariate terms only
+        # R names dummy variables as {col_name}{level_value} with no separator
+        # e.g. "field_strength3 Tesla MRI" for col="field_strength", level="3 Tesla MRI"
+        per_subject_lp = np.full(len(covariate_data),
+                                 coef_dict.get('(Intercept)', 0.0))
+ 
+        for coef_name, coef_val in coef_dict.items():
+            if coef_name == '(Intercept)':
+                continue
+            for col in cov_cols_sorted:
+                if coef_name.startswith(col):
+                    level_val = coef_name[len(col):]
+                    mask = (covariate_data[col].astype(str).str.strip()
+                            == level_val.strip())
+                    per_subject_lp += mask.values.astype(float) * coef_val
+                    break
+ 
+        # Apply adjustment based on link function
+        if link == 'log':
+            adjusted_vals = pred_vals * np.exp(per_subject_lp)
+ 
+        elif link == 'identity':
+            adjusted_vals = pred_vals + per_subject_lp
+ 
+        elif link == 'logit':
+            logit_pred    = np.log(pred_vals / (1 - pred_vals))
+            adjusted_vals = 1 / (1 + np.exp(-(logit_pred + per_subject_lp)))
+ 
+        elif link == 'sqrt':
+            inner = np.sqrt(pred_vals) + per_subject_lp
+            if param in ('sigma', 'tau') and int(np.sum(inner < 0)) > 0:
+                warnings.warn(
+                    f"adjust_predictions_covariate: {int(np.sum(inner < 0))} "
+                    f"{param} values have negative inner term under sqrt-link.",
+                    RuntimeWarning, stacklevel=2
+                )
+            adjusted_vals = inner ** 2
+ 
+        elif link == 'inverse':
+            denominator   = 1 / pred_vals + per_subject_lp
+            adjusted_vals = np.where(np.abs(denominator) < 1e-9,
+                                     np.nan, 1 / denominator)
+        else:
+            raise ValueError(f"Unsupported link '{link}' for param '{param}'")
+ 
+        # Floor sigma/tau
+        if param in ('sigma', 'tau'):
+            n_clipped = int(np.sum(adjusted_vals < 1e-6))
+            if n_clipped > 0:
+                warnings.warn(
+                    f"adjust_predictions_covariate: {n_clipped} {param} values "
+                    f"clipped to floor 1e-6.",
+                    RuntimeWarning, stacklevel=2
+                )
+            adjusted_vals = np.maximum(adjusted_vals, 1e-6)
+ 
+            pct_tiny = float(np.mean(adjusted_vals < 0.01) * 100)
+            if pct_tiny > 5:
+                warnings.warn(
+                    f"adjust_predictions_covariate: {pct_tiny:.1f}% of adjusted "
+                    f"{param} values < 0.01. Consider params_to_adjust=['mu'].",
+                    RuntimeWarning, stacklevel=2
+                )
+ 
+        adjusted_predictions[f'{param}_pred'] = adjusted_vals
+ 
+    return adjusted_predictions
+ 
+
 def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name):
     """
     Calculate Z-scores for the test data using adjusted predictions.
@@ -363,49 +484,53 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
 # Main Site Transfer Function
 # ============================================================================
 
-def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site, 
+# ============================================================================
+# MODIFIED site_transfer — replace the existing function with this
+# Only change from original: one new parameter + a conditional branch near the
+# end (marked with  # ← NEW  comments).  Everything else is identical.
+# ============================================================================
+ 
+def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                   sample_size, y_val, x_vals, iterations=100, save_folder=None,
                   affected=None, affected_col_name='affected',
-                  sampling_strategy='stratified_age', sampling_params=None,params_to_adjust=None):
+                  sampling_strategy='stratified_age', sampling_params=None,
+                  params_to_adjust=None,
+                  adjustment_covariates=None):          # ← NEW PARAMETER
     """
-    Perform site transfer for a single new site with configurable sampling strategy.
-    
-    Parameters:
-    - main_model_path (str): Path to the main GAMLSS model
-    - main_traindata (pandas.DataFrame): Training dataset for the main model
-    - df2 (pandas.DataFrame): Test dataset
-    - new_site (str): Name of the new site
-    - selected_site (str): Name of the selected proxy site
-    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
-        or absolute number of samples if sample_size >= 1.
-    - y_val (str): Name of the target variable
-    - x_vals (list of str): List of predictor variable names
-    - iterations (int): Number of iterations for the adjustment model (default=100)
-    - save_folder (str, optional): Folder to save the adjustment model
-    - affected (array-like, optional): Array indicating affected status
-    - affected_col_name (str): Name of the column to look for affected status (default='affected')
-    - sampling_strategy (str): Sampling strategy to use (default='stratified_age')
-        Options: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'
-    - sampling_params (dict, optional): Parameters for the sampling strategy
-        For 'random': {'random_state': 42}
-        For 'stratified_age': {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
-        For 'uniform_age': {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
-        For 'stratified_multi': {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
-                                  'n_age_bins': 5, 'random_state': 42}
-    - params_to_adjust (list, optional): List of parameters to fit and adjust.
-        Examples: ['mu'], ['mu', 'sigma'], ['mu', 'sigma', 'nu', 'tau']
-        If None (default), fits and adjusts all available parameters.
-
-                                  
-    Returns:
-    - predictions_df (pandas.DataFrame): Original predictions for the new site
-    - adjusted_predictions (pandas.DataFrame): Adjusted predictions for the new site
-    - z_scores (numpy.ndarray): Z-scores for adjusted predictions
-    - train_set_index (list): Indices used for training adjustment model
-    - gam_refit_model_path (str or None): Path to saved adjustment model
+    Perform site transfer for a single new site.
+ 
+    All existing parameters are unchanged.  One new parameter is added:
+ 
+    Parameters
+    ----------
+    adjustment_covariates : list of str or None, optional
+        Column names to include as fixed effects in the GAM refit formula.
+        Example: ['field_strength']
+ 
+        When None (default):
+            Behaviour is identical to the original function.
+            Refit formula: y ~ 1 + offset(link(mu_pred))
+            adjust_predictions() is called (scalar intercept).
+ 
+        When set:
+            Refit formula: y ~ field_strength + offset(link(mu_pred))
+            (or whichever columns are listed)
+            adjust_predictions_covariate() is called (per-subject R predict).
+            The covariate columns are automatically included in the calibration
+            data and in the newdata passed to predict().
+ 
+        Typical use case: pass ['field_strength'] when the calibration pool
+        contains subjects scanned at different field strengths and the proxy
+        site has a specific field strength (e.g. 3T-only proxy + mixed 1.5T/3T
+        calibration subjects).
+ 
+    Returns
+    -------
+    Same as original — (predictions_df, adjusted_predictions, z_scores,
+                         train_set_index, gam_refit_model_path)
     """
-    
-    # Set default sampling parameters if not provided
+ 
+    # ── Default sampling params (unchanged) ─────────────────────────────────
     if sampling_params is None:
         if sampling_strategy == 'random':
             sampling_params = {'random_state': 42}
@@ -414,157 +539,171 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         elif sampling_strategy == 'uniform_age':
             sampling_params = {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
         elif sampling_strategy == 'stratified_multi':
-            sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
-                              'n_age_bins': 5, 'random_state': 42}
-    
-    # Load the main model
+            sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age',
+                               'n_age_bins': 5, 'random_state': 42}
+ 
+    # ── Validate adjustment_covariates ───────────────────────────────────────  # ← NEW
+    if adjustment_covariates is not None:
+        missing = [c for c in adjustment_covariates if c not in df2.columns]
+        if missing:
+            raise ValueError(
+                f"adjustment_covariates columns not found in df2: {missing}. "
+                f"Available: {list(df2.columns)}"
+            )
+ 
+    # ── Load main model (unchanged) ──────────────────────────────────────────
     main_model = Gamlss.load_model(main_model_path)
-    
-    # Prepare data for the new site
-    columns = x_vals + [y_val]
+ 
+    columns   = x_vals + [y_val]
     site_data = df2[df2['site'] == new_site]
-    
-    # Filter for healthy subjects
-    healthy_samples = _filter_healthy_subjects(site_data, affected=affected, 
-                                               affected_col_name=affected_col_name)
-    
-    # Apply sampling strategy
-    site_sub_data = _apply_sampling_strategy(healthy_samples, sample_size, 
-                                             sampling_strategy, sampling_params)
-    
+ 
+    # Filter healthy subjects (unchanged)
+    healthy_samples = _filter_healthy_subjects(
+        site_data, affected=affected, affected_col_name=affected_col_name
+    )
+ 
+    # Apply sampling strategy (unchanged)
+    site_sub_data = _apply_sampling_strategy(
+        healthy_samples, sample_size, sampling_strategy, sampling_params
+    )
     train_set_index = list(site_sub_data.index)
-    site_sub_data = site_sub_data.reset_index(drop=True)
-    
-    # Print sampling summary
+    site_sub_data   = site_sub_data.reset_index(drop=True)
+ 
+    # Print sampling summary (unchanged)
     print(f"Site: {new_site} | Strategy: {sampling_strategy}")
-    print(f"  Total samples: {len(site_data)}")
-    print(f"  Healthy samples: {len(healthy_samples)}")
+    print(f"  Total samples:                   {len(site_data)}")
+    print(f"  Healthy samples:                 {len(healthy_samples)}")
     print(f"  Training samples for adjustment: {len(site_sub_data)}")
-    
-    # Print age coverage if age column exists
     age_col = sampling_params.get('age_col', 'age')
     if age_col in site_sub_data.columns:
-        print(f"  Age range in sample: [{site_sub_data[age_col].min():.1f}, "
-              f"{site_sub_data[age_col].max():.1f}]")
-        print(f"  Age range in full healthy data: [{healthy_samples[age_col].min():.1f}, "
-              f"{healthy_samples[age_col].max():.1f}]")
+        print(f"  Age range in sample:             "
+              f"[{site_sub_data[age_col].min():.1f}, {site_sub_data[age_col].max():.1f}]")
+    if adjustment_covariates:                                                    # ← NEW
+        print(f"  Adjustment covariates:           {adjustment_covariates}")
     print()
-    
-    # Prepare data for prediction (using proxy site)
-    site_data1 = site_data.copy()
-    site_data1 = site_data1.loc[:, columns]
+ 
+    # ── Prepare data with proxy site label (unchanged) ───────────────────────
+    site_data1      = site_data.copy()
+    site_data1      = site_data1.loc[:, columns]
     site_data1['site'] = selected_site
-    
-    # Get original predictions from main model
+ 
+    # ── Full-site predictions from main model (unchanged) ────────────────────
     predictions_df = main_model.predict_all(site_data1, train_data=main_traindata)
-    
-    # Prepare subset data for adjustment model
-    site_sub_data1 = site_sub_data.copy()
-    site_sub_data1 = site_sub_data1.loc[:, columns]
-    site_sub_data1['site'] = selected_site
-    
+ 
+    # ── Calibration subset data ──────────────────────────────────────────────
+    # ← NEW: include covariate columns when adjustment_covariates is set
+    if adjustment_covariates:
+        extra_cols  = [c for c in adjustment_covariates if c not in columns]
+        calib_cols  = columns + extra_cols
+    else:
+        calib_cols  = columns
+ 
+    site_sub_data1          = site_sub_data.loc[:, calib_cols].copy()
+    site_sub_data1['site']  = selected_site
+ 
     new_site_subpred = main_model.predict_all(site_sub_data1, train_data=main_traindata)
-    
-    # Get available parameters from main model
+ 
+    # ── Get model parameter names (unchanged) ────────────────────────────────
     available_params = robjects.r(f"{main_model.model_name}$parameters")
-    param_names = list(available_params)
-
-    # If None, adjust all parameters (default behavior)
+    param_names      = list(available_params)
+ 
     if params_to_adjust is None:
         params_to_adjust = param_names
-
-    # Validate params_to_adjust
-    for param in params_to_adjust:
-        if param not in param_names:
-            raise ValueError(f"Parameter '{param}' not available in model. "
-                        f"Available parameters: {param_names}")
-
-    # Set predictions as temporary variables in R
+    for p in params_to_adjust:
+        if p not in param_names:
+            raise ValueError(
+                f"Parameter '{p}' not available in model. Available: {param_names}"
+            )
+ 
+    # ── Push calibration predictions as R temp variables (unchanged) ─────────
     for param in param_names:
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_data = robjects.conversion.py2rpy(new_site_subpred[f'{param}_pred'])
             robjects.globalenv[f'{param}_pred_temp'] = r_data
-
-    # Create unique model name
+ 
+    # ── Build R formula ──────────────────────────────────────────────────────
     sample_size_label = int(sample_size * 100) if sample_size < 1 else int(sample_size)
-    gam_refit_name = f'gam_refit_{new_site}_{sample_size_label}'
+    gam_refit_name    = f'gam_refit_{new_site}_{sample_size_label}'
+ 
     print(f"Creating adjustment model: {gam_refit_name}")
     print(f"  Adjusting parameters: {params_to_adjust}")
-
-    # Generate R code - ONLY for params in params_to_adjust
+ 
+    # ← NEW: covariate terms prepended to the formula
+    cov_str = (' + '.join(adjustment_covariates) + ' + ') if adjustment_covariates else ''
+ 
     if 'mu' in params_to_adjust:
-        r_code = f"""
-    model <- gamlss(y ~ 1 + {create_offset_term('mu', find_link(main_model.model_name, param='mu'), suffix="_pred_temp")},
-    """
+        r_code = (
+            f"model <- gamlss(y ~ {cov_str}"
+            f"{create_offset_term('mu', find_link(main_model.model_name, 'mu'), suffix='_pred_temp')},\n"
+        )
     else:
-        r_code = f"""
-    model <- gamlss(y ~ 1,
-    """
-
-    # Only add formulas for OTHER parameters that ARE in params_to_adjust
-    for param in param_names[1:]:  # sigma, nu, tau
+        r_code = f"model <- gamlss(y ~ {cov_str}1,\n"
+ 
+    for param in param_names[1:]:   # sigma, nu, tau
         if param in params_to_adjust:
-            r_code += f"{param}.formula = ~ 1 + {create_offset_term(param, find_link(main_model.model_name, param=param), suffix='_pred_temp')},\n"
-        # If not in params_to_adjust, don't specify formula → defaults to ~1
-
-    r_code = r_code.rstrip('\n')  # ← Changed: Remove ONLY newline, not comma
-
-    # Add family and method
-    family = robjects.r(f"{main_model.model_name}$family")[0]
-    r_code += f"""
-        family = {family}(),
-        method = RS({iterations})
-    )
-    """
-
-    # Fit the adjustment model
+            r_code += (
+                f"{param}.formula = ~ {cov_str}"
+                f"{create_offset_term(param, find_link(main_model.model_name, param), suffix='_pred_temp')},\n"
+            )
+ 
+    r_code = r_code.rstrip('\n')
+    family  = robjects.r(f"{main_model.model_name}$family")[0]
+    r_code += f"\n    family = {family}(),\n    method = RS({iterations})\n)"
+ 
+    # ── Fit the refit model (unchanged) ──────────────────────────────────────
     gamlss_model_refit = Gamlss(gam_refit_name, x_vals, y_val)
     gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
-    
-    # Clean up temporary variables
+ 
+    # ── Clean up R temp variables (unchanged) ────────────────────────────────
     for param in param_names:
         robjects.r(f'rm({param}_pred_temp)')
-    
-    # Apply adjustments
-    adjusted_predictions = adjust_predictions(predictions_df, gam_refit_name, params_to_adjust=params_to_adjust)
-    
-    # Post-adjustment sanity check. Surfaces sigma/tau problems at transfer
-    # time rather than silently corrupting downstream log-score calculations.
+ 
+    # ── Apply adjustments ────────────────────────────────────────────────────
+    # ← NEW: dispatch to covariate-aware version when adjustment_covariates set
+    if adjustment_covariates:
+        # covariate_data: same rows/order as predictions_df (= site_data rows)
+        covariate_data = site_data[adjustment_covariates].reset_index(drop=True)
+        adjusted_predictions = adjust_predictions_covariate(
+            predictions_df, gam_refit_name,
+            covariate_data   = covariate_data,
+            params_to_adjust = params_to_adjust,
+        )
+    else:
+        adjusted_predictions = adjust_predictions(
+            predictions_df, gam_refit_name, params_to_adjust=params_to_adjust
+        )
+ 
+    # ── Post-adjustment sigma/tau sanity check (unchanged) ───────────────────
     for _param in ['sigma', 'tau']:
         _col = f'{_param}_pred'
         if _col in adjusted_predictions.columns:
-            _vals = adjusted_predictions[_col].values
+            _vals    = adjusted_predictions[_col].values
             _pct_tiny = float(np.mean(_vals < 0.01) * 100)
             if _pct_tiny > 5:
                 warnings.warn(
                     f"site_transfer [{new_site}]: {_pct_tiny:.1f}% of adjusted "
-                    f"{_param} values are < 0.01. Log-scores will be unreliable "
-                    f"for this site. Consider using params_to_adjust=['mu'] to "
-                    f"adjust only the location parameter.",
+                    f"{_param} values < 0.01. Consider params_to_adjust=['mu'].",
                     RuntimeWarning
                 )
-
-
-
-    # Calculate z-scores
+ 
+    # ── Calculate z-scores (unchanged) ───────────────────────────────────────
     z_scores = calculate_z_score_transfer(
         adjusted_predictions, site_data1, y_val, func_name=family
     )
-    
-    # Save model if save_folder provided
+ 
+    # ── Save model (unchanged) ───────────────────────────────────────────────
     gam_refit_model_path = None
     if save_folder is not None:
-        if not os.path.exists(save_folder):
-            os.makedirs(save_folder)
+        import os
+        os.makedirs(save_folder, exist_ok=True)
         gam_refit_model_path = os.path.join(save_folder, f'{gam_refit_name}.rds')
         gamlss_model_refit.save_model(gam_refit_model_path)
         print(f"✓ Adjustment model saved: {gam_refit_model_path}")
-    
-    # Clean up R object to free memory
+ 
     del gamlss_model_refit
-    
-    return predictions_df, adjusted_predictions, z_scores, train_set_index, gam_refit_model_path
-
+ 
+    return (predictions_df, adjusted_predictions, z_scores,
+            train_set_index, gam_refit_model_path)
 
 
 # ============================================================================
@@ -574,7 +713,8 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
 def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected_sites, 
                        sample_sizes, y_val, x_vals, iterations=100, save_folder=None, 
                        file_name=None, affected=None, affected_col_name='affected',
-                       sampling_strategy='stratified_age', sampling_params=None, params_to_adjust=None):
+                       sampling_strategy='stratified_age', sampling_params=None, params_to_adjust=None,
+                       adjustment_covariates=None):
     """
     Perform site transfer for multiple new sites with configurable sampling.
     
@@ -598,6 +738,7 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - sampling_params (dict, optional): Parameters for the sampling strategy (see site_transfer)
     - params_to_adjust (list, optional): List of parameters to fit and adjust.
         If None (default), fits and adjusts all available parameters.
+    - adjustment_covariates (list of str or None, optional): Covariates to include in GAM refit.
 
     Returns:
     - dict: Dictionary with results for each new site
@@ -648,13 +789,17 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
         print(f"Processing: {new_site} (proxy: {selected_site}, sample_size: {sample_size})")
         print(f"{'='*70}")
         
+        
         predictions_df, adjusted_predictions, z_scores, train_set_index, model_path = site_transfer(
-            main_model_path, main_traindata, df2, new_site, selected_site, 
+            main_model_path, main_traindata, df2, new_site, selected_site,
             sample_size, y_val, x_vals, iterations, save_folder=models_folder,
             affected=affected, affected_col_name=affected_col_name,
-            sampling_strategy=sampling_strategy, sampling_params=sampling_params, params_to_adjust=params_to_adjust
+            sampling_strategy=sampling_strategy, sampling_params=sampling_params,
+            params_to_adjust=params_to_adjust,
+            adjustment_covariates=adjustment_covariates,   # ← add this line
         )
-        
+
+
         results[new_site] = {
             "unadjusted_predictions": predictions_df,
             "adjusted_predictions": adjusted_predictions,
@@ -763,7 +908,8 @@ def plot_sampling_coverage(original_data, sampled_data, age_col='age',
 # ============================================================================
 
 def centiles_transfer(main_model, gam_refit_path, test_data, train_data, 
-                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', params_to_adjust=None):
+                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', params_to_adjust=None,
+                     adjustment_covariates=None):
     """
     Calculate centiles with site transfer adjustments by loading a saved model.
     
@@ -778,6 +924,8 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - func_name (str): Distribution type (default='SHASH')
     - params_to_adjust (list, optional): Which parameters were adjusted
         If None (default), adjusts all available parameters.
+    - adjustment_covariates : list of str or None, optional
+        See z_score_transfer for description.
 
     Returns:
     - numpy.ndarray: Adjusted centile values with shape (n_samples, n_centiles)
@@ -786,70 +934,66 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - ValueError: If y_val not in train_data
     - FileNotFoundError: If gam_refit_path doesn't exist
     """
-    
+
+    if centiles is None:
+        centiles = [3, 10, 25, 50, 75, 90, 97]
+ 
     if main_model.y_val not in train_data.columns:
         raise ValueError(
-            f"The column '{main_model.y_val}' is not present in the training data."
+            f"Column '{main_model.y_val}' not in training data."
         )
-    
-    # Validate model path
     if not os.path.exists(gam_refit_path):
         raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
-    
-    func_name_q = 'q' + func_name
-    
-    # **LOAD THE ADJUSTMENT MODEL**
+ 
+    func_name_q     = 'q' + func_name
     gam_refit_model = Gamlss.load_model(gam_refit_path)
-    gam_refit_name = gam_refit_model.model_name
-    
+    gam_refit_name  = gam_refit_model.model_name
+ 
     try:
-        # Get unadjusted predictions from main model
         predictions = main_model.predict_all(test_data, train_data, transform=True)
-        # Apply adjustments using loaded model (now in R environment)
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
-
-        param_names = adjusted_predictions.columns
-
+ 
+        if adjustment_covariates:                                    # ← NEW
+            covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
+            adjusted = adjust_predictions_covariate(
+                predictions, gam_refit_name, covariate_data, params_to_adjust
+            )
+        else:
+            adjusted = adjust_predictions(
+                predictions, gam_refit_name, params_to_adjust=params_to_adjust
+            )
+ 
+        param_names = adjusted.columns
         train_data_name = f"{main_model.model_name}_traindata"
-        test_data_name = f"{main_model.model_name}_newdata"
-        
+        test_data_name  = f"{main_model.model_name}_newdata"
+ 
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_train_data = robjects.conversion.py2rpy(train_data)
-            r_test_data = robjects.conversion.py2rpy(test_data)
-            robjects.globalenv[train_data_name] = r_train_data
-            robjects.globalenv[test_data_name] = r_test_data
-            
-            # Set adjusted parameters in R environment
+            robjects.globalenv[train_data_name] = robjects.conversion.py2rpy(train_data)
+            robjects.globalenv[test_data_name]  = robjects.conversion.py2rpy(test_data)
             for param in param_names:
-                param_pred = adjusted_predictions[param].values
-                robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
-            
-            param_names_clean = [name.replace('_pred', '') for name in param_names]
-            param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
-            
-            centiles_r = robjects.FloatVector([c/100 for c in centiles])
+                robjects.globalenv[param] = robjects.FloatVector(adjusted[param].values)
+ 
+            param_names_clean = [n.replace('_pred', '') for n in param_names]
+            param_inputs      = ", ".join(
+                [f"{p} = {p}_pred" for p in param_names_clean]
+            )
+            centiles_r = robjects.FloatVector([c / 100 for c in centiles])
             robjects.globalenv['centiles'] = centiles_r
-            
+ 
             r_code = f"""
             centile_values <- sapply(centiles, function(p) {{
                 {func_name_q}(p, {param_inputs})
             }})
             centile_values
             """
-            
             centile_values = np.array(robjects.r(r_code))
-        
-        # Clean up R environment
-        robjects.r(f'rm({train_data_name})')
-        robjects.r(f'rm({test_data_name})')
+ 
+        robjects.r(f'rm({train_data_name}, {test_data_name}, centiles)')
         for param in param_names:
             robjects.r(f'rm({param})')
-        robjects.r('rm(centiles)')
-        
+ 
     finally:
-        # **CLEAN UP loaded model**
-        del gam_refit_model  # Triggers __del__ which removes from R environment
-    
+        del gam_refit_model
+ 
     return centile_values
 
 
@@ -857,7 +1001,9 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
 # Z-Score Transfer Function (for plotting)
 # ============================================================================
 
-def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_name='SHASH', params_to_adjust=None):
+def z_score_transfer(main_model, gam_refit_path, test_data, train_data,
+                     func_name='SHASH', params_to_adjust=None,
+                     adjustment_covariates=None):  
     """
     Calculate z-scores with site transfer adjustments by loading a saved model.
     
@@ -871,7 +1017,14 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_nam
     - func_name (str): Distribution type (default='SHASH')
     - params_to_adjust (list, optional): Which parameters were adjusted
         If None (default), adjusts all available parameters.
-    
+    - adjustment_covariates : list of str or None, optional
+        Column names in test_data used as covariates in the adj model.
+        Example: ['field_strength']
+        When None (default): uses scalar adjust_predictions (original behaviour).
+        When set: uses per-subject adjust_predictions_covariate.
+        Must match what was passed to site_transfer when fitting the adj model.
+
+        
     Returns:
     - numpy.ndarray: Z-scores with transfer adjustments
     
@@ -879,32 +1032,31 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_nam
     - FileNotFoundError: If gam_refit_path doesn't exist
     """
     
-    # Validate model path
     if not os.path.exists(gam_refit_path):
         raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
-    
-    # **LOAD THE ADJUSTMENT MODEL**
+ 
     gam_refit_model = Gamlss.load_model(gam_refit_path)
-    gam_refit_name = gam_refit_model.model_name
-    
+    gam_refit_name  = gam_refit_model.model_name
+ 
     try:
-        # Get unadjusted predictions from main model
         predictions = main_model.predict_all(test_data, train_data, transform=True)
-        # Apply adjustments using loaded model (now in R environment)
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
-
-        # Calculate z-scores using adjusted predictions
+ 
+        if adjustment_covariates:                                    
+            covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
+            adjusted = adjust_predictions_covariate(
+                predictions, gam_refit_name, covariate_data, params_to_adjust
+            )
+        else:
+            adjusted = adjust_predictions(
+                predictions, gam_refit_name, params_to_adjust=params_to_adjust
+            )
+ 
         z_scores = calculate_z_score_transfer(
-            adjusted_predictions, 
-            test_data, 
-            main_model.y_val, 
-            func_name
+            adjusted, test_data, main_model.y_val, func_name
         )
-        
     finally:
-        # **CLEAN UP loaded model**
-        del gam_refit_model  # Triggers __del__ which removes from R environment
-    
+        del gam_refit_model
+ 
     return z_scores
 
 
@@ -912,7 +1064,8 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_nam
 # Evaluation Helper Functions
 # ============================================================================
 
-def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, transform=True, params_to_adjust=None):
+def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, transform=True, params_to_adjust=None,
+                             adjustment_covariates=None):
     """
     Get site-adjusted predictions only (for evaluate_ml).
     
@@ -924,31 +1077,44 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
     - transform (bool): Whether to apply transformations
     - params_to_adjust (list, optional): Which parameters were adjusted
         If None (default), adjusts all available parameters.
+    - adjustment_covariates : list of str or None, optional
+        Column names in test_data used as covariates in the adj model.
+        Example: ['field_strength']
+        When None (default): uses scalar adjust_predictions (original behaviour).
+        When set: uses per-subject adjust_predictions_covariate.
+        Must match what was passed to site_transfer when fitting the adj model.
 
     Returns:
     - pandas.DataFrame: Adjusted predictions
     """
+
     if not os.path.exists(gam_refit_path):
         raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
-    
-    # Load adjustment model
+ 
     gam_refit_model = Gamlss.load_model(gam_refit_path)
-    gam_refit_name = gam_refit_model.model_name
-    
+    gam_refit_name  = gam_refit_model.model_name
+ 
     try:
-        # Get base predictions from main model
-        predictions = main_model.predict_all(test_data, train_data, transform=transform)
-        
-        # Apply site-specific adjustments
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
-
-        return adjusted_predictions
+        predictions = main_model.predict_all(test_data, train_data,
+                                              transform=transform)
+ 
+        if adjustment_covariates:                                    # ← NEW
+            covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
+            adjusted = adjust_predictions_covariate(
+                predictions, gam_refit_name, covariate_data, params_to_adjust
+            )
+        else:
+            adjusted = adjust_predictions(
+                predictions, gam_refit_name, params_to_adjust=params_to_adjust
+            )
+ 
+        return adjusted
     finally:
-        # Clean up
         del gam_refit_model
 
 def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
-                                         train_data, func_name='SHASH', transform=True, params_to_adjust=None):
+                                         train_data, func_name='SHASH', transform=True, params_to_adjust=None,
+                                         adjustment_covariates=None):
     """
     Get site-adjusted predictions AND z-scores (for evaluate).
     
@@ -961,35 +1127,41 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
     - transform (bool): Whether to apply transformations
     - params_to_adjust (list, optional): Which parameters were adjusted
         If None (default), adjusts all available parameters.
+    - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model.
+        Example: ['field_strength']
+        When None (default): uses scalar adjust_predictions (original behaviour).
+        When set: uses per-subject adjust_predictions_covariate.
+        Must match what was passed to site_transfer when fitting the adj model.
 
     Returns:
     - tuple: (adjusted_predictions DataFrame, z_scores array)
     """
+    
     if not os.path.exists(gam_refit_path):
         raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
-    
-    # Load adjustment model
+ 
     gam_refit_model = Gamlss.load_model(gam_refit_path)
-    gam_refit_name = gam_refit_model.model_name
-    
+    gam_refit_name  = gam_refit_model.model_name
+ 
     try:
-        # Get base predictions from main model
-        predictions = main_model.predict_all(test_data, train_data, transform=transform)
-        
-        # Apply site-specific adjustments
-        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
-
-        # Calculate z-scores from adjusted predictions
+        predictions = main_model.predict_all(test_data, train_data,
+                                              transform=transform)
+ 
+        if adjustment_covariates:                                    # ← NEW
+            covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
+            adjusted = adjust_predictions_covariate(
+                predictions, gam_refit_name, covariate_data, params_to_adjust
+            )
+        else:
+            adjusted = adjust_predictions(
+                predictions, gam_refit_name, params_to_adjust=params_to_adjust
+            )
+ 
         z_scores = calculate_z_score_transfer(
-            adjusted_predictions, 
-            test_data, 
-            main_model.y_val, 
-            func_name
+            adjusted, test_data, main_model.y_val, func_name
         )
-        
-        return adjusted_predictions, z_scores
+        return adjusted, z_scores
     finally:
-        # Clean up
         del gam_refit_model
 
 

@@ -1,0 +1,1295 @@
+import rpy2.robjects as robjects
+from rpy2.robjects import pandas2ri
+from rpy2.robjects.conversion import localconverter
+from rpy2.robjects.packages import importr
+import numpy as np
+import pandas as pd
+import logging
+import sys
+import shutil
+import os
+import pickle
+from tqdm import tqdm
+import warnings
+
+from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
+import logging
+
+rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
+gamlss = importr('gamlss')
+base = importr('base')
+stats = importr('stats')
+utils = importr('utils')
+grdevices = importr('grDevices')
+rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
+
+# Import from other modules (adjust path as needed)
+from gamlss_python.gamlss_main import Gamlss
+
+# Set R library path
+os.environ["R_LIBS_USER"] = "/usr/local/lib/R/site-library"
+
+
+# ============================================================================
+# Helper Functions
+# ============================================================================
+
+def _resolve_n_samples(data, sample_size):
+    """
+    Resolve sample_size to an integer count.
+    - 0 < sample_size < 1  → treated as a fraction of len(data)
+    - sample_size >= 1     → treated as an absolute number of samples
+    """
+    if sample_size <= 0:
+        raise ValueError("sample_size must be positive.")
+    if 0 < sample_size < 1:
+        return int(len(data) * sample_size)
+    if isinstance(sample_size, float) and not sample_size.is_integer():
+        raise ValueError("sample_size >= 1 must be an integer (or int-valued float).")
+    n = int(sample_size)
+    if n > len(data):
+        raise ValueError(f"sample_size ({n}) exceeds available data ({len(data)}).")
+    return n
+
+def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
+    """
+    Filter data to include only healthy subjects based on various affected status formats.
+    
+    Supports:
+    - None or 'None' values (considered healthy)
+    - Binary masking: 0 (healthy), 1 (affected)  
+    - String matching: case-insensitive 'healthy' in string (but not 'not healthy')
+    
+    Parameters:
+    - data (pandas.DataFrame): The data to filter
+    - affected (array-like, optional): Array indicating affected status. If None, tries to find column in data.
+    - affected_col_name (str): Name of the column to look for if affected is None (default is 'affected')
+    
+    Returns:
+    - pandas.DataFrame: Filtered data containing only healthy subjects
+    """
+    # If no affected array provided, try to find it in the dataframe
+    if affected is None:
+        if affected_col_name in data.columns:
+            print(f"No 'affected' array provided. Using '{affected_col_name}' column from data.")
+            affected = data[affected_col_name].values
+        else:
+            print(f"Warning: No 'affected' array provided and no '{affected_col_name}' column found in data.")
+            print("Assuming all subjects are healthy.")
+            return data.copy()
+    
+    if len(affected) != len(data):
+        raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match data length ({len(data)})")
+    
+    # Convert to pandas Series for easier handling
+    affected_series = pd.Series(affected, index=data.index)
+    
+    # Initialize healthy mask as all False
+    healthy_mask = pd.Series(False, index=data.index)
+    
+    # Case 1: None or 'None' values are considered healthy
+    none_mask = affected_series.isna() | (affected_series == 'None')
+    
+    # Case 2: Binary masking - 0 is healthy, 1 (or any non-zero) is affected
+    # Check if the data is numeric and contains only 0s and 1s
+    if pd.api.types.is_numeric_dtype(affected_series):
+        unique_vals = affected_series.dropna().unique()
+        # If binary (0 and 1), treat 0 as healthy
+        if set(unique_vals).issubset({0, 1, 0.0, 1.0}):
+            binary_mask = (affected_series == 0) | (affected_series == 0.0)
+            healthy_mask = healthy_mask | binary_mask
+    
+    # Case 3: String matching - case-insensitive 'healthy' but not 'not healthy'
+    if affected_series.dtype == object or pd.api.types.is_string_dtype(affected_series):
+        string_mask = affected_series.notna()
+        for idx in affected_series[string_mask].index:
+            val = str(affected_series[idx]).lower().strip()
+            # Check if 'healthy' is in the string but 'not' is not before 'healthy'
+            if 'healthy' in val:
+                # Find position of 'healthy'
+                healthy_pos = val.find('healthy')
+                # Check if 'not' appears before 'healthy'
+                not_pos = val.find('not')
+                # Only mark as healthy if 'not' doesn't appear before 'healthy'
+                if not_pos == -1 or not_pos > healthy_pos:
+                    healthy_mask[idx] = True
+    
+    # Combine all masks
+    healthy_mask = healthy_mask | none_mask
+    
+    filtered_data = data[healthy_mask].copy()
+    n_healthy = len(filtered_data)
+    n_total = len(data)
+    
+    print(f"Using {n_healthy} healthy subjects out of {n_total} total subjects")
+    
+    if n_healthy == 0:
+        raise ValueError("No healthy subjects found in the data after filtering")
+    
+    return filtered_data
+
+
+def find_link(model_name, param):
+    """Get link functions for each parameter."""
+    return robjects.r[model_name].rx2(f'{param}.link')[0]
+
+
+def create_offset_term(param, link, suffix="_pred"):
+    """Create offset term based on link function."""
+    param = param + suffix
+    if link == "identity":
+        return f"offset({param})"
+    elif link == "log":
+        return f"offset(log({param}))"
+    elif link == "logit":
+        return f"offset(log({param} / (1 - {param})))"
+    elif link == "inverse":
+        return f"offset(1 / {param})"
+    elif link == "sqrt":
+        return f"offset(sqrt({param}))"
+    else:
+        raise ValueError(f"Unsupported link function: {link}")
+
+
+def apply_inverse_link(value, link):
+    """Apply inverse link function."""
+    if link == "identity":
+        return value
+    elif link == "log":
+        return np.exp(value)
+    elif link == "logit":
+        return 1 / (1 + np.exp(-value))
+    elif link == "inverse":
+        return 1 / value
+    elif link == "sqrt":
+        return value ** 2
+    else:
+        raise ValueError(f"Unsupported link function: {link}")
+
+    
+def get_coef(model_name, param):
+    """Get coefficient from model parameter."""
+    return robjects.r[model_name].rx2(f'{param}.coefficients')[0]
+
+
+def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
+    """
+    Adjust predictions using a GAM refit model already loaded in R environment.
+    
+    The adjustment method depends on the link function used for each parameter:
+    - Identity: additive adjustment (μ_adj = μ_pred + β₀)
+    - Log: multiplicative adjustment (μ_adj = μ_pred × exp(β₀))
+    - Logit: odds-ratio adjustment
+    - Inverse: reciprocal space adjustment
+    - Sqrt: square-root space adjustment
+    
+    Parameters:
+    - predictions (pandas.DataFrame): DataFrame with original predictions on response scale
+    - gam_refit_name (str): Name of the GAM refit model in R environment
+    - params_to_adjust (list, optional): List of parameters to adjust. 
+        If None, adjusts all available parameters.
+    
+    Returns:
+    - pandas.DataFrame: Adjusted predictions on response scale
+    
+    Note: Input predictions must be on response/natural scale (from predict_all with transform=True)
+          Output predictions remain on response/natural scale
+    """
+    adjusted_predictions = predictions.copy()
+    available_params = robjects.r(f"{gam_refit_name}$parameters")
+    param_names = list(available_params)
+    
+    # If None, adjust all parameters (default behavior)
+    if params_to_adjust is None:
+        params_to_adjust = param_names
+
+    for param in params_to_adjust:  # Changed from param_names to params_to_adjust
+        if param not in param_names:
+            print(f"Warning: {param} not in model parameters, skipping")
+            continue
+
+        link = find_link(gam_refit_name, param)
+        intercept = get_coef(gam_refit_name, param)
+        
+        # Get the predicted values (on response scale)
+        pred_values = adjusted_predictions[f'{param}_pred'].values
+        
+        if link == "identity":
+            # Identity: μ = β₀ + μ_pred (additive)
+            adjusted_predictions[f'{param}_pred'] = pred_values + intercept
+            
+        elif link == "log":
+            
+            scale_factor = np.exp(intercept)
+
+            # Warn if sigma or tau adjustment is extreme.
+            # These are positive-constrained parameters — near-zero values
+            # cause the SHASH distribution to collapse to a near-delta function,
+            # producing catastrophic log-density values. mu and nu don't carry
+            # this risk: mu is a location parameter (no concentration effect),
+            # nu is a skewness parameter (doesn't affect spread).
+            if param in ('sigma', 'tau') and (scale_factor < 0.1 or scale_factor > 10):
+                warnings.warn(
+                    f"adjust_predictions: {param} scale factor = {scale_factor:.4f} "
+                    f"(intercept={intercept:.3f}). This is extreme and may produce "
+                    f"near-zero {param} values causing log-density explosion. "
+                    f"Check that the transfer site distribution is compatible "
+                    f"with the proxy site, or restrict params_to_adjust=['mu'].",
+                    RuntimeWarning, stacklevel=2
+                )
+
+            adjusted = pred_values * scale_factor
+
+            # Floor sigma and tau after log-link adjustment.
+            # 1e-6 is below any meaningful biological value for brain measurements
+            # but prevents the SHASH from collapsing to a near-delta function.
+            if param in ('sigma', 'tau'):
+                n_clipped = int(np.sum(adjusted < 1e-6))
+                if n_clipped > 0:
+                    warnings.warn(
+                        f"adjust_predictions: {n_clipped} {param} values clipped "
+                        f"to floor 1e-6 after log-link transfer adjustment.",
+                        RuntimeWarning, stacklevel=2
+                    )
+                adjusted = np.maximum(adjusted, 1e-6)
+
+            adjusted_predictions[f'{param}_pred'] = adjusted
+            
+            
+        elif link == "logit":
+            # Inverse: 1/μ = β₀ + 1/μ_pred → μ = μ_pred / (1 + β₀ × μ_pred)
+            # If 1 + intercept * pred_values approaches zero the result blows up.
+            denominator = 1 + intercept * pred_values
+            n_unstable = int(np.sum(np.abs(denominator) < 1e-6))
+            if n_unstable > 0:
+                warnings.warn(
+                    f"adjust_predictions: {n_unstable} {param} values have "
+                    f"near-zero denominator under inverse-link adjustment. "
+                    f"Results for these observations are unreliable.",
+                    RuntimeWarning, stacklevel=2
+                )
+            adjusted = np.where(
+                np.abs(denominator) < 1e-6,
+                np.nan,
+                pred_values / denominator
+            )
+            if param in ('sigma', 'tau'):
+                adjusted = np.where(
+                    np.isfinite(adjusted),
+                    np.maximum(adjusted, 1e-6),
+                    adjusted
+                )
+            adjusted_predictions[f'{param}_pred'] = adjusted
+
+
+        elif link == "sqrt":
+            
+            # Sqrt: √μ = β₀ + √μ_pred → μ = (β₀ + √μ_pred)²
+            # If intercept is large and negative, the term inside the square
+            # goes negative before squaring — this is the wrong branch of the
+            # inverse and produces a silently incorrect result.
+            inner = intercept + np.sqrt(pred_values)
+            if param in ('sigma', 'tau'):
+                n_negative = int(np.sum(inner < 0))
+                if n_negative > 0:
+                    warnings.warn(
+                        f"adjust_predictions: {n_negative} {param} values have "
+                        f"negative inner term under sqrt-link inverse. "
+                        f"The adjustment intercept may be too negative. "
+                        f"Results for these observations are unreliable.",
+                        RuntimeWarning, stacklevel=2
+                    )
+            adjusted = inner ** 2
+            if param in ('sigma', 'tau'):
+                adjusted = np.maximum(adjusted, 1e-6)
+            adjusted_predictions[f'{param}_pred'] = adjusted
+
+        else:
+            raise ValueError(f"Unsupported link function: {link}")
+
+    return adjusted_predictions
+
+
+def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name):
+    """
+    Calculate Z-scores for the test data using adjusted predictions.
+
+    Parameters:
+    - adjusted_predictions (pandas.DataFrame): DataFrame with adjusted predictions
+    - test_data (pandas.DataFrame): DataFrame with test data
+    - y_val (str): Name of the target variable
+    - func_name (str): Distribution type (e.g., 'SHASH')
+
+    Returns:
+    - numpy.ndarray: Z-scores for the test data
+    """
+    func_name = 'p' + func_name
+    param_names = adjusted_predictions.columns
+    
+    test_data_name = "newdata"
+    with localconverter(robjects.default_converter + pandas2ri.converter):
+        r_test_data = robjects.conversion.py2rpy(test_data)
+        robjects.globalenv[test_data_name] = r_test_data
+
+        # Set parameters in R environment
+        for param in param_names:
+            param_pred = adjusted_predictions[param].values
+            robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
+        
+        param_names_clean = [name.replace('_pred', '') for name in param_names]
+        param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
+
+        r_code = f"""
+        m_quantiles <- {func_name}({test_data_name}${y_val}, {param_inputs})
+        
+        # Bound quantiles to avoid infinite z-scores
+        m_quantiles_bounded <- pmax(pmin(m_quantiles, 0.999999), 0.000001)
+        
+        z_scores <- qnorm(m_quantiles_bounded, mean = 0, sd = 1)
+        z_scores
+        """
+        
+        z_scores = robjects.r(r_code)
+
+    # Clean up R environment
+    robjects.r(f'rm({test_data_name})')
+    for param in param_names:
+        robjects.r(f'rm({param})')
+
+    return np.array(z_scores)
+
+
+# ============================================================================
+# Main Site Transfer Function
+# ============================================================================
+
+def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site, 
+                  sample_size, y_val, x_vals, iterations=100, save_folder=None,
+                  affected=None, affected_col_name='affected',
+                  sampling_strategy='stratified_age', sampling_params=None,params_to_adjust=None):
+    """
+    Perform site transfer for a single new site with configurable sampling strategy.
+    
+    Parameters:
+    - main_model_path (str): Path to the main GAMLSS model
+    - main_traindata (pandas.DataFrame): Training dataset for the main model
+    - df2 (pandas.DataFrame): Test dataset
+    - new_site (str): Name of the new site
+    - selected_site (str): Name of the selected proxy site
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
+    - y_val (str): Name of the target variable
+    - x_vals (list of str): List of predictor variable names
+    - iterations (int): Number of iterations for the adjustment model (default=100)
+    - save_folder (str, optional): Folder to save the adjustment model
+    - affected (array-like, optional): Array indicating affected status
+    - affected_col_name (str): Name of the column to look for affected status (default='affected')
+    - sampling_strategy (str): Sampling strategy to use (default='stratified_age')
+        Options: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'
+    - sampling_params (dict, optional): Parameters for the sampling strategy
+        For 'random': {'random_state': 42}
+        For 'stratified_age': {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
+        For 'uniform_age': {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
+        For 'stratified_multi': {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
+                                  'n_age_bins': 5, 'random_state': 42}
+    - params_to_adjust (list, optional): List of parameters to fit and adjust.
+        Examples: ['mu'], ['mu', 'sigma'], ['mu', 'sigma', 'nu', 'tau']
+        If None (default), fits and adjusts all available parameters.
+
+                                  
+    Returns:
+    - predictions_df (pandas.DataFrame): Original predictions for the new site
+    - adjusted_predictions (pandas.DataFrame): Adjusted predictions for the new site
+    - z_scores (numpy.ndarray): Z-scores for adjusted predictions
+    - train_set_index (list): Indices used for training adjustment model
+    - gam_refit_model_path (str or None): Path to saved adjustment model
+    """
+    
+    # Set default sampling parameters if not provided
+    if sampling_params is None:
+        if sampling_strategy == 'random':
+            sampling_params = {'random_state': 42}
+        elif sampling_strategy == 'stratified_age':
+            sampling_params = {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
+        elif sampling_strategy == 'uniform_age':
+            sampling_params = {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
+        elif sampling_strategy == 'stratified_multi':
+            sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
+                              'n_age_bins': 5, 'random_state': 42}
+    
+    # Load the main model
+    main_model = Gamlss.load_model(main_model_path)
+    
+    # Prepare data for the new site
+    columns = x_vals + [y_val]
+    site_data = df2[df2['site'] == new_site]
+    
+    # Filter for healthy subjects
+    healthy_samples = _filter_healthy_subjects(site_data, affected=affected, 
+                                               affected_col_name=affected_col_name)
+    
+    # Apply sampling strategy
+    site_sub_data = _apply_sampling_strategy(healthy_samples, sample_size, 
+                                             sampling_strategy, sampling_params)
+    
+    train_set_index = list(site_sub_data.index)
+    site_sub_data = site_sub_data.reset_index(drop=True)
+    
+    # Print sampling summary
+    print(f"Site: {new_site} | Strategy: {sampling_strategy}")
+    print(f"  Total samples: {len(site_data)}")
+    print(f"  Healthy samples: {len(healthy_samples)}")
+    print(f"  Training samples for adjustment: {len(site_sub_data)}")
+    
+    # Print age coverage if age column exists
+    age_col = sampling_params.get('age_col', 'age')
+    if age_col in site_sub_data.columns:
+        print(f"  Age range in sample: [{site_sub_data[age_col].min():.1f}, "
+              f"{site_sub_data[age_col].max():.1f}]")
+        print(f"  Age range in full healthy data: [{healthy_samples[age_col].min():.1f}, "
+              f"{healthy_samples[age_col].max():.1f}]")
+    print()
+    
+    # Prepare data for prediction (using proxy site)
+    site_data1 = site_data.copy()
+    site_data1 = site_data1.loc[:, columns]
+    site_data1['site'] = selected_site
+    
+    # Get original predictions from main model
+    predictions_df = main_model.predict_all(site_data1, train_data=main_traindata)
+    
+    # Prepare subset data for adjustment model
+    site_sub_data1 = site_sub_data.copy()
+    site_sub_data1 = site_sub_data1.loc[:, columns]
+    site_sub_data1['site'] = selected_site
+    
+    new_site_subpred = main_model.predict_all(site_sub_data1, train_data=main_traindata)
+    
+    # Get available parameters from main model
+    available_params = robjects.r(f"{main_model.model_name}$parameters")
+    param_names = list(available_params)
+
+    # If None, adjust all parameters (default behavior)
+    if params_to_adjust is None:
+        params_to_adjust = param_names
+
+    # Validate params_to_adjust
+    for param in params_to_adjust:
+        if param not in param_names:
+            raise ValueError(f"Parameter '{param}' not available in model. "
+                        f"Available parameters: {param_names}")
+
+    # Set predictions as temporary variables in R
+    for param in param_names:
+        with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_data = robjects.conversion.py2rpy(new_site_subpred[f'{param}_pred'])
+            robjects.globalenv[f'{param}_pred_temp'] = r_data
+
+    # Create unique model name
+    sample_size_label = int(sample_size * 100) if sample_size < 1 else int(sample_size)
+    gam_refit_name = f'gam_refit_{new_site}_{sample_size_label}'
+    print(f"Creating adjustment model: {gam_refit_name}")
+    print(f"  Adjusting parameters: {params_to_adjust}")
+
+    # Generate R code - ONLY for params in params_to_adjust
+    if 'mu' in params_to_adjust:
+        r_code = f"""
+    model <- gamlss(y ~ 1 + {create_offset_term('mu', find_link(main_model.model_name, param='mu'), suffix="_pred_temp")},
+    """
+    else:
+        r_code = f"""
+    model <- gamlss(y ~ 1,
+    """
+
+    # Only add formulas for OTHER parameters that ARE in params_to_adjust
+    for param in param_names[1:]:  # sigma, nu, tau
+        if param in params_to_adjust:
+            r_code += f"{param}.formula = ~ 1 + {create_offset_term(param, find_link(main_model.model_name, param=param), suffix='_pred_temp')},\n"
+        # If not in params_to_adjust, don't specify formula → defaults to ~1
+
+    r_code = r_code.rstrip('\n')  # ← Changed: Remove ONLY newline, not comma
+
+    # Add family and method
+    family = robjects.r(f"{main_model.model_name}$family")[0]
+    r_code += f"""
+        family = {family}(),
+        method = RS({iterations})
+    )
+    """
+
+    # Fit the adjustment model
+    gamlss_model_refit = Gamlss(gam_refit_name, x_vals, y_val)
+    gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
+    
+    # Clean up temporary variables
+    for param in param_names:
+        robjects.r(f'rm({param}_pred_temp)')
+    
+    # Apply adjustments
+    adjusted_predictions = adjust_predictions(predictions_df, gam_refit_name, params_to_adjust=params_to_adjust)
+    
+    # Post-adjustment sanity check. Surfaces sigma/tau problems at transfer
+    # time rather than silently corrupting downstream log-score calculations.
+    for _param in ['sigma', 'tau']:
+        _col = f'{_param}_pred'
+        if _col in adjusted_predictions.columns:
+            _vals = adjusted_predictions[_col].values
+            _pct_tiny = float(np.mean(_vals < 0.01) * 100)
+            if _pct_tiny > 5:
+                warnings.warn(
+                    f"site_transfer [{new_site}]: {_pct_tiny:.1f}% of adjusted "
+                    f"{_param} values are < 0.01. Log-scores will be unreliable "
+                    f"for this site. Consider using params_to_adjust=['mu'] to "
+                    f"adjust only the location parameter.",
+                    RuntimeWarning
+                )
+
+
+
+    # Calculate z-scores
+    z_scores = calculate_z_score_transfer(
+        adjusted_predictions, site_data1, y_val, func_name=family
+    )
+    
+    # Save model if save_folder provided
+    gam_refit_model_path = None
+    if save_folder is not None:
+        if not os.path.exists(save_folder):
+            os.makedirs(save_folder)
+        gam_refit_model_path = os.path.join(save_folder, f'{gam_refit_name}.rds')
+        gamlss_model_refit.save_model(gam_refit_model_path)
+        print(f"✓ Adjustment model saved: {gam_refit_model_path}")
+    
+    # Clean up R object to free memory
+    del gamlss_model_refit
+    
+    return predictions_df, adjusted_predictions, z_scores, train_set_index, gam_refit_model_path
+
+
+
+# ============================================================================
+# Multi-Site Transfer Function
+# ============================================================================
+
+def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected_sites, 
+                       sample_sizes, y_val, x_vals, iterations=100, save_folder=None, 
+                       file_name=None, affected=None, affected_col_name='affected',
+                       sampling_strategy='stratified_age', sampling_params=None, params_to_adjust=None):
+    """
+    Perform site transfer for multiple new sites with configurable sampling.
+    
+    Parameters:
+    - main_model_path (str): Path to the main GAMLSS model
+    - main_traindata (pandas.DataFrame): Training dataset for the main model
+    - df2 (pandas.DataFrame): Test dataset
+    - new_sites (list of str): List of new sites to transfer to
+    - selected_sites (str or list of str): Single proxy site or list of proxy sites
+    - sample_sizes (float, int, or list): Single value or list of values per site.
+        Each value is a fraction if 0 < value < 1, or absolute count if >= 1.
+    - y_val (str): Name of the target variable
+    - x_vals (list of str): List of predictor variable names
+    - iterations (int): Number of iterations for adjustment model (default=100)
+    - save_folder (str, optional): Folder to save models and results
+    - file_name (str, optional): File name to save results dictionary
+    - affected (array-like, optional): Array indicating affected status for all of df2
+    - affected_col_name (str): Column name for affected status (default='affected')
+    - sampling_strategy (str): Sampling strategy to use (default='stratified_age')
+        Options: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'
+    - sampling_params (dict, optional): Parameters for the sampling strategy (see site_transfer)
+    - params_to_adjust (list, optional): List of parameters to fit and adjust.
+        If None (default), fits and adjusts all available parameters.
+
+    Returns:
+    - dict: Dictionary with results for each new site
+    """
+    
+    # Ensure selected_sites and fractions are lists
+    if isinstance(selected_sites, str):
+        selected_sites = [selected_sites] * len(new_sites)
+    if isinstance(sample_sizes, (int, float)):
+        sample_sizes = [sample_sizes] * len(new_sites)
+    
+    assert len(new_sites) == len(selected_sites) == len(sample_sizes), \
+        "Length mismatch: new_sites, selected_sites, and sample_sizes must have same length"
+    
+    # Set default sampling parameters if not provided
+    if sampling_params is None:
+        if sampling_strategy == 'random':
+            sampling_params = {'random_state': 42}
+        elif sampling_strategy == 'stratified_age':
+            sampling_params = {'age_col': 'age', 'n_bins': 10, 'random_state': 42}
+        elif sampling_strategy == 'uniform_age':
+            sampling_params = {'age_col': 'age', 'jitter_range': 2, 'random_state': 42}
+        elif sampling_strategy == 'stratified_multi':
+            sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age', 
+                              'n_age_bins': 5, 'random_state': 42}
+    
+    # Create models subfolder
+    models_folder = None
+    if save_folder is not None:
+        models_folder = os.path.join(save_folder, 'adjustment_models')
+        if not os.path.exists(models_folder):
+            os.makedirs(models_folder)
+        print(f"=" * 70)
+        print(f"Adjustment models will be saved to: {models_folder}")
+        print(f"Sampling strategy: {sampling_strategy}")
+        print(f"Sampling parameters: {sampling_params}")
+        print(f"=" * 70)
+        print()
+    
+    results = {}
+    
+    for new_site, selected_site, sample_size in tqdm(
+        zip(new_sites, selected_sites, sample_sizes), 
+        total=len(new_sites),
+        desc="Processing sites"
+    ):
+        print(f"\n{'='*70}")
+        print(f"Processing: {new_site} (proxy: {selected_site}, sample_size: {sample_size})")
+        print(f"{'='*70}")
+        
+        predictions_df, adjusted_predictions, z_scores, train_set_index, model_path = site_transfer(
+            main_model_path, main_traindata, df2, new_site, selected_site, 
+            sample_size, y_val, x_vals, iterations, save_folder=models_folder,
+            affected=affected, affected_col_name=affected_col_name,
+            sampling_strategy=sampling_strategy, sampling_params=sampling_params, params_to_adjust=params_to_adjust
+        )
+        
+        results[new_site] = {
+            "unadjusted_predictions": predictions_df,
+            "adjusted_predictions": adjusted_predictions,
+            "z_scores": z_scores,
+            "train_set_index": train_set_index,
+            "selected_site": selected_site,
+            "sample_size": sample_size,
+            "sampling_strategy": sampling_strategy,
+            "sampling_params": sampling_params,
+            "params_to_adjust": params_to_adjust,
+            "gam_refit_model_path": model_path
+        }
+    
+    # Save results dictionary
+    if save_folder is not None and file_name is not None:
+        if not os.path.exists(save_folder):
+            os.makedirs(save_folder)
+        
+        file_path = os.path.join(save_folder, file_name)
+        with open(file_path, 'wb') as f:
+            pickle.dump(results, f)
+        print(f"\n{'='*70}")
+        print(f"✓ Results dictionary saved to: {file_path}")
+        print(f"{'='*70}")
+    
+    return results
+
+
+# ============================================================================
+# Visualization Function
+# ============================================================================
+
+def plot_sampling_coverage(original_data, sampled_data, age_col='age', 
+                          title='Sampling Coverage', save_path=None):
+    """
+    Visualize how well the sampling covers the age distribution.
+    
+    Parameters:
+    - original_data (pandas.DataFrame): Original full dataset
+    - sampled_data (pandas.DataFrame): Sampled subset
+    - age_col (str): Name of age column (default='age')
+    - title (str): Plot title
+    - save_path (str, optional): Path to save the figure
+    
+    Returns:
+    - None (displays plot)
+    """
+    import matplotlib.pyplot as plt
+    import numpy as np
+    
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+    
+    # Histogram comparison
+    axes[0].hist(original_data[age_col], bins=30, alpha=0.5, label='Original', 
+                 density=True, color='blue', edgecolor='black')
+    axes[0].hist(sampled_data[age_col], bins=30, alpha=0.5, label='Sampled', 
+                 density=True, color='red', edgecolor='black')
+    axes[0].set_xlabel('Age', fontsize=12)
+    axes[0].set_ylabel('Density', fontsize=12)
+    axes[0].set_title('Age Distribution', fontsize=14)
+    axes[0].legend(fontsize=11)
+    axes[0].grid(True, alpha=0.3)
+    
+    # Cumulative distribution
+    axes[1].hist(original_data[age_col], bins=50, alpha=0.7, label='Original', 
+                cumulative=True, density=True, histtype='step', linewidth=2.5, color='blue')
+    axes[1].hist(sampled_data[age_col], bins=50, alpha=0.7, label='Sampled',
+                cumulative=True, density=True, histtype='step', linewidth=2.5, color='red')
+    axes[1].set_xlabel('Age', fontsize=12)
+    axes[1].set_ylabel('Cumulative Density', fontsize=12)
+    axes[1].set_title('Cumulative Distribution', fontsize=14)
+    axes[1].legend(fontsize=11)
+    axes[1].grid(True, alpha=0.3)
+    
+    # Scatter plot showing sampling locations
+    axes[2].scatter(original_data[age_col], np.zeros(len(original_data)), 
+                   alpha=0.2, s=20, color='blue', label='Original')
+    axes[2].scatter(sampled_data[age_col], np.ones(len(sampled_data)), 
+                   alpha=0.6, s=50, color='red', marker='^', label='Sampled')
+    axes[2].set_xlabel('Age', fontsize=12)
+    axes[2].set_yticks([0, 1])
+    axes[2].set_yticklabels(['Original', 'Sampled'])
+    axes[2].set_title('Sample Locations', fontsize=14)
+    axes[2].legend(fontsize=11)
+    axes[2].grid(True, alpha=0.3, axis='x')
+    
+    # Add statistics
+    stats_text = f"Original: n={len(original_data)}, " \
+                 f"range=[{original_data[age_col].min():.1f}, {original_data[age_col].max():.1f}]\n" \
+                 f"Sampled: n={len(sampled_data)}, " \
+                 f"range=[{sampled_data[age_col].min():.1f}, {sampled_data[age_col].max():.1f}]"
+    fig.text(0.5, 0.02, stats_text, ha='center', fontsize=11, 
+             bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
+    
+    plt.suptitle(title, fontsize=16, fontweight='bold', y=0.98)
+    plt.tight_layout(rect=[0, 0.05, 1, 0.96])
+    
+    if save_path:
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        print(f"Figure saved to: {save_path}")
+    
+    plt.show()
+
+# ============================================================================
+# Centiles Transfer Function (for plotting)
+# ============================================================================
+
+def centiles_transfer(main_model, gam_refit_path, test_data, train_data, 
+                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', params_to_adjust=None):
+    """
+    Calculate centiles with site transfer adjustments by loading a saved model.
+    
+    This function is designed to work with plot_centiles() for visualization.
+    
+    Parameters:
+    - main_model (Gamlss): The main GAMLSS model object
+    - gam_refit_path (str): Path to the saved adjustment model (.rds file)
+    - test_data (pandas.DataFrame): DataFrame with test data
+    - train_data (pandas.DataFrame): DataFrame with training data
+    - centiles (list): List of centiles to calculate (default=[3,10,25,50,75,90,97])
+    - func_name (str): Distribution type (default='SHASH')
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+
+    Returns:
+    - numpy.ndarray: Adjusted centile values with shape (n_samples, n_centiles)
+    
+    Raises:
+    - ValueError: If y_val not in train_data
+    - FileNotFoundError: If gam_refit_path doesn't exist
+    """
+    
+    if main_model.y_val not in train_data.columns:
+        raise ValueError(
+            f"The column '{main_model.y_val}' is not present in the training data."
+        )
+    
+    # Validate model path
+    if not os.path.exists(gam_refit_path):
+        raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
+    
+    func_name_q = 'q' + func_name
+    
+    # **LOAD THE ADJUSTMENT MODEL**
+    gam_refit_model = Gamlss.load_model(gam_refit_path)
+    gam_refit_name = gam_refit_model.model_name
+    
+    try:
+        # Get unadjusted predictions from main model
+        predictions = main_model.predict_all(test_data, train_data, transform=True)
+        # Apply adjustments using loaded model (now in R environment)
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
+        param_names = adjusted_predictions.columns
+
+        train_data_name = f"{main_model.model_name}_traindata"
+        test_data_name = f"{main_model.model_name}_newdata"
+        
+        with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_train_data = robjects.conversion.py2rpy(train_data)
+            r_test_data = robjects.conversion.py2rpy(test_data)
+            robjects.globalenv[train_data_name] = r_train_data
+            robjects.globalenv[test_data_name] = r_test_data
+            
+            # Set adjusted parameters in R environment
+            for param in param_names:
+                param_pred = adjusted_predictions[param].values
+                robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
+            
+            param_names_clean = [name.replace('_pred', '') for name in param_names]
+            param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
+            
+            centiles_r = robjects.FloatVector([c/100 for c in centiles])
+            robjects.globalenv['centiles'] = centiles_r
+            
+            r_code = f"""
+            centile_values <- sapply(centiles, function(p) {{
+                {func_name_q}(p, {param_inputs})
+            }})
+            centile_values
+            """
+            
+            centile_values = np.array(robjects.r(r_code))
+        
+        # Clean up R environment
+        robjects.r(f'rm({train_data_name})')
+        robjects.r(f'rm({test_data_name})')
+        for param in param_names:
+            robjects.r(f'rm({param})')
+        robjects.r('rm(centiles)')
+        
+    finally:
+        # **CLEAN UP loaded model**
+        del gam_refit_model  # Triggers __del__ which removes from R environment
+    
+    return centile_values
+
+
+# ============================================================================
+# Z-Score Transfer Function (for plotting)
+# ============================================================================
+
+def z_score_transfer(main_model, gam_refit_path, test_data, train_data, func_name='SHASH', params_to_adjust=None):
+    """
+    Calculate z-scores with site transfer adjustments by loading a saved model.
+    
+    This function is designed to work with plot_z_scores() for visualization.
+    
+    Parameters:
+    - main_model (Gamlss): The main GAMLSS model object
+    - gam_refit_path (str): Path to the saved adjustment model (.rds file)
+    - test_data (pandas.DataFrame): DataFrame with test data
+    - train_data (pandas.DataFrame): DataFrame with training data
+    - func_name (str): Distribution type (default='SHASH')
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+    
+    Returns:
+    - numpy.ndarray: Z-scores with transfer adjustments
+    
+    Raises:
+    - FileNotFoundError: If gam_refit_path doesn't exist
+    """
+    
+    # Validate model path
+    if not os.path.exists(gam_refit_path):
+        raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
+    
+    # **LOAD THE ADJUSTMENT MODEL**
+    gam_refit_model = Gamlss.load_model(gam_refit_path)
+    gam_refit_name = gam_refit_model.model_name
+    
+    try:
+        # Get unadjusted predictions from main model
+        predictions = main_model.predict_all(test_data, train_data, transform=True)
+        # Apply adjustments using loaded model (now in R environment)
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
+        # Calculate z-scores using adjusted predictions
+        z_scores = calculate_z_score_transfer(
+            adjusted_predictions, 
+            test_data, 
+            main_model.y_val, 
+            func_name
+        )
+        
+    finally:
+        # **CLEAN UP loaded model**
+        del gam_refit_model  # Triggers __del__ which removes from R environment
+    
+    return z_scores
+
+
+# ============================================================================
+# Evaluation Helper Functions
+# ============================================================================
+
+def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, transform=True, params_to_adjust=None):
+    """
+    Get site-adjusted predictions only (for evaluate_ml).
+    
+    Parameters:
+    - main_model (Gamlss): Main GAMLSS model
+    - gam_refit_path (str): Path to adjustment model
+    - test_data (pandas.DataFrame): Test data
+    - train_data (pandas.DataFrame): Training data
+    - transform (bool): Whether to apply transformations
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+
+    Returns:
+    - pandas.DataFrame: Adjusted predictions
+    """
+    if not os.path.exists(gam_refit_path):
+        raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
+    
+    # Load adjustment model
+    gam_refit_model = Gamlss.load_model(gam_refit_path)
+    gam_refit_name = gam_refit_model.model_name
+    
+    try:
+        # Get base predictions from main model
+        predictions = main_model.predict_all(test_data, train_data, transform=transform)
+        
+        # Apply site-specific adjustments
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
+        return adjusted_predictions
+    finally:
+        # Clean up
+        del gam_refit_model
+
+def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
+                                         train_data, func_name='SHASH', transform=True, params_to_adjust=None):
+    """
+    Get site-adjusted predictions AND z-scores (for evaluate).
+    
+    Parameters:
+    - main_model (Gamlss): Main GAMLSS model
+    - gam_refit_path (str): Path to adjustment model
+    - test_data (pandas.DataFrame): Test data
+    - train_data (pandas.DataFrame): Training data
+    - func_name (str): Distribution type (for z-scores)
+    - transform (bool): Whether to apply transformations
+    - params_to_adjust (list, optional): Which parameters were adjusted
+        If None (default), adjusts all available parameters.
+
+    Returns:
+    - tuple: (adjusted_predictions DataFrame, z_scores array)
+    """
+    if not os.path.exists(gam_refit_path):
+        raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
+    
+    # Load adjustment model
+    gam_refit_model = Gamlss.load_model(gam_refit_path)
+    gam_refit_name = gam_refit_model.model_name
+    
+    try:
+        # Get base predictions from main model
+        predictions = main_model.predict_all(test_data, train_data, transform=transform)
+        
+        # Apply site-specific adjustments
+        adjusted_predictions = adjust_predictions(predictions, gam_refit_name, params_to_adjust=params_to_adjust)
+
+        # Calculate z-scores from adjusted predictions
+        z_scores = calculate_z_score_transfer(
+            adjusted_predictions, 
+            test_data, 
+            main_model.y_val, 
+            func_name
+        )
+        
+        return adjusted_predictions, z_scores
+    finally:
+        # Clean up
+        del gam_refit_model
+
+
+# ============================================================================
+# Sampling Strategy Functions
+# ============================================================================
+
+def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_state=42):
+    """
+    Sample data uniformly across age quantiles.
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
+    - age_col (str): Name of age column
+    - n_bins (int): Number of age bins to create (default=10)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Sampled DataFrame with uniform age coverage
+    """
+    import numpy as np
+    import pandas as pd
+    
+    data = data.copy()
+    num_samples = _resolve_n_samples(data, sample_size)
+    
+    # Adjust number of bins if we don't have enough samples
+    n_bins = min(n_bins, num_samples, len(data))
+    
+    # Create age bins based on quantiles
+    try:
+        data['_age_bin_temp'] = pd.qcut(data[age_col], q=n_bins, labels=False, duplicates='drop')
+    except ValueError:
+        # If qcut fails (e.g., too many duplicates), fall back to cut
+        data['_age_bin_temp'] = pd.cut(data[age_col], bins=n_bins, labels=False, duplicates='drop')
+    
+    # Calculate samples per bin
+    unique_bins = data['_age_bin_temp'].nunique()
+    samples_per_bin = num_samples // unique_bins
+    remainder = num_samples % unique_bins
+    
+    # Sample from each bin
+    sampled_dfs = []
+    for bin_idx in sorted(data['_age_bin_temp'].unique()):
+        bin_data = data[data['_age_bin_temp'] == bin_idx]
+        
+        # Add one extra sample to some bins to handle remainder
+        n_from_bin = samples_per_bin + (1 if bin_idx < remainder else 0)
+        n_from_bin = min(n_from_bin, len(bin_data))  # Don't sample more than available
+        
+        if len(bin_data) > 0 and n_from_bin > 0:
+            sampled = bin_data.sample(n=n_from_bin, random_state=random_state + int(bin_idx))
+            sampled_dfs.append(sampled)
+    
+    result = pd.concat(sampled_dfs).drop(columns=['_age_bin_temp'])
+    
+    # If we still don't have enough samples (edge case), fill from remaining data
+    if len(result) < num_samples:
+        remaining_needed = num_samples - len(result)
+        available = data[~data.index.isin(result.index)].drop(columns=['_age_bin_temp'])
+        if len(available) > 0:
+            additional = available.sample(n=min(remaining_needed, len(available)), 
+                                         random_state=random_state)
+            result = pd.concat([result, additional])
+    
+    return result
+
+
+def uniform_age_sampling(data, sample_size, age_col='age', jitter_range=2, random_state=42):
+    """
+    Sample data to achieve uniform coverage across age range.
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
+    - age_col (str): Name of age column
+    - jitter_range (int): Random jitter to add to indices (default=2)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Sampled DataFrame with uniform age coverage
+    """
+    import numpy as np
+    
+    num_samples = _resolve_n_samples(data, sample_size)
+    
+    # Sort by age
+    data_sorted = data.sort_values(age_col).reset_index(drop=True)
+    
+    # Create evenly spaced indices
+    indices = np.linspace(0, len(data_sorted) - 1, num_samples).astype(int)
+    
+    # Add small random jitter to avoid always picking exact same positions
+    if jitter_range > 0:
+        np.random.seed(random_state)
+        jitter = np.random.randint(-jitter_range, jitter_range + 1, size=len(indices))
+        indices = np.clip(indices + jitter, 0, len(data_sorted) - 1)
+    
+    # Remove duplicates that might occur after jitter
+    indices = np.unique(indices)
+    
+    # If we lost samples due to deduplication, add more
+    if len(indices) < num_samples:
+        remaining_needed = num_samples - len(indices)
+        all_indices = set(range(len(data_sorted)))
+        available_indices = list(all_indices - set(indices))
+        np.random.seed(random_state + 1)
+        additional_indices = np.random.choice(available_indices, 
+                                             size=min(remaining_needed, len(available_indices)), 
+                                             replace=False)
+        indices = np.concatenate([indices, additional_indices])
+    
+    return data_sorted.iloc[indices].copy()
+
+
+def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='age', 
+                                     n_age_bins=5, random_state=42):
+    """
+    Sample data stratified by multiple features.
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
+    - stratify_cols (list): List of column names to stratify by (must include age_col)
+    - age_col (str): Name of age column (must be in stratify_cols)
+    - n_age_bins (int): Number of bins for age stratification (default=5)
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Sampled DataFrame with good coverage across features
+    """
+    import pandas as pd
+    import numpy as np
+    
+    if age_col not in stratify_cols:
+        raise ValueError(f"age_col '{age_col}' must be in stratify_cols")
+    
+    data_copy = data.copy()
+    num_samples = _resolve_n_samples(data, sample_size)
+
+    # Create stratification variable
+    strat_parts = []
+    
+    for col in stratify_cols:
+        if col == age_col:
+            # Bin age
+            try:
+                data_copy[f'_{col}_binned'] = pd.qcut(data_copy[col], q=n_age_bins, 
+                                                       labels=False, duplicates='drop')
+            except ValueError:
+                data_copy[f'_{col}_binned'] = pd.cut(data_copy[col], bins=n_age_bins,
+                                                      labels=False, duplicates='drop')
+            strat_parts.append(data_copy[f'_{col}_binned'].astype(str))
+        elif data_copy[col].dtype in ['float64', 'float32', 'int64', 'int32']:
+            # Bin continuous variables
+            try:
+                data_copy[f'_{col}_binned'] = pd.qcut(data_copy[col], q=n_age_bins, 
+                                                       labels=False, duplicates='drop')
+            except ValueError:
+                data_copy[f'_{col}_binned'] = pd.cut(data_copy[col], bins=n_age_bins,
+                                                      labels=False, duplicates='drop')
+            strat_parts.append(data_copy[f'_{col}_binned'].astype(str))
+        else:
+            # Use categorical variables directly
+            strat_parts.append(data_copy[col].astype(str))
+    
+    data_copy['_strat_group'] = '_'.join([s for s in strat_parts[0]])
+    for i in range(1, len(strat_parts)):
+        data_copy['_strat_group'] = data_copy['_strat_group'] + '_' + strat_parts[i]
+    
+    # Sample proportionally from each stratum
+    sampled_dfs = []
+    for group in data_copy['_strat_group'].unique():
+        group_data = data_copy[data_copy['_strat_group'] == group]
+        group_fraction = len(group_data) / len(data_copy)
+        n_from_group = max(1, int(num_samples * group_fraction))
+        n_from_group = min(n_from_group, len(group_data))
+        
+        if len(group_data) > 0 and n_from_group > 0:
+            sampled = group_data.sample(n=n_from_group, random_state=random_state)
+            sampled_dfs.append(sampled)
+    
+    result = pd.concat(sampled_dfs) if sampled_dfs else data_copy.iloc[:0].copy()
+    
+    # If we didn't get enough samples, add more from largest groups
+    if len(result) < num_samples:
+        remaining = num_samples - len(result)
+        available = data_copy[~data_copy.index.isin(result.index)]
+        if len(available) > 0:
+            additional = available.sample(n=min(remaining, len(available)), 
+                                         random_state=random_state)
+            result = pd.concat([result, additional])
+    
+    # Remove helper columns
+    cols_to_drop = [c for c in result.columns if c.startswith('_')]
+    result = result.drop(columns=cols_to_drop)
+    
+    return result
+
+
+def random_sampling(data, sample_size, random_state=42):
+    """
+    Simple random sampling (baseline strategy).
+    
+    Parameters:
+    - data (pandas.DataFrame): DataFrame to sample from
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
+    - random_state (int): Random seed for reproducibility
+    
+    Returns:
+    - pandas.DataFrame: Randomly sampled DataFrame
+    """
+    num_samples = _resolve_n_samples(data, sample_size)
+    return data.sample(n=num_samples, random_state=random_state)
+
+
+def _apply_sampling_strategy(data, sample_size, strategy, sampling_params):
+    """
+    Internal function to apply the selected sampling strategy.
+    
+    Parameters:
+    - data (pandas.DataFrame): Data to sample from
+    - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
+        or absolute number of samples if sample_size >= 1.
+    - strategy (str): Sampling strategy name
+    - sampling_params (dict): Parameters for the sampling strategy
+    
+    Returns:
+    - pandas.DataFrame: Sampled data
+    """
+    if strategy == 'random':
+        return random_sampling(data, sample_size, **sampling_params)
+    elif strategy == 'stratified_age':
+        return stratified_age_sampling(data, sample_size, **sampling_params)
+    elif strategy == 'uniform_age':
+        return uniform_age_sampling(data, sample_size, **sampling_params)
+    elif strategy == 'stratified_multi':
+        return stratified_multifeature_sampling(data, sample_size, **sampling_params)
+    else:
+        raise ValueError(f"Unknown sampling strategy: {strategy}. "
+                        f"Choose from: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'")
+
+
+# def plot_z_scores_site(z_scores, test_data, affected=None):
+#     """
+#     Plot z-scores against age with centile lines.
+
+#     Parameters:
+#     - z_scores (numpy.ndarray): Array of z-scores
+#     - test_data (pandas.DataFrame): DataFrame with test data
+#     - affected (array-like, optional): Array indicating affected status
+
+#     Returns:
+#     - None (displays plot)
+#     """
+#     import matplotlib.pyplot as plt
+#     from scipy.stats import norm
+
+#     s = 20
+#     edgecolors = 'skyblue'
+
+#     age = test_data.loc[:, 'age'].values
+
+#     plt.figure(figsize=(10, 6))
+#     plt.scatter(age, z_scores, color='blue', s=s, facecolors='none', 
+#                 edgecolors=edgecolors, label='Z-scores')
+
+#     # Add centile lines
+#     centiles = [2.5, 50, 97.5]
+#     colors = ['red', 'green', 'red']
+#     labels = ['2.5th Percentile', '50th Percentile', '97.5th Percentile']
+#     for centile, color, label in zip(centiles, colors, labels):
+#         centile_value = norm.ppf(centile / 100)
+#         plt.axhline(centile_value, color=color, linestyle='--', label=label)
+
+#     # Identify outliers
+#     outlier_indices = np.where((z_scores > 1.96) | (z_scores < -1.96))[0]
+#     plt.scatter(age[outlier_indices], z_scores[outlier_indices], 
+#                 color='red', marker='x', s=s, label='Outliers')
+
+#     # Plot affected individuals if provided
+#     if affected is not None:
+#         unique_labels = affected.unique()
+#         color_map = plt.cm.get_cmap('tab10', len(unique_labels))
+#         for i, label in enumerate(unique_labels):
+#             if label != 'None':
+#                 label_indices = np.where(affected == label)[0]
+#                 color = color_map(i)
+#                 plt.scatter(age[label_indices], z_scores[label_indices], 
+#                            color=color, marker='o', s=50, label=label, alpha=0.5)
+
+#     plt.xlabel('Age')
+#     plt.ylabel('Z-score')
+#     plt.title('Z-scores vs. Age (Transfer Adjusted)')
+#     plt.legend(bbox_to_anchor=(1, 1))
+#     plt.grid(True)
+#     plt.tight_layout()
+#     plt.show()

@@ -418,7 +418,7 @@ class Gamlss:
 
 
     def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None,
-                affected_col_name='affected', use_transfer=False, gam_refit_path=None):
+                affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
         """
         Calculate the four GAMLSS evaluation metrics for model assessment.
         
@@ -431,7 +431,7 @@ class Gamlss:
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
         - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
-
+        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only needed if use_transfer=True and the transfer model was fitted with covariates. If None, assumes no covariates were used in the transfer model (default is None).
         Returns:
         - pandas.DataFrame: DataFrame containing the six evaluation metrics
         """
@@ -457,7 +457,7 @@ class Gamlss:
         if use_transfer:
             from gamlss_python.site_transfer_utils import get_transfer_predictions_and_zscores
             predictions, z_scores = get_transfer_predictions_and_zscores(
-                self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True
+                self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True, adjustment_covariates=adjustment_covariates
             )
         else:
             predictions = self.predict_all(filtered_test_data, train_data, transform=True)
@@ -567,7 +567,7 @@ class Gamlss:
 
 
     def evaluate_ml(self, test_data, train_data, transform=True, verbose=False, affected=None,
-                    affected_col_name='affected', use_transfer=False, gam_refit_path=None):
+                    affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
         """
         Calculate machine learning evaluation metrics for model assessment.
         
@@ -580,7 +580,7 @@ class Gamlss:
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
         - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
-
+        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only needed if use_transfer=True and the transfer model was fitted with covariates. If None, assumes no covariates were used in the transfer model (default is None).
         Returns:
         - pandas.DataFrame: DataFrame containing the ML evaluation metrics
         """
@@ -601,7 +601,7 @@ class Gamlss:
         if use_transfer:
             from gamlss_python.site_transfer_utils import get_transfer_predictions
             predictions = get_transfer_predictions(
-                self, gam_refit_path, filtered_test_data, train_data, transform=transform
+                self, gam_refit_path, filtered_test_data, train_data, transform=transform, adjustment_covariates=adjustment_covariates
             )
         else:
             predictions = self.predict_all(filtered_test_data, train_data, transform=transform, verbose=verbose)
@@ -685,7 +685,7 @@ class Gamlss:
 
     def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
                         transform=True, verbose=False, affected=None, affected_col_name='affected',
-                        use_transfer=False, gam_refit_path=None):
+                        use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
         """
         Calculate comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics.
         
@@ -700,7 +700,7 @@ class Gamlss:
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
         - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
-        
+        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only needed if use_transfer=True and the transfer model was fitted with covariates. If None, assumes no covariates were used in the transfer model (default is None).
         Returns:
         - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
         """
@@ -725,6 +725,7 @@ class Gamlss:
                 affected_col_name=affected_col_name,
                 use_transfer=use_transfer, 
                 gam_refit_path=gam_refit_path,
+                adjustment_covariates=adjustment_covariates
             )
             
             if verbose:
@@ -756,6 +757,7 @@ class Gamlss:
                 affected_col_name=affected_col_name,
                 use_transfer=use_transfer, 
                 gam_refit_path=gam_refit_path,
+                adjustment_covariates=adjustment_covariates
             )
             
         
