@@ -32,9 +32,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=a608c66f" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
@@ -507,7 +508,7 @@ This section provides tools to:</p>
 <section id="optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas">
 <h3>Optional Pre-processing: In case want to change the names of the y_val variable to match the atlas<a class="headerlink" href="#optional-pre-processing-in-case-want-to-change-the-names-of-the-y-val-variable-to-match-the-atlas" title="Link to this heading">#</a></h3>
 <p><strong>NOTE</strong>: The plotting code is robust enough to detect the similar names, so use this function only if the names of features are very different from that of atlas. Otherwise you can just skip this step</p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span>
@@ -535,7 +536,7 @@ This section provides tools to:</p>
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">permutation_results</span><span class="o">.</span><span class="n">y_val</span>
 </pre></div>
@@ -551,7 +552,7 @@ Name: y_val, dtype: object
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">permutation_results</span>
 </pre></div>
@@ -645,7 +646,7 @@ Name: y_val, dtype: object
 </table>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">sorted_df</span> <span class="o">=</span> <span class="n">permutation_results</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s1">&#39;P-value (AIC)&#39;</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">sorted_df</span> <span class="o">=</span> <span class="n">sorted_df</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -741,7 +742,7 @@ Name: y_val, dtype: object
 </table>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Fix the infinity issue BEFORE calling match_regions</span>
 <span class="c1"># Handle p-values of exactly 0.0</span>
@@ -809,7 +810,7 @@ Name: y_val, dtype: object
             Array of values for right hemisphere surface plotting</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># This will look for the closest match in the atlas and assign the name of the region in the atlas to the region in the dataframe</span>
 <span class="c1">## Important Note: Choose the &#39;surf&#39; atlas not the other one</span>
@@ -886,7 +887,7 @@ Name: y_val, dtype: object
 </section>
 <section id="visualizing-the-data">
 <h2>Visualizing the data<a class="headerlink" href="#visualizing-the-data" title="Link to this heading">#</a></h2>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Load the fsaverage5 surface</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nilearn</span><span class="w"> </span><span class="kn">import</span> <span class="n">plotting</span><span class="p">,</span> <span class="n">datasets</span>
@@ -1214,7 +1215,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 &lt;/html&gt;
 " width="600" height="400" frameBorder="0"></iframe></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Plot the data on the left hemisphere</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">ioff</span><span class="p">()</span>
@@ -1237,7 +1238,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 <img alt="../_images/23dd12b1cc71aefc65cfc5fb06fa6a15567f09f9cd37282e0452360a3cfee484.png" src="../_images/23dd12b1cc71aefc65cfc5fb06fa6a15567f09f9cd37282e0452360a3cfee484.png" style="width: 466px; height: 442px;" />
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Plot the data on the right hemisphere</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">ioff</span><span class="p">()</span>
@@ -1256,7 +1257,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 <img alt="../_images/6ab8b4d2706bdcf54b1bdf3ac598f3905bc605c134a51d1cdf3f1098277bb357.png" src="../_images/6ab8b4d2706bdcf54b1bdf3ac598f3905bc605c134a51d1cdf3f1098277bb357.png" style="width: 466px; height: 442px;" />
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">ion</span><span class="p">()</span>
 <span class="n">plotting</span><span class="o">.</span><span class="n">view_surf</span><span class="p">(</span><span class="n">fsaverage</span><span class="o">.</span><span class="n">pial_left</span><span class="p">,</span> <span class="n">surf_map</span><span class="o">=</span><span class="n">left_surf_data</span><span class="p">,</span>
@@ -1599,7 +1600,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
             Sorted list of available permutation seeds for the specified model</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Load permuted model</span>
 <span class="n">main_folder</span> <span class="o">=</span> <span class="s2">&quot;../../results/permutation_test&quot;</span>
@@ -1616,7 +1617,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Load the GAMLSS model for the specified y_val and seed</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_gamlss_model</span><span class="p">(</span><span class="n">main_folder</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">model_type</span><span class="o">=</span><span class="s1">&#39;target&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -1637,7 +1638,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">#### To load a saved GAMLSS model:</span>
 <span class="n">model_type</span> <span class="o">=</span> <span class="s1">&#39;target&#39;</span>
@@ -1658,7 +1659,7 @@ Model &#39;model_y_thickness1_target_perm_21243&#39; loaded from ../../results/p
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Now your model is ready to use and here is one example to say get the z_score</span>
 <span class="n">z_scores</span> <span class="o">=</span> <span class="n">permuted_model</span><span class="o">.</span><span class="n">z_score</span><span class="p">(</span><span class="n">train_data1</span><span class="p">,</span><span class="n">train_data1</span><span class="p">,</span> <span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">)</span>

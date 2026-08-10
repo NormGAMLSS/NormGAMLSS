@@ -32,9 +32,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=a608c66f" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
@@ -450,7 +451,7 @@ document.write(`
             Permuted evaluation results (if eval_data and eval_permutations provided)</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
@@ -484,7 +485,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">#### Preparing the input</span>
 <span class="n">main_folder</span> <span class="o">=</span> <span class="sa">r</span><span class="s1">&#39;../../results/permutation_test&#39;</span>
@@ -514,7 +515,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">train_data1</span><span class="o">.</span><span class="n">columns</span>
 </pre></div>
@@ -529,7 +530,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Usage example:</span>
 <span class="n">permutation_results</span><span class="p">,</span> <span class="n">eval_results</span> <span class="o">=</span> <span class="n">run_models_with_permutation</span><span class="p">(</span>
@@ -6933,7 +6934,7 @@ Model saved to ../../results/permutation_test/model_cache/saved_models/model_y_t
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">permutation_results</span>
 </pre></div>
@@ -7036,7 +7037,7 @@ real, unshuffled difference (<code class="docutils literal notranslate"><span cl
 what <code class="docutils literal notranslate"><span class="pre">P-value</span> <span class="pre">(AIC)</span></code> / <code class="docutils literal notranslate"><span class="pre">P-value</span> <span class="pre">(BIC)</span></code> were computed from. The plot below shows the null
 distribution as a histogram with the observed difference marked as a vertical line — the same
 data already in the table above, just visualized.</p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_publication_style</span><span class="p">,</span> <span class="n">BLUE</span><span class="p">,</span> <span class="n">VERMILION</span><span class="p">,</span> <span class="n">GREY</span>
@@ -7151,7 +7152,7 @@ data already in the table above, just visualized.</p>
 <img alt="../_images/cb01650de0cae4f8ca1c181144e5a2e3dc8528ba0426c0efc40725ae72819ed4.png" src="../_images/cb01650de0cae4f8ca1c181144e5a2e3dc8528ba0426c0efc40725ae72819ed4.png" style="width: 1082px; height: 558px;" />
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">eval_results</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
 </pre></div>
@@ -7163,7 +7164,7 @@ data already in the table above, just visualized.</p>
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">eval_results</span><span class="p">[</span><span class="s1">&#39;y_thickness1&#39;</span><span class="p">]</span>
 </pre></div>

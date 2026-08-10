@@ -32,9 +32,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=a608c66f" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
@@ -518,7 +519,7 @@ document.write(`
 <section id="toy-data-simulation">
 <h2>Toy Data Simulation<a class="headerlink" href="#toy-data-simulation" title="Link to this heading">#</a></h2>
 <p>Creating data with outliers in the test domain to clearly demonstrate the working of this function</p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
@@ -545,7 +546,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># SECTION 1: GENERATE NON-LINEAR TOY DATA WITH NON-UNIFORM DISTRIBUTION</span>
@@ -708,7 +709,7 @@ Test Data Generated:
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">test_data1</span><span class="p">)</span>
 </pre></div>
@@ -782,7 +783,7 @@ This can be done by calling the &#39;add_extra_site_data&#39; function.
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># Visualize Age Distributions</span>
@@ -894,7 +895,7 @@ Key Characteristics:
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># SECTION 2: COMPARE SAMPLING STRATEGIES WITH PROPER VISUALIZATION</span>
@@ -987,7 +988,7 @@ Applying sampling strategies...
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">apply_publication_style</span><span class="p">,</span> <span class="n">BLUE</span><span class="p">,</span> <span class="n">ORANGE</span><span class="p">,</span> <span class="n">VERMILION</span><span class="p">,</span> <span class="n">GREY</span><span class="p">,</span>
@@ -1076,7 +1077,7 @@ Uniform age sampling         39/199 (19.6%)     14/73      25/125       0/1     
 <section id="running-the-main-model">
 <h2>Running the main model<a class="headerlink" href="#running-the-main-model" title="Link to this heading">#</a></h2>
 <p>We will be using this model as our base model, utilized to be finetuned our data from new sites to be transferred</p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Define variables</span>
 <span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
@@ -1220,7 +1221,7 @@ Model saved to ../../results/site_transfer_main_model.rds
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">80</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SECTION 3: FITTING MAIN GAMLSS MODEL&quot;</span><span class="p">)</span>
@@ -1276,7 +1277,7 @@ GAMLSS-RS iteration 5: Global Deviance = 4048.285
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># SECTION 4: MULTISITE TRANSFER WITH STRATIFIED SAMPLING</span>
@@ -2018,7 +2019,7 @@ Model saved to ../../results/site_transfer_results_nonlinear/adjustment_models/g
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># SECTION 5: RESULTS SUMMARY</span>
@@ -2058,7 +2059,7 @@ OTLIE      39              ESZYC      stratified_age            gam_refit_OTLIE_
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># Detailed Analysis for One Site</span>
@@ -2104,7 +2105,7 @@ Prediction Adjustment:
 <section id="verifying-if-the-predictions-has-been-adjusted-or-not">
 <h3>Verifying if the predictions has been adjusted or not<a class="headerlink" href="#verifying-if-the-predictions-has-been-adjusted-or-not" title="Link to this heading">#</a></h3>
 <p>Please observe the mu value as while creating the data we set it to high and there we can see the change</p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">results</span>
 </pre></div>
@@ -2635,7 +2636,7 @@ Prediction Adjustment:
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">results</span>
 </pre></div>
@@ -3166,7 +3167,7 @@ Prediction Adjustment:
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># To access results for a specific site:</span>
 <span class="n">exp_site</span> <span class="o">=</span> <span class="s1">&#39;ZSCPY&#39;</span>
@@ -3181,7 +3182,7 @@ Prediction Adjustment:
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;unadjusted_predictions&#39;</span><span class="p">]</span>
 </pre></div>
@@ -3295,7 +3296,7 @@ Prediction Adjustment:
 <p>250 rows × 4 columns</p>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span><span class="p">[</span><span class="s1">&#39;adjusted_predictions&#39;</span><span class="p">]</span>
 </pre></div>
@@ -3409,7 +3410,7 @@ Prediction Adjustment:
 <p>250 rows × 4 columns</p>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">exp_results</span>
 </pre></div>
@@ -3543,7 +3544,7 @@ Prediction Adjustment:
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># Step 1: Identify training samples used for adjustment</span>
@@ -3586,7 +3587,7 @@ Sampling strategy: stratified_age
 </section>
 <section id="compare-centiles-before-and-after-transfer">
 <h2>Compare Centiles Before and After Transfer<a class="headerlink" href="#compare-centiles-before-and-after-transfer" title="Link to this heading">#</a></h2>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
@@ -3628,7 +3629,7 @@ Proxy site used for transfer: ESZYC
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">test_site_df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
 </pre></div>
@@ -3713,7 +3714,7 @@ Proxy site used for transfer: ESZYC
 </div>
 <p><strong>IMPORTANT NOTE</strong><br>
 We need to change the site name of the <code class="docutils literal notranslate"><span class="pre">test_site_df</span></code> variable from above to the proxy site used in the main model because the test site does not exists in the main model training dataset and we have used the proxy site as the proxy for the test sites while adjusting</p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Changing the site name to proxy site as in the main model the test site does not exist</span>
 <span class="n">test_site_df_proxy</span> <span class="o">=</span> <span class="n">test_site_df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -3896,7 +3897,7 @@ Scatter data filtered by:
 </section>
 <section id="compare-z-scores-before-and-after-transfer">
 <h2>Compare Z-scores Before and After Transfer<a class="headerlink" href="#compare-z-scores-before-and-after-transfer" title="Link to this heading">#</a></h2>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Z-SCORE COMPARISON: BEFORE vs AFTER TRANSFER&quot;</span><span class="p">)</span>
@@ -4086,7 +4087,7 @@ Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_afte
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Quantitative validation</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
@@ -4207,7 +4208,7 @@ Improvement: 95.9% reduction in false positives
 </section>
 <section id="evaluation-before-and-after-site-transfer">
 <h2>Evaluation before and after site transfer<a class="headerlink" href="#evaluation-before-and-after-site-transfer" title="Link to this heading">#</a></h2>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">### Step 8: Compare Evaluation Metrics Before and After Transfer</span>
 
@@ -4514,7 +4515,7 @@ INTERPRETATION OF GAMLSS METRICS
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># ML Metrics (evaluate_ml) - Optional</span>
@@ -4722,7 +4723,7 @@ Prediction Bias (Mean Error - should be near 0):
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># ============================================================================</span>
 <span class="c1"># Summary</span>

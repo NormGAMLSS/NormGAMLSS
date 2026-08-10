@@ -32,9 +32,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=a608c66f" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
@@ -437,7 +438,7 @@ document.write(`
             Evaluation metrics (returned if eval_data provided)</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -471,7 +472,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">train_data1</span><span class="o">.</span><span class="n">columns</span>
 </pre></div>
@@ -486,7 +487,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">#### Preparing the input</span>
 <span class="n">main_folder</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">&quot;../../results/formula_comparison&quot;</span>
@@ -524,7 +525,7 @@ document.write(`
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">comparison_df</span><span class="p">,</span> <span class="n">convergence_df</span><span class="p">,</span> <span class="n">summary_df</span><span class="p">,</span> <span class="n">eval_results</span> <span class="o">=</span> <span class="n">run_multiple_formula_models</span><span class="p">(</span>
     <span class="n">create_model_func</span><span class="o">=</span><span class="n">create_model_func</span><span class="p">,</span>
@@ -824,7 +825,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">comparison_df</span>
 </pre></div>
@@ -923,7 +924,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </table>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">summary_df</span>
 </pre></div>
@@ -992,7 +993,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </table>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">convergence_df</span>
 </pre></div>
@@ -1061,7 +1062,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </table>
 </div></div></div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">eval_results</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
 </pre></div>
@@ -1073,7 +1074,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">eval_results</span><span class="p">[</span><span class="s1">&#39;y_thickness1&#39;</span><span class="p">]</span>
 </pre></div>
@@ -1242,7 +1243,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </ul>
 <p><strong>Note</strong>: The models are saved in <code class="docutils literal notranslate"><span class="pre">{main_folder}/model_cache/saved_models/</span></code></p>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">## Example code to load a saved model</span>
 
@@ -1264,7 +1265,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
 </div>
 </div>
 </div>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># The loaded model can now be used like any other -- for example, to calculate z-scores</span>
 <span class="n">z_scores</span> <span class="o">=</span> <span class="n">loaded_model</span><span class="o">.</span><span class="n">z_score</span><span class="p">(</span><span class="n">train_data1</span><span class="p">,</span><span class="n">train_data1</span><span class="p">,</span> <span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">)</span>

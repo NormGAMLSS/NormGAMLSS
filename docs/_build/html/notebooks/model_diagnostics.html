@@ -32,9 +32,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/mystnb.4510f1fc1dee50b3e5859aac5469c37c29e427902b24a333a5f9fcb2f0b3ac41.css?v=be8a1c11" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=a608c66f" />
   
   <!-- Pre-loaded scripts that we'll load fully later -->
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
@@ -392,7 +393,7 @@ document.write(`
 <p>Access detailed model summary information including parameter estimates, standard errors, and model fit statistics.</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">rpy2.robjects.packages</span><span class="w"> </span><span class="kn">import</span> <span class="n">importr</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">robjects</span>
@@ -477,7 +478,7 @@ pvc(age)    1.134205e-04 0.001310732   0.08653216 9.310602e-01
 <p>Examine random effects parameters to understand model shrinkage and site-specific variations.</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Analyze random effects parameters</span>
 <span class="n">comparison</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;&#39;&#39;</span>
@@ -551,7 +552,7 @@ $random_specified
             The Figure and the 2x2 array of Axes used, so you can keep customizing after this call (e.g. <code class="docutils literal notranslate"><span class="pre">axs[0,</span> <span class="pre">0].set_ylim(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">fig.savefig(...)</span></code>).</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_diagnostics</span><span class="p">();</span>
 </pre></div>
@@ -585,7 +586,7 @@ Filliben correlation coefficient  =  0.9915867
             Displays R’s native diagnostic plots</p>
 <br>
 <p><strong>Examples:</strong></p>
-<div class="cell docutils container">
+<div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Display R&#39;s native diagnostic plots</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">gamlss_diagnostic_plot</span><span class="p">()</span>
