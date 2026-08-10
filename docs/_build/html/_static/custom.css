@@ -32,3 +32,18 @@ div.output pre,
 .bd-page-width {
   max-width: 100rem;
 }
+
+/* 3. Never let images grow past their own native resolution. Widening the
+      article column (rule 2 below) gives wide figures more room, but if the
+      theme scales images with `width: 100%` (fill the container) rather
+      than `max-width: 100%` (never exceed native size), every image that's
+      narrower than the new, wider column gets force-stretched to fill it --
+      which is the blurry/stretched look. This rule wins regardless of what
+      the theme does, and always preserves the image's real aspect ratio. */
+.bd-article-container img,
+.cell_output img,
+.output img {
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
