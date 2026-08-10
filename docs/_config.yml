@@ -58,6 +58,14 @@ sphinx:
       show_navbar_depth: 2
     html_scaled_image_link: false
     html_show_sourcelink: false
+
+    # Custom CSS: widens the article column (figures get more room, so
+    # they look the same size relative to their text as they do in
+    # Jupyter) and gives long text outputs (fitting logs, permutation
+    # runs) their own scrollbar instead of stretching the whole page.
+    # See docs/_static/custom.css.
+    html_static_path: ["_static"]
+    html_css_files: ["custom.css"]
     
     # Suppress warnings
     suppress_warnings: 

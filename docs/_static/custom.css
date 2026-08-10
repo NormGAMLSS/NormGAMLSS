@@ -1,0 +1,34 @@
+/* ---------------------------------------------------------------------
+   1. Long TEXT outputs (R fitting logs from permutation testing, multi-
+      formula runs, etc.) get their own scrollbar instead of stretching
+      the whole page. This targets only the <pre> blocks that hold
+      printed/stdout text -- matplotlib figures are untouched, so plots
+      keep displaying at full size rather than being cropped into a
+      scroll box.
+      (This is a fail-safe on top of `nb_scroll_outputs: true` in
+      _config.yml -- that setting depends on myst-nb >= 1.3.0 to work
+      correctly for every output type; this CSS guarantees the behavior
+      for text output regardless of the installed version.)
+   --------------------------------------------------------------------- */
+div.cell_output pre,
+div.output pre,
+.jp-OutputArea-output pre {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------------
+   2. Widen the article column so figures get more room to breathe.
+      Jupyter's own interface renders figures at whatever width your
+      browser/pane happens to be; the book's article column defaults to
+      a fixed, narrower reading width, which shrinks wide multi-panel
+      figures (and their baked-in font sizes) more than Jupyter does.
+      Widening the column here is a one-time, site-wide fix -- no need
+      to touch figsize in the notebook to compensate.
+   --------------------------------------------------------------------- */
+.bd-main .bd-content .bd-article-container {
+  max-width: 100%;
+}
+.bd-page-width {
+  max-width: 100rem;
+}
