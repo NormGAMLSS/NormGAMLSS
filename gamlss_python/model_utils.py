@@ -7,16 +7,12 @@ import numpy as np
 import pandas as pd
 import logging
 import sys
-import logging
 import shutil
 import os
-import numpy as np
-import pandas as pd
 import pickle
 import multiprocessing as mp
 from tqdm import tqdm
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
-import logging
 
 rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
@@ -29,6 +25,24 @@ rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 
 def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None):
+    """
+    Fit several already-defined model-creation functions on the same data
+    and compare them by AIC/BIC.
+
+    Parameters:
+    - *model_funcs: One or more callables, each taking `data` and returning
+        a fitted Gamlss model (e.g. closures created by a create_model_func
+        pattern, where model_name is captured in the closure).
+    - data (pandas.DataFrame): Data to fit each model on.
+    - save_models (bool): Whether to save each fitted model to save_dir (default is False).
+    - save_dir (str, optional): Folder to save models to. Required if save_models=True.
+
+    Returns:
+    - results_df (pandas.DataFrame): AIC, BIC, and convergence status per model,
+        indexed by model name.
+    - summary (dict): Best model by AIC and by BIC, and the gap to the next-best
+        model for each criterion.
+    """
     import inspect
     
     results = []
@@ -110,6 +124,20 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
 
 
 def keep_logs(log_folder, file_name, save_log=True):
+    """
+    Configure Python's root logger to stream to stdout and, optionally, to
+    a log file. Any existing log file/directory at the target path is
+    removed first, so each run starts with a clean log.
+
+    Parameters:
+    - log_folder (str): Folder the log file will be created in.
+    - file_name (str): Name of the log file.
+    - save_log (bool): If True, also write logs to log_folder/file_name in
+        addition to stdout. If False, only stream to stdout (default is True).
+
+    Returns:
+    - None
+    """
     # Configure logging to output to both the Jupyter notebook and a log file
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG)  # Set to DEBUG to capture all log levels
@@ -305,9 +333,13 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
             logging.error(f"Error fitting target model for {y_val}: {e}")
             eval_results['target'] = create_dummy_eval_result()
 
-    # Clean up: remove additional features from R environment
-    for i, feature_name in enumerate(additional_features):
-        robjects.r(f"rm(`{str(feature_name)}`)")
+    # Clean up: remove additional features from R environment. Only remove
+    # names that actually exist -- an earlier y_val's cleanup may already have
+    # removed them, and an unconditional rm() on a missing object emits an R
+    # warning for every one.
+    if additional_features:
+        feature_vector = ", ".join(f'"{str(f)}"' for f in additional_features)
+        robjects.r(f"rm(list = intersect(c({feature_vector}), ls()))")
 
     logging.info(f"Finished models for y_val: {y_val}")
 
@@ -559,18 +591,6 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
 
 ##################### Code for comparing multiple formulas
-import multiprocessing as mp
-from tqdm import tqdm
-import pandas as pd
-import os
-import pickle
-import logging
-import rpy2.robjects as robjects
-from rpy2.robjects.packages import importr
-import re
-import inspect
-stats = importr('stats')
-
 import re
 import inspect
 
@@ -1199,9 +1219,12 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
         }
         logging.warning(f"No valid permutations for {y_val}")
 
-    # Clean up R environment
-    for feature_name in additional_features:
-        robjects.r(f"rm(`{str(feature_name)}`)")
+    # Clean up R environment. Only remove names that actually exist -- an
+    # earlier y_val's cleanup may already have removed them, and an
+    # unconditional rm() on a missing object emits an R warning for every one.
+    if additional_features:
+        feature_vector = ", ".join(f'"{str(f)}"' for f in additional_features)
+        robjects.r(f"rm(list = intersect(c({feature_vector}), ls()))")
 
     logging.info(f"Permutation test completed for {y_val}. Successful permutations: {len(valid_results)}/{n_permutations}")
 
@@ -1344,8 +1367,16 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     logging.info(f"Using random seed: {random_seed}")
     
     if n_permutations is not None:
-        permutation_seeds = np.random.choice(np.arange(0, 100000000), size=10, replace=False)
-        logging.info(f"Generated {n_permutations} permutation seeds")
+        # One unique seed per permutation. default_rng's replace=False path
+        # samples directly from the range, so this stays fast and light even
+        # for tens of thousands of permutations -- unlike np.random.choice on
+        # an explicit np.arange(0, 100000000), which materializes a
+        # 100-million-element array (~800 MB, tens of seconds) just to draw a
+        # handful of values. Seeding with random_seed keeps the seed list
+        # fully reproducible across runs.
+        permutation_seeds = np.random.default_rng(random_seed).choice(
+            100000000, size=n_permutations, replace=False)
+        logging.info(f"Generated {len(permutation_seeds)} permutation seeds")
     else:
         permutation_seeds = None
         logging.info("No permutations requested")

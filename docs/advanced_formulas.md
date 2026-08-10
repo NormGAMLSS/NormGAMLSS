@@ -6,7 +6,7 @@ The `by=` parameter creates varying coefficient models:
 
 ```python
 # Separate age curves for each sex
-pb(age, by = as.factor(sex))
+pvc(age, by = as.factor(sex))
 ```
 
 This creates completely different smoothing curves for each level of the factor.
@@ -15,17 +15,23 @@ This creates completely different smoothing curves for each level of the factor.
 
 **Option 1: With main effect (Recommended)**
 ```python
-y ~ pb(age, by = as.factor(sex)) + as.factor(sex)
+y ~ pvc(age, by = as.factor(sex)) + as.factor(sex)
 ```
 - Different slopes AND intercepts by sex
 - More flexible modeling
 
 **Option 2: Without main effect**  
 ```python
-y ~ pb(age, by = as.factor(sex))
+y ~ pvc(age, by = as.factor(sex))
 ```
 - Different slopes but constrained intercepts
 - Forces curves to meet at age=0
+
+**Note:** GAMLSS has a couple of known quirks around factor-varying smooths --
+the older `pb()` function silently ignores a `by=` argument instead of
+splitting by group, and `pvc(..., by=..., df=<fixed>)` used to fail when
+predicting on new data. Both are handled automatically by this package now,
+so `pvc(x, by=<factor>)` just works as shown above.
 
 ## Handling Categorical Variables
 
@@ -52,10 +58,10 @@ as.factor(scanner_id)
 ```python
 model <- gamlss(
     # Location parameter (mu)
-    y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+    y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
     
     # Scale parameter (sigma) 
-    sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
+    sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),
     
     # Shape parameters
     nu.formula = ~ as.factor(sex),

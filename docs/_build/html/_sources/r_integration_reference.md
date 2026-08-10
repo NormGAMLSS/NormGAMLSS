@@ -127,15 +127,16 @@ except Exception as e:
 
 ### Converting R Objects to Python
 ```python
-import rpy2.robjects.pandas2ri as pandas2ri
-import rpy2.robjects.numpy2ri as numpy2ri
+from rpy2.robjects import pandas2ri
+from rpy2.robjects.conversion import localconverter
 
-# Activate converters
-pandas2ri.activate()
-numpy2ri.activate()
-
-# Now R data frames automatically convert to pandas
-# and R vectors convert to numpy arrays
+# Scope the conversion to just the block that needs it, rather than
+# activating it globally -- this is the pattern used throughout this
+# package (see Gamlss.fit(), .predict_all(), etc.)
+with localconverter(robjects.default_converter + pandas2ri.converter):
+    r_dataframe = robjects.conversion.py2rpy(my_pandas_dataframe)
+    # ... work with r_dataframe here ...
+    python_dataframe = robjects.conversion.rpy2py(some_r_dataframe)
 ```
 
 ## Debugging R Integration Issues

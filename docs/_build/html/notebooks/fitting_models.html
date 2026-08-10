@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -406,7 +407,9 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Defining x and y variables for GAMLSS</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+
+<span class="c1"># Defining x and y variables for GAMLSS</span>
 <span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
 <span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">,</span> <span class="s1">&#39;feature_volume1&#39;</span><span class="p">]</span>
 <span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -443,8 +446,8 @@ document.write(`
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Fitting GAMLSS model</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),</span>
-<span class="s2">        sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),</span>
+<span class="s2">    model &lt;- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),</span>
+<span class="s2">        sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),</span>
 <span class="s2">        nu.formula = ~ 1,</span>
 <span class="s2">        tau.formula = ~ 1,</span>
 <span class="s2">        family = SHASH(),</span>
@@ -455,66 +458,61 @@ document.write(`
 <span class="p">)</span>
 <span class="c1"># family = SHASH(), GG()</span>
 <span class="c1"># method = RS(2), CG(10), mixed(2,10)</span>
-<span class="c1"># &quot;by=&quot;  function means separate smoothing term for each sex</span>
+<span class="c1"># pvc(x, by=&lt;factor&gt;) fits a separate smooth term per factor level (here: per sex).</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 1: Global Deviance = 3540.633 
-GAMLSS-RS iteration 2: Global Deviance = 3455.876 
-GAMLSS-RS iteration 3: Global Deviance = 3395.065 
-GAMLSS-RS iteration 4: Global Deviance = 3349.869 
-GAMLSS-RS iteration 5: Global Deviance = 3316.664 
-GAMLSS-RS iteration 6: Global Deviance = 3288.789 
-GAMLSS-RS iteration 7: Global Deviance = 3264.612 
-GAMLSS-RS iteration 8: Global Deviance = 3244.685 
-GAMLSS-RS iteration 9: Global Deviance = 3228.079 
-GAMLSS-RS iteration 10: Global Deviance = 3213.906 
-GAMLSS-RS iteration 11: Global Deviance = 3201.78 
-GAMLSS-RS iteration 12: Global Deviance = 3191.374 
-GAMLSS-RS iteration 13: Global Deviance = 3182.199 
-GAMLSS-RS iteration 14: Global Deviance = 3174.188 
-GAMLSS-RS iteration 15: Global Deviance = 3166.934 
-GAMLSS-RS iteration 16: Global Deviance = 3160.467 
-GAMLSS-RS iteration 17: Global Deviance = 3154.799 
-GAMLSS-RS iteration 18: Global Deviance = 3149.619 
-GAMLSS-RS iteration 19: Global Deviance = 3144.864 
-GAMLSS-RS iteration 20: Global Deviance = 3140.542 
-GAMLSS-RS iteration 21: Global Deviance = 3137.01 
-GAMLSS-RS iteration 22: Global Deviance = 3134.204 
-GAMLSS-RS iteration 23: Global Deviance = 3131.254 
-GAMLSS-RS iteration 24: Global Deviance = 3128.025 
-GAMLSS-RS iteration 25: Global Deviance = 3125.094 
-GAMLSS-RS iteration 26: Global Deviance = 3122.367 
-GAMLSS-RS iteration 27: Global Deviance = 3119.829 
-GAMLSS-RS iteration 28: Global Deviance = 3117.459 
-GAMLSS-RS iteration 29: Global Deviance = 3115.241 
-GAMLSS-RS iteration 30: Global Deviance = 3113.128 
-GAMLSS-RS iteration 31: Global Deviance = 3111.144 
-GAMLSS-RS iteration 32: Global Deviance = 3109.276 
-GAMLSS-RS iteration 33: Global Deviance = 3107.515 
-GAMLSS-RS iteration 34: Global Deviance = 3105.852 
-GAMLSS-RS iteration 35: Global Deviance = 3104.279 
-GAMLSS-RS iteration 36: Global Deviance = 3102.789 
-GAMLSS-RS iteration 37: Global Deviance = 3101.375 
-GAMLSS-RS iteration 38: Global Deviance = 3100.033 
-GAMLSS-RS iteration 39: Global Deviance = 3098.756 
-GAMLSS-RS iteration 40: Global Deviance = 3097.54 
-GAMLSS-RS iteration 41: Global Deviance = 3096.381 
-GAMLSS-RS iteration 42: Global Deviance = 3095.275 
-GAMLSS-RS iteration 43: Global Deviance = 3094.218 
-GAMLSS-RS iteration 44: Global Deviance = 3093.208 
-GAMLSS-RS iteration 45: Global Deviance = 3092.24 
-GAMLSS-RS iteration 46: Global Deviance = 3091.314 
-GAMLSS-RS iteration 47: Global Deviance = 3090.425 
-GAMLSS-RS iteration 48: Global Deviance = 3089.572 
-GAMLSS-RS iteration 49: Global Deviance = 3088.752 
-GAMLSS-RS iteration 50: Global Deviance = 3087.968 
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
-R[write to console]: There were 19 warnings (use warnings() to see them)
-R[write to console]: 
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 1: Global Deviance = 3517.72 
+GAMLSS-RS iteration 2: Global Deviance = 3438.841 
+GAMLSS-RS iteration 3: Global Deviance = 3380.714 
+GAMLSS-RS iteration 4: Global Deviance = 3337 
+GAMLSS-RS iteration 5: Global Deviance = 3302.682 
+GAMLSS-RS iteration 6: Global Deviance = 3274.515 
+GAMLSS-RS iteration 7: Global Deviance = 3251.364 
+GAMLSS-RS iteration 8: Global Deviance = 3232.242 
+GAMLSS-RS iteration 9: Global Deviance = 3216.26 
+GAMLSS-RS iteration 10: Global Deviance = 3202.732 
+GAMLSS-RS iteration 11: Global Deviance = 3191.059 
+GAMLSS-RS iteration 12: Global Deviance = 3181.003 
+GAMLSS-RS iteration 13: Global Deviance = 3173.297 
+GAMLSS-RS iteration 14: Global Deviance = 3166.448 
+GAMLSS-RS iteration 15: Global Deviance = 3159.373 
+GAMLSS-RS iteration 16: Global Deviance = 3152.89 
+GAMLSS-RS iteration 17: Global Deviance = 3147.138 
+GAMLSS-RS iteration 18: Global Deviance = 3141.982 
+GAMLSS-RS iteration 19: Global Deviance = 3137.228 
+GAMLSS-RS iteration 20: Global Deviance = 3132.985 
+GAMLSS-RS iteration 21: Global Deviance = 3129.034 
+GAMLSS-RS iteration 22: Global Deviance = 3125.438 
+GAMLSS-RS iteration 23: Global Deviance = 3122.167 
+GAMLSS-RS iteration 24: Global Deviance = 3119.15 
+GAMLSS-RS iteration 25: Global Deviance = 3116.36 
+GAMLSS-RS iteration 26: Global Deviance = 3113.77 
+GAMLSS-RS iteration 27: Global Deviance = 3111.36 
+GAMLSS-RS iteration 28: Global Deviance = 3109.117 
+GAMLSS-RS iteration 29: Global Deviance = 3106.986 
+GAMLSS-RS iteration 30: Global Deviance = 3104.989 
+GAMLSS-RS iteration 31: Global Deviance = 3103.113 
+GAMLSS-RS iteration 32: Global Deviance = 3101.397 
+GAMLSS-RS iteration 33: Global Deviance = 3099.768 
+GAMLSS-RS iteration 34: Global Deviance = 3098.224 
+GAMLSS-RS iteration 35: Global Deviance = 3096.761 
+GAMLSS-RS iteration 36: Global Deviance = 3095.371 
+GAMLSS-RS iteration 37: Global Deviance = 3094.022 
+GAMLSS-RS iteration 38: Global Deviance = 3092.732 
+GAMLSS-RS iteration 39: Global Deviance = 3091.499 
+GAMLSS-RS iteration 40: Global Deviance = 3090.326 
+GAMLSS-RS iteration 41: Global Deviance = 3089.197 
+GAMLSS-RS iteration 42: Global Deviance = 3088.134 
+GAMLSS-RS iteration 43: Global Deviance = 3087.111 
+GAMLSS-RS iteration 44: Global Deviance = 3086.132 
+GAMLSS-RS iteration 45: Global Deviance = 3085.194 
+GAMLSS-RS iteration 46: Global Deviance = 3084.296 
+GAMLSS-RS iteration 47: Global Deviance = 3083.434 
+GAMLSS-RS iteration 48: Global Deviance = 3081.969 
+GAMLSS-RS iteration 49: Global Deviance = 3081.072 
+GAMLSS-RS iteration 50: Global Deviance = 3080.331 
 </pre></div>
 </div>
 </div>

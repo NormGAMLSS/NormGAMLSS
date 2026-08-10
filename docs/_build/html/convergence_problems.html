@@ -191,6 +191,7 @@
 <li class="toctree-l1"><a class="reference internal" href="notebooks/deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -565,24 +566,24 @@ document.write(`
                <span class="n">method</span> <span class="o">=</span> <span class="n">RS</span><span class="p">(</span><span class="mi">300</span><span class="p">))</span>
 
 <span class="c1"># Step 2: Add smoothing</span>
-<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
+<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
                <span class="n">family</span> <span class="o">=</span> <span class="n">NO</span><span class="p">(),</span>
                <span class="n">method</span> <span class="o">=</span> <span class="n">RS</span><span class="p">(</span><span class="mi">300</span><span class="p">))</span>
 
 <span class="c1"># Step 3: Model sigma parameter  </span>
-<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
+<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
                <span class="n">sigma</span><span class="o">.</span><span class="n">formula</span> <span class="o">=</span> <span class="o">~</span> <span class="n">age</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
                <span class="n">family</span> <span class="o">=</span> <span class="n">NO</span><span class="p">(),</span>
                <span class="n">method</span> <span class="o">=</span> <span class="n">RS</span><span class="p">(</span><span class="mi">300</span><span class="p">))</span>
 
 <span class="c1"># Step 4: Switch to more complex distribution</span>
-<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
+<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
                <span class="n">sigma</span><span class="o">.</span><span class="n">formula</span> <span class="o">=</span> <span class="o">~</span> <span class="n">age</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
                <span class="n">family</span> <span class="o">=</span> <span class="n">SHASH</span><span class="p">(),</span>
                <span class="n">method</span> <span class="o">=</span> <span class="n">RS</span><span class="p">(</span><span class="mi">300</span><span class="p">))</span>
 
 <span class="c1"># Step 5: Add random effects (most complex)</span>
-<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="n">re</span><span class="p">(</span><span class="n">random</span><span class="o">=~</span><span class="mi">1</span><span class="o">|</span><span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">)),</span>
+<span class="n">model</span> <span class="o">&lt;-</span> <span class="n">gamlss</span><span class="p">(</span><span class="n">y</span> <span class="o">~</span> <span class="n">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span> <span class="o">+</span> <span class="n">re</span><span class="p">(</span><span class="n">random</span><span class="o">=~</span><span class="mi">1</span><span class="o">|</span><span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">)),</span>
                <span class="n">sigma</span><span class="o">.</span><span class="n">formula</span> <span class="o">=</span> <span class="o">~</span> <span class="n">age</span> <span class="o">+</span> <span class="k">as</span><span class="o">.</span><span class="n">factor</span><span class="p">(</span><span class="n">site</span><span class="p">),</span>
                <span class="n">family</span> <span class="o">=</span> <span class="n">SHASH</span><span class="p">(),</span>
                <span class="n">method</span> <span class="o">=</span> <span class="n">RS</span><span class="p">(</span><span class="mi">300</span><span class="p">))</span>
@@ -639,7 +640,7 @@ document.write(`
 <span class="c1"># 2. Try more iterations first</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pb(age) + as.factor(sex) + as.factor(site),</span>
+<span class="s2">    model &lt;- gamlss(y ~ pvc(age) + as.factor(sex) + as.factor(site),</span>
 <span class="s2">                   sigma.formula = ~ age,</span>
 <span class="s2">                   family = SHASH(),</span>
 <span class="s2">                   method = RS(500))  # Increased iterations</span>
@@ -666,7 +667,7 @@ document.write(`
 <span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="s1">&#39;final_model&#39;</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pb(age) + income_k + as.factor(site),</span>
+<span class="s2">    model &lt;- gamlss(y ~ pvc(age) + income_k + as.factor(site),</span>
 <span class="s2">                   sigma.formula = ~ age + as.factor(site),</span>
 <span class="s2">                   family = SHASH(),</span>
 <span class="s2">                   method = RS(400))</span>
@@ -710,7 +711,7 @@ document.write(`
 <li><p><strong>Check R console output</strong>: Look for specific error messages</p></li>
 <li><p><strong>Remove random effects</strong>: Use <code class="docutils literal notranslate"><span class="pre">as.factor(site)</span></code> instead of <code class="docutils literal notranslate"><span class="pre">re(random=~1|as.factor(site))</span></code></p></li>
 <li><p><strong>Use simplest distribution</strong>: Start with <code class="docutils literal notranslate"><span class="pre">family=NO()</span></code></p></li>
-<li><p><strong>Remove all smoothing</strong>: Use <code class="docutils literal notranslate"><span class="pre">age</span></code> instead of <code class="docutils literal notranslate"><span class="pre">pb(age)</span></code></p></li>
+<li><p><strong>Remove all smoothing</strong>: Use <code class="docutils literal notranslate"><span class="pre">age</span></code> instead of <code class="docutils literal notranslate"><span class="pre">pvc(age)</span></code></p></li>
 </ol>
 </section>
 <section id="key-success-principles">
@@ -723,7 +724,7 @@ document.write(`
 <li><p><strong>Use enough iterations</strong> - 300-500 for complex models</p></li>
 <li><p><strong>Keep interpretations in scaled units</strong> - much simpler than converting back</p></li>
 </ul>
-<p>Most convergence issues stem from variable scaling problems or overly complex initial model specifications. Following this systematic approach resolves 90% of convergence failures.</p>
+<p>Most convergence issues stem from variable scaling problems or overly complex initial model specifications. Working through this checklist in order – convergence status, formula complexity, iterations, scaling, model structure, algorithm – covers the great majority of cases seen in practice.</p>
 </section>
 </section>
 

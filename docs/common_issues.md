@@ -39,7 +39,7 @@ re(random=~1|as.factor(site))
 ### For Large Datasets
 ```python
 # Reduce smoothing complexity
-pb(age, df=5)  # Fewer degrees of freedom
+pvc(age, df=5)  # Fewer degrees of freedom
 
 # Use simpler distributions
 family = GA()  # Instead of SHASH()
@@ -63,8 +63,13 @@ Image(filename='plot.png')
 
 ### Pandas to R
 ```python
-# Ensure proper activation
-pandas2ri.activate()
+# Scope the conversion to a with-block rather than activating it globally
+# (pandas2ri.activate() was removed in rpy2 3.6+)
+from rpy2.robjects import pandas2ri
+from rpy2.robjects.conversion import localconverter
+
+with localconverter(robjects.default_converter + pandas2ri.converter):
+    r_dataframe = robjects.conversion.py2rpy(df)
 
 # Check data types
 print(df.dtypes)  # Should be compatible types

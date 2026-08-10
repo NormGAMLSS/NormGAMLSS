@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -393,7 +394,11 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">model_summary</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">rpy2.robjects.packages</span><span class="w"> </span><span class="kn">import</span> <span class="n">importr</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">robjects</span>
+<span class="n">base</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;base&#39;</span><span class="p">)</span>
+
+<span class="n">model_summary</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">model_summary</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -402,8 +407,8 @@ document.write(`
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>******************************************************************
 Family:  c(&quot;SHASH&quot;, &quot;Sinh-Arcsinh&quot;) 
 
-Call:  gamlss(formula = y_thickness1 ~ pb(age, by = as.factor(sex)) +  
-    re(random = ~1 | as.factor(site)), sigma.formula = ~pb(age) +  
+Call:  gamlss(formula = y_thickness1 ~ pvc(age, by = as.factor(sex)) +  
+    re(random = ~1 | as.factor(site)), sigma.formula = ~pvc(age) +  
     re(random = ~1 | as.factor(site)), nu.formula = ~1, tau.formula = ~1,  
     family = SHASH(), data = model_shash_traindata, method = RS(50)) 
 
@@ -412,9 +417,8 @@ Fitting method: RS(50)
 ------------------------------------------------------------------
 Mu link function:  identity
 Mu Coefficients:
-                              Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)                  11.912129   0.096754   123.1   &lt;2e-16 ***
-pb(age, by = as.factor(sex))  0.052115   0.001841    28.3   &lt;2e-16 ***
+            Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)  23.5013     0.0325     723   &lt;2e-16 ***
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -422,8 +426,8 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 Sigma link function:  log
 Sigma Coefficients:
              Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept) 0.9910028  0.0712649  13.906   &lt;2e-16 ***
-pb(age)     0.0003795  0.0013591   0.279     0.78    
+(Intercept) 1.0144373  0.0690711  14.687   &lt;2e-16 ***
+pvc(age)    0.0001134  0.0013107   0.087    0.931    
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -431,7 +435,7 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 Nu link function:  log 
 Nu Coefficients:
             Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)  0.75426    0.03591      21   &lt;2e-16 ***
+(Intercept)  0.75353    0.03467   21.74   &lt;2e-16 ***
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -439,7 +443,7 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 Tau link function:  log 
 Tau Coefficients:
             Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)  0.73468    0.03476   21.13   &lt;2e-16 ***
+(Intercept)  0.73748    0.03288   22.43   &lt;2e-16 ***
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -449,21 +453,20 @@ NOTE: Additive smoothing terms exist in the formulas:
 ii) Std. Error for the linear terms may not be reliable. 
 ------------------------------------------------------------------
 No. of observations in the fit:  1030 
-Degrees of Freedom for the fit:  4.00481
-      Residual Deg. of Freedom:  1025.995 
+Degrees of Freedom for the fit:  10.71486
+      Residual Deg. of Freedom:  1019.285 
                       at cycle:  50 
  
-Global Deviance:     3087.968 
-            AIC:     3095.977 
-            SBC:     3115.75 
+Global Deviance:     3080.331 
+            AIC:     3101.761 
+            SBC:     3154.664 
 ******************************************************************
-                                 Estimate  Std. Error     t value      Pr(&gt;|t|)
-(Intercept)                  1.191213e+01 0.096754352 123.1172476  0.000000e+00
-pb(age, by = as.factor(sex)) 5.211488e-02 0.001841362  28.3023520 8.479030e-131
-(Intercept)                  9.910028e-01 0.071264941  13.9058957  2.065554e-40
-pb(age)                      3.795054e-04 0.001359102   0.2792324  7.801226e-01
-(Intercept)                  7.542577e-01 0.035914375  21.0015535  8.893857e-82
-(Intercept)                  7.346809e-01 0.034762692  21.1341782  1.257220e-82
+                Estimate  Std. Error      t value     Pr(&gt;|t|)
+(Intercept) 2.350126e+01 0.032503578 723.03612040 0.000000e+00
+(Intercept) 1.014437e+00 0.069071122  14.68685147 1.780480e-44
+pvc(age)    1.134205e-04 0.001310732   0.08653216 9.310602e-01
+(Intercept) 7.535345e-01 0.034665729  21.73715906 1.624021e-86
+(Intercept) 7.374761e-01 0.032883355  22.42703387 5.161839e-91
 </pre></div>
 </div>
 </div>
@@ -501,20 +504,15 @@ pb(age)                      3.795054e-04 0.001359102   0.2792324  7.801226e-01
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
-R[write to console]: Warning message:
-
-R[write to console]: In summary.gamlss(list(family = c(&quot;SHASH&quot;, &quot;Sinh-Arcsinh&quot;), parameters = c(&quot;mu&quot;,  :
-R[write to console]: 
- 
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In summary.gamlss(list(family = c(&quot;SHASH&quot;, &quot;Sinh-Arcsinh&quot;), parameters = c(&quot;mu&quot;,  :
 R[write to console]:  summary: vcov has failed, option qr is used instead
 </pre></div>
 </div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>$lambda
-[1] 1e+07 1e+00
+[1] 324.1605233   0.9997195
 
 $mu_df
-[1] 1.001737
+[1] 7.711526
 
 $site_params
 [1] 1
@@ -532,33 +530,42 @@ $random_specified
 </section>
 <section id="gamlss-main-gamlss-plot-diagnostics">
 <h2>gamlss_main.Gamlss.<br><strong>plot_diagnostics</strong><a class="headerlink" href="#gamlss-main-gamlss-plot-diagnostics" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_diagnostics</span><span class="p">()</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_diagnostics</span><span class="p">(</span><span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">save_pdf</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">axs</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Creates a 2x2 grid of diagnostic plots including: (1) Residuals vs Fitted Values: Checks for heteroscedasticity and non-linearity, (2) Residuals vs Index: Identifies systematic patterns or outliers, (3) Density Estimate: Shows distribution of quantile residuals with rug plot, (4) Normal Q-Q Plot: Assesses normality of residuals.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
-<p>        <strong>self</strong> : <em><strong>Gamlss</strong></em> <br>
-            Fitted GAMLSS model instance</p>
+<p>        <strong>save_image</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Folder path to save the image (default is None)</p>
+<p>        <strong>file_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            File name for the saved image (default is None)</p>
+<p>        <strong>dpi</strong> : <em><strong>int</strong></em>, <em>default=300</em> <br>
+            DPI for the saved image</p>
+<p>        <strong>save_pdf</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, additionally saves a vector .pdf copy alongside the primary saved image.</p>
+<p>        <strong>axs</strong> : <em><strong>2x2 array-like of matplotlib.axes.Axes</strong></em>, <em>optional</em> <br>
+            Existing 2x2 grid of Axes to draw the four panels into, for composing this into your own figure, e.g. <code class="docutils literal notranslate"><span class="pre">fig,</span> <span class="pre">axs</span> <span class="pre">=</span> <span class="pre">plt.subplots(2,</span> <span class="pre">2);</span> <span class="pre">model.plot_diagnostics(axs=axs)</span></code>. <br>
+            If provided, draws into it instead of creating its own figure, and skips <code class="docutils literal notranslate"><span class="pre">plt.show()</span></code>/saving (you control display and saving). If None (default), behavior is unchanged.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
-<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
-            Displays diagnostic plots</p>
+<p>        <strong>(fig, axs)</strong> : <em><strong>(matplotlib.figure.Figure, numpy.ndarray)</strong></em> <br>
+            The Figure and the 2x2 array of Axes used, so you can keep customizing after this call (e.g. <code class="docutils literal notranslate"><span class="pre">axs[0,</span> <span class="pre">0].set_ylim(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">fig.savefig(...)</span></code>).</p>
 <br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_diagnostics</span><span class="p">()</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_diagnostics</span><span class="p">();</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../_images/d3ac05593f25da94b70fc51ff9d4cfb10141c4e1878e49d4d566b2da6479e330.png" src="../_images/d3ac05593f25da94b70fc51ff9d4cfb10141c4e1878e49d4d566b2da6479e330.png" />
+<img alt="../_images/d99791fb0c74c00bee445bfa0909dcdcb9e406448793e30cdcf37ab8a72113fc.png" src="../_images/d99791fb0c74c00bee445bfa0909dcdcb9e406448793e30cdcf37ab8a72113fc.png" style="width: 982px; height: 588px;" />
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>******************************************************************
 	      Summary of the Quantile Residuals
-                           mean   =  0.003173586 
-                       variance   =  1.08285 
-               coef. of skewness  =  -0.001370733 
-               coef. of kurtosis  =  2.076157 
-Filliben correlation coefficient  =  0.9900418 
+                           mean   =  0.004704422 
+                       variance   =  1.07954 
+               coef. of skewness  =  -0.00136674 
+               coef. of kurtosis  =  2.114605 
+Filliben correlation coefficient  =  0.9915867 
 ******************************************************************
 2
 </pre></div>
@@ -572,9 +579,7 @@ Filliben correlation coefficient  =  0.9900418
 </pre></div>
 </div>
 <p>    Generates R’s built-in GAMLSS diagnostic plots and displays them in the notebook. Provides additional diagnostic information beyond the Python implementation.</p>
-<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
-<p>        <strong>self</strong> : <em><strong>Gamlss</strong></em> <br>
-            Fitted GAMLSS model instance</p>
+<p>    Takes no arguments beyond the fitted model itself.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
             Displays R’s native diagnostic plots</p>
@@ -590,15 +595,15 @@ Filliben correlation coefficient  =  0.9900418
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>******************************************************************
 	      Summary of the Quantile Residuals
-                           mean   =  0.003173588 
-                       variance   =  1.08285 
-               coef. of skewness  =  -0.001370691 
-               coef. of kurtosis  =  2.076158 
-Filliben correlation coefficient  =  0.9900419 
+                           mean   =  0.004704422 
+                       variance   =  1.07954 
+               coef. of skewness  =  -0.00136674 
+               coef. of kurtosis  =  2.114605 
+Filliben correlation coefficient  =  0.9915867 
 ******************************************************************
 </pre></div>
 </div>
-<img alt="../_images/f07e126bb91d9355a01b77af137d8aeb1022a599e5ddbc639e550a30311cf14e.png" src="../_images/f07e126bb91d9355a01b77af137d8aeb1022a599e5ddbc639e550a30311cf14e.png" />
+<img alt="../_images/2ea1f7f865e5de4f186d4d71cddbff06ba2bb6bdb9af44a8df2e6df696e9fd9e.png" src="../_images/2ea1f7f865e5de4f186d4d71cddbff06ba2bb6bdb9af44a8df2e6df696e9fd9e.png" />
 </div>
 </div>
 </section>

@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="notebooks/deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -445,11 +446,13 @@ document.write(`
     <span class="s1">&#39;brain_volume&#39;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">)</span>
 <span class="p">})</span>
 
-<span class="c1"># Add realistic age and sex effects</span>
+<span class="c1"># Add realistic age and sex effects: volume declines steeply through early</span>
+<span class="c1"># adulthood and then flattens out at older ages (non-linear), with a</span>
+<span class="c1"># near-parallel sex offset -- the shape seen in real neuroimaging data</span>
 <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;brain_volume&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span>
-    <span class="o">-</span><span class="mi">2</span> <span class="o">*</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">]</span> <span class="o">+</span>           <span class="c1"># Age effect</span>
-    <span class="mi">50</span> <span class="o">*</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;sex&#39;</span><span class="p">]</span> <span class="o">+</span>           <span class="c1"># Sex difference  </span>
-    <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">)</span> <span class="c1"># Noise</span>
+    <span class="mi">200</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">30</span><span class="p">)</span> <span class="o">+</span>  <span class="c1"># Non-linear age decline (steep early, flat late)</span>
+    <span class="mi">50</span> <span class="o">*</span> <span class="n">train_data</span><span class="p">[</span><span class="s1">&#39;sex&#39;</span><span class="p">]</span> <span class="o">+</span>                 <span class="c1"># Sex difference</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">)</span>       <span class="c1"># Noise</span>
 <span class="p">)</span>
 
 <span class="c1"># Create test data with some outliers</span>
@@ -478,8 +481,8 @@ document.write(`
 <span class="c1"># Fit the model with random effects for site</span>
 <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),</span>
-<span class="s2">        sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),</span>
+<span class="s2">    model &lt;- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),</span>
+<span class="s2">        sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),</span>
 <span class="s2">        nu.formula = ~ 1,</span>
 <span class="s2">        tau.formula = ~ 1,</span>
 <span class="s2">        family = SHASH(),</span>

@@ -192,6 +192,7 @@
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -389,9 +390,7 @@ document.write(`
 </pre></div>
 </div>
 <p>    Automatically removes the R model object from memory and forces garbage collection when the Python object is deleted. This destructor ensures proper cleanup of both R and Python memory resources, preventing memory accumulation in loops.</p>
-<p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
-<p>        <strong>self</strong> : <em><strong>Gamlss</strong></em> <br>
-            Fitted GAMLSS model instance</p>
+<p>    Called automatically by Python; takes no arguments.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
             Automatically cleans up R objects and memory</p>
@@ -399,27 +398,20 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Load a model</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="s2">&quot;../../results/my_gamlss_model.rds&quot;</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># # Load a model</span>
+<span class="c1"># model = Gamlss.load_model(&quot;../../results/my_gamlss_model.rds&quot;)</span>
 
-<span class="c1"># Check if model exists in R</span>
-<span class="n">model_exists_before</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;exists(&quot;</span><span class="si">{</span><span class="n">model</span><span class="o">.</span><span class="n">model_name</span><span class="si">}</span><span class="s1">&quot;)&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Before deletion: Model exists in R: </span><span class="si">{</span><span class="n">model_exists_before</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="c1"># # Check if model exists in R</span>
+<span class="c1"># model_exists_before = robjects.r(f&#39;exists(&quot;{model.model_name}&quot;)&#39;)[0]</span>
+<span class="c1"># print(f&quot;Before deletion: Model exists in R: {model_exists_before}&quot;)</span>
 
-<span class="c1"># Delete the model (triggers automatic cleanup)</span>
-<span class="n">model_name</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">model_name</span>  <span class="c1"># Store name for checking</span>
-<span class="k">del</span> <span class="n">model</span>
+<span class="c1"># # Delete the model (triggers automatic cleanup)</span>
+<span class="c1"># model_name = model.model_name  # Store name for checking</span>
+<span class="c1"># del model</span>
 
-<span class="c1"># Check if model was cleaned up</span>
-<span class="n">model_exists_after</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;exists(&quot;</span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s1">&quot;)&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;After deletion: Model exists in R: </span><span class="si">{</span><span class="n">model_exists_after</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-</div>
-<div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Model &#39;model_shash&#39; loaded from ../../results/my_gamlss_model.rds
-Before deletion: Model exists in R: True
-After deletion: Model exists in R: False
+<span class="c1"># # Check if model was cleaned up</span>
+<span class="c1"># model_exists_after = robjects.r(f&#39;exists(&quot;{model_name}&quot;)&#39;)[0]</span>
+<span class="c1"># print(f&quot;After deletion: Model exists in R: {model_exists_after}&quot;)</span>
 </pre></div>
 </div>
 </div>

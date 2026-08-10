@@ -13,7 +13,6 @@ from tqdm import tqdm
 import warnings
 
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
-import logging
 
 rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
@@ -485,9 +484,8 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
 # ============================================================================
 
 # ============================================================================
-# MODIFIED site_transfer — replace the existing function with this
-# Only change from original: one new parameter + a conditional branch near the
-# end (marked with  # ← NEW  comments).  Everything else is identical.
+# Per-site worker used internally by multisite_transfer(). Can also be
+# called directly for a single-site transfer.
 # ============================================================================
  
 def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
@@ -495,39 +493,70 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                   affected=None, affected_col_name='affected',
                   sampling_strategy='stratified_age', sampling_params=None,
                   params_to_adjust=None,
-                  adjustment_covariates=None):          # ← NEW PARAMETER
+                  adjustment_covariates=None):
     """
     Perform site transfer for a single new site.
- 
-    All existing parameters are unchanged.  One new parameter is added:
- 
+
     Parameters
     ----------
+    main_model_path : str
+        Path to the main GAMLSS model.
+    main_traindata : pandas.DataFrame
+        Training dataset for the main model.
+    df2 : pandas.DataFrame
+        Test dataset (containing the new site's data).
+    new_site : str
+        The new site to transfer to.
+    selected_site : str
+        Proxy site (from the main model's training sites) used to
+        calibrate the adjustment.
+    sample_size : float or int
+        Fraction if 0 < value < 1, or absolute count if >= 1.
+    y_val : str
+        Name of the target variable.
+    x_vals : list of str
+        List of predictor variable names.
+    iterations : int, default=100
+        Number of iterations for the adjustment model.
+    save_folder : str, optional
+        Folder to save the adjustment model and results.
+    affected : array-like, optional
+        Array indicating affected status for all of df2.
+    affected_col_name : str, default='affected'
+        Column name for affected status.
+    sampling_strategy : str, default='stratified_age'
+        Sampling strategy to use. Options: 'random', 'stratified_age',
+        'uniform_age', 'stratified_multi'.
+    sampling_params : dict, optional
+        Parameters for the sampling strategy.
+    params_to_adjust : list, optional
+        List of parameters to fit and adjust. If None (default), fits
+        and adjusts all available parameters.
     adjustment_covariates : list of str or None, optional
         Column names to include as fixed effects in the GAM refit formula.
         Example: ['field_strength']
- 
+
         When None (default):
             Behaviour is identical to the original function.
             Refit formula: y ~ 1 + offset(link(mu_pred))
             adjust_predictions() is called (scalar intercept).
- 
+
         When set:
             Refit formula: y ~ field_strength + offset(link(mu_pred))
             (or whichever columns are listed)
             adjust_predictions_covariate() is called (per-subject R predict).
             The covariate columns are automatically included in the calibration
             data and in the newdata passed to predict().
- 
+
         Typical use case: pass ['field_strength'] when the calibration pool
         contains subjects scanned at different field strengths and the proxy
         site has a specific field strength (e.g. 3T-only proxy + mixed 1.5T/3T
         calibration subjects).
- 
+
     Returns
     -------
-    Same as original — (predictions_df, adjusted_predictions, z_scores,
-                         train_set_index, gam_refit_model_path)
+    (predictions_df, adjusted_predictions, z_scores,
+     train_set_index, gam_refit_model_path)
     """
  
     # ── Default sampling params (unchanged) ─────────────────────────────────
@@ -542,7 +571,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             sampling_params = {'stratify_cols': ['age', 'sex'], 'age_col': 'age',
                                'n_age_bins': 5, 'random_state': 42}
  
-    # ── Validate adjustment_covariates ───────────────────────────────────────  # ← NEW
+    # ── Validate adjustment_covariates ───────────────────────────────────────
     if adjustment_covariates is not None:
         missing = [c for c in adjustment_covariates if c not in df2.columns]
         if missing:
@@ -578,7 +607,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     if age_col in site_sub_data.columns:
         print(f"  Age range in sample:             "
               f"[{site_sub_data[age_col].min():.1f}, {site_sub_data[age_col].max():.1f}]")
-    if adjustment_covariates:                                                    # ← NEW
+    if adjustment_covariates:
         print(f"  Adjustment covariates:           {adjustment_covariates}")
     print()
  
@@ -590,8 +619,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     # ── Full-site predictions from main model (unchanged) ────────────────────
     predictions_df = main_model.predict_all(site_data1, train_data=main_traindata)
  
-    # ── Calibration subset data ──────────────────────────────────────────────
-    # ← NEW: include covariate columns when adjustment_covariates is set
+    # ── Calibration subset data (includes covariate columns when set) ───────
     if adjustment_covariates:
         extra_cols  = [c for c in adjustment_covariates if c not in columns]
         calib_cols  = columns + extra_cols
@@ -628,7 +656,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     print(f"Creating adjustment model: {gam_refit_name}")
     print(f"  Adjusting parameters: {params_to_adjust}")
  
-    # ← NEW: covariate terms prepended to the formula
+    # Covariate terms prepended to the formula, if any
     cov_str = (' + '.join(adjustment_covariates) + ' + ') if adjustment_covariates else ''
  
     if 'mu' in params_to_adjust:
@@ -658,8 +686,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     for param in param_names:
         robjects.r(f'rm({param}_pred_temp)')
  
-    # ── Apply adjustments ────────────────────────────────────────────────────
-    # ← NEW: dispatch to covariate-aware version when adjustment_covariates set
+    # ── Apply adjustments (covariate-aware version when set) ────────────────
     if adjustment_covariates:
         # covariate_data: same rows/order as predictions_df (= site_data rows)
         covariate_data = site_data[adjustment_covariates].reset_index(drop=True)
@@ -833,7 +860,8 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
 # ============================================================================
 
 def plot_sampling_coverage(original_data, sampled_data, age_col='age', 
-                          title='Sampling Coverage', save_path=None):
+                          title='Sampling Coverage', save_path=None, save_pdf=False,
+                          axes=None):
     """
     Visualize how well the sampling covers the age distribution.
     
@@ -843,65 +871,89 @@ def plot_sampling_coverage(original_data, sampled_data, age_col='age',
     - age_col (str): Name of age column (default='age')
     - title (str): Plot title
     - save_path (str, optional): Path to save the figure
+    - save_pdf (bool): If True, additionally save a vector .pdf copy
+        alongside the primary saved image (default is False).
+    - axes (array-like of 3 matplotlib.axes.Axes, optional): Existing Axes
+        (e.g. axes[0:3] of a larger figure) to draw the three panels into,
+        for composing this into your own figure/subplot grid. If provided,
+        this function draws into them instead of creating its own figure,
+        and skips plt.show()/save_path (you control display and saving).
+        If None (default), behavior is unchanged from before.
     
     Returns:
-    - None (displays plot)
+    - (fig, axes): the matplotlib Figure and the array of 3 Axes used, so
+      you can keep customizing after this call.
     """
     import matplotlib.pyplot as plt
     import numpy as np
-    
-    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+    from gamlss_python.plot_style import apply_publication_style, BLUE, VERMILION
+
+    apply_publication_style()
+    color_original = BLUE
+    color_sampled = VERMILION
+
+    externally_provided_axes = axes is not None
+    if externally_provided_axes:
+        fig = axes[0].figure
+    else:
+        fig, axes = plt.subplots(1, 3, figsize=(18, 5))
     
     # Histogram comparison
-    axes[0].hist(original_data[age_col], bins=30, alpha=0.5, label='Original', 
-                 density=True, color='blue', edgecolor='black')
-    axes[0].hist(sampled_data[age_col], bins=30, alpha=0.5, label='Sampled', 
-                 density=True, color='red', edgecolor='black')
-    axes[0].set_xlabel('Age', fontsize=12)
-    axes[0].set_ylabel('Density', fontsize=12)
+    axes[0].hist(original_data[age_col], bins=30, alpha=0.45, label='Original', 
+                 density=True, color=color_original, edgecolor='none')
+    axes[0].hist(sampled_data[age_col], bins=30, alpha=0.45, label='Sampled', 
+                 density=True, color=color_sampled, edgecolor='none')
+    axes[0].set_xlabel('Age', fontsize=13)
+    axes[0].set_ylabel('Density', fontsize=13)
     axes[0].set_title('Age Distribution', fontsize=14)
     axes[0].legend(fontsize=11)
-    axes[0].grid(True, alpha=0.3)
     
     # Cumulative distribution
-    axes[1].hist(original_data[age_col], bins=50, alpha=0.7, label='Original', 
-                cumulative=True, density=True, histtype='step', linewidth=2.5, color='blue')
-    axes[1].hist(sampled_data[age_col], bins=50, alpha=0.7, label='Sampled',
-                cumulative=True, density=True, histtype='step', linewidth=2.5, color='red')
-    axes[1].set_xlabel('Age', fontsize=12)
-    axes[1].set_ylabel('Cumulative Density', fontsize=12)
+    axes[1].hist(original_data[age_col], bins=50, alpha=0.9, label='Original', 
+                cumulative=True, density=True, histtype='step', linewidth=2.0, color=color_original)
+    axes[1].hist(sampled_data[age_col], bins=50, alpha=0.9, label='Sampled',
+                cumulative=True, density=True, histtype='step', linewidth=2.0, color=color_sampled)
+    axes[1].set_xlabel('Age', fontsize=13)
+    axes[1].set_ylabel('Cumulative Density', fontsize=13)
     axes[1].set_title('Cumulative Distribution', fontsize=14)
     axes[1].legend(fontsize=11)
-    axes[1].grid(True, alpha=0.3)
     
     # Scatter plot showing sampling locations
     axes[2].scatter(original_data[age_col], np.zeros(len(original_data)), 
-                   alpha=0.2, s=20, color='blue', label='Original')
+                   alpha=0.25, s=18, color=color_original, linewidths=0, label='Original')
     axes[2].scatter(sampled_data[age_col], np.ones(len(sampled_data)), 
-                   alpha=0.6, s=50, color='red', marker='^', label='Sampled')
-    axes[2].set_xlabel('Age', fontsize=12)
+                   alpha=0.7, s=32, color=color_sampled, linewidths=0, marker='^', label='Sampled')
+    axes[2].set_xlabel('Age', fontsize=13)
     axes[2].set_yticks([0, 1])
     axes[2].set_yticklabels(['Original', 'Sampled'])
     axes[2].set_title('Sample Locations', fontsize=14)
     axes[2].legend(fontsize=11)
-    axes[2].grid(True, alpha=0.3, axis='x')
     
-    # Add statistics
-    stats_text = f"Original: n={len(original_data)}, " \
-                 f"range=[{original_data[age_col].min():.1f}, {original_data[age_col].max():.1f}]\n" \
-                 f"Sampled: n={len(sampled_data)}, " \
-                 f"range=[{sampled_data[age_col].min():.1f}, {sampled_data[age_col].max():.1f}]"
-    fig.text(0.5, 0.02, stats_text, ha='center', fontsize=11, 
-             bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
-    
-    plt.suptitle(title, fontsize=16, fontweight='bold', y=0.98)
-    plt.tight_layout(rect=[0, 0.05, 1, 0.96])
-    
-    if save_path:
-        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    # Add statistics (figure-level annotation -- only meaningful when we own
+    # the whole figure; skipped when composing into the caller's own figure)
+    if not externally_provided_axes:
+        stats_text = f"Original: n={len(original_data)}, " \
+                     f"range=[{original_data[age_col].min():.1f}, {original_data[age_col].max():.1f}]\n" \
+                     f"Sampled: n={len(sampled_data)}, " \
+                     f"range=[{sampled_data[age_col].min():.1f}, {sampled_data[age_col].max():.1f}]"
+        fig.text(0.5, 0.02, stats_text, ha='center', fontsize=11, 
+                 bbox=dict(boxstyle='round', facecolor='#f0f0f0', edgecolor='none', alpha=0.8))
+
+        fig.suptitle(title, fontsize=16, fontweight='bold', y=0.98)
+        fig.tight_layout(rect=[0, 0.05, 1, 0.96])
+
+    if save_path and not externally_provided_axes:
+        fig.savefig(save_path, dpi=300, bbox_inches='tight', facecolor='white')
         print(f"Figure saved to: {save_path}")
+        if save_pdf:
+            pdf_path = os.path.splitext(save_path)[0] + '.pdf'
+            fig.savefig(pdf_path, dpi=300, bbox_inches='tight', facecolor='white')
+            print(f"Figure saved to: {pdf_path}")
     
-    plt.show()
+    if not externally_provided_axes:
+        plt.show()
+
+    return fig, axes
 
 # ============================================================================
 # Centiles Transfer Function (for plotting)
@@ -952,7 +1004,7 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     try:
         predictions = main_model.predict_all(test_data, train_data, transform=True)
  
-        if adjustment_covariates:                                    # ← NEW
+        if adjustment_covariates:
             covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
             adjusted = adjust_predictions_covariate(
                 predictions, gam_refit_name, covariate_data, params_to_adjust
@@ -1098,7 +1150,7 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
         predictions = main_model.predict_all(test_data, train_data,
                                               transform=transform)
  
-        if adjustment_covariates:                                    # ← NEW
+        if adjustment_covariates:
             covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
             adjusted = adjust_predictions_covariate(
                 predictions, gam_refit_name, covariate_data, params_to_adjust
@@ -1147,7 +1199,7 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
         predictions = main_model.predict_all(test_data, train_data,
                                               transform=transform)
  
-        if adjustment_covariates:                                    # ← NEW
+        if adjustment_covariates:
             covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
             adjusted = adjust_predictions_covariate(
                 predictions, gam_refit_name, covariate_data, params_to_adjust
@@ -1409,59 +1461,3 @@ def _apply_sampling_strategy(data, sample_size, strategy, sampling_params):
         raise ValueError(f"Unknown sampling strategy: {strategy}. "
                         f"Choose from: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'")
 
-
-# def plot_z_scores_site(z_scores, test_data, affected=None):
-#     """
-#     Plot z-scores against age with centile lines.
-
-#     Parameters:
-#     - z_scores (numpy.ndarray): Array of z-scores
-#     - test_data (pandas.DataFrame): DataFrame with test data
-#     - affected (array-like, optional): Array indicating affected status
-
-#     Returns:
-#     - None (displays plot)
-#     """
-#     import matplotlib.pyplot as plt
-#     from scipy.stats import norm
-
-#     s = 20
-#     edgecolors = 'skyblue'
-
-#     age = test_data.loc[:, 'age'].values
-
-#     plt.figure(figsize=(10, 6))
-#     plt.scatter(age, z_scores, color='blue', s=s, facecolors='none', 
-#                 edgecolors=edgecolors, label='Z-scores')
-
-#     # Add centile lines
-#     centiles = [2.5, 50, 97.5]
-#     colors = ['red', 'green', 'red']
-#     labels = ['2.5th Percentile', '50th Percentile', '97.5th Percentile']
-#     for centile, color, label in zip(centiles, colors, labels):
-#         centile_value = norm.ppf(centile / 100)
-#         plt.axhline(centile_value, color=color, linestyle='--', label=label)
-
-#     # Identify outliers
-#     outlier_indices = np.where((z_scores > 1.96) | (z_scores < -1.96))[0]
-#     plt.scatter(age[outlier_indices], z_scores[outlier_indices], 
-#                 color='red', marker='x', s=s, label='Outliers')
-
-#     # Plot affected individuals if provided
-#     if affected is not None:
-#         unique_labels = affected.unique()
-#         color_map = plt.cm.get_cmap('tab10', len(unique_labels))
-#         for i, label in enumerate(unique_labels):
-#             if label != 'None':
-#                 label_indices = np.where(affected == label)[0]
-#                 color = color_map(i)
-#                 plt.scatter(age[label_indices], z_scores[label_indices], 
-#                            color=color, marker='o', s=50, label=label, alpha=0.5)
-
-#     plt.xlabel('Age')
-#     plt.ylabel('Z-score')
-#     plt.title('Z-scores vs. Age (Transfer Adjusted)')
-#     plt.legend(bbox_to_anchor=(1, 1))
-#     plt.grid(True)
-#     plt.tight_layout()
-#     plt.show()

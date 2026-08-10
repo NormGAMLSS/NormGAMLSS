@@ -1,6 +1,6 @@
 # Important R Functions
 
-Based on your documentation, here are the most essential functions:
+A quick reference for the R functions most commonly used through this package.
 
 ## From `gamlss` Package
 

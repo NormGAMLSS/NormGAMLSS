@@ -23,7 +23,7 @@ parts:
   - file: notebooks/deleting_model
   - file: notebooks/model_diagnostics
   - file: diagnostics_summary
-  - file: diagnostics_plot_summary
+  - file: diagnostic_plot_summary
 
 - caption: Model Evaluation and Predictions
   chapters:

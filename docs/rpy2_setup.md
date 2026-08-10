@@ -8,14 +8,23 @@ This package leverages R's powerful GAMLSS implementation through rpy2. Here's h
 import rpy2.robjects as robjects
 from rpy2.robjects.packages import importr
 from rpy2.robjects import pandas2ri
-
-# Activate pandas conversion
-pandas2ri.activate()
+from rpy2.robjects.conversion import localconverter
 
 # Import R packages
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
+```
+
+Converting a pandas DataFrame to an R data.frame is scoped to a `with localconverter(...)`
+block rather than activated globally (the global `pandas2ri.activate()` API was removed in
+rpy2 3.6+ -- see the Installation Guide). This is the pattern used throughout the package,
+for example inside `Gamlss.fit()`:
+
+```python
+with localconverter(robjects.default_converter + pandas2ri.converter):
+    r_dataframe = robjects.conversion.py2rpy(python_dataframe)
+    robjects.globalenv['my_data'] = r_dataframe
 ```
 
 ## Running R Code

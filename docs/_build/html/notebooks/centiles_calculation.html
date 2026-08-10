@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="current nav bd-sidenav">
@@ -416,19 +417,19 @@ document.write(`
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Shape of centile scores: (470, 7)
-[[11.56720679 12.04914144 12.65190858 ... 14.3098484  14.92829262
-  15.42506448]
- [11.61856328 12.10068316 12.70368197 ... 14.36225902 14.98094093
-  15.47790373]
- [13.15949201 13.6471302  14.25703088 ... 15.93459186 16.56035516
-  17.06300615]
+[[22.22931666 22.71413033 23.32022597 ... 24.98321726 25.60201396
+  26.09884836]
+ [22.14905007 22.63392163 23.24008964 ... 24.9032795  25.52215009
+  26.01904381]
+ [20.73253284 21.21871566 21.82652296 ... 23.49421067 24.11475489
+  24.61299239]
  ...
- [12.33757667 12.82228708 13.42852592 ... 15.09601483 15.71802105
-  16.21765412]
- [13.62196333 14.11121708 14.72313838 ... 16.40625718 17.03409365
-  17.53840994]
- [12.95398109 13.44089403 14.04988763 ... 15.72495364 16.34978627
-  16.85168969]]
+ [21.29319489 21.77881086 22.3859095  ... 24.05165283 24.67147355
+  25.16913014]
+ [21.14877055 21.63505245 22.24298361 ... 23.91101118 24.53168187
+  25.0300209 ]
+ [21.439192   21.92528275 22.53297495 ... 24.20034684 24.82077355
+  25.31891669]]
 </pre></div>
 </div>
 </div>
@@ -469,45 +470,40 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
-R[write to console]: There were 11 warnings (use warnings() to see them)
-R[write to console]: 
-</pre></div>
-</div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>=== Robust Random Effects Extraction for &#39;site&#39; ===
 
 Checking mu parameter...
 Found random effects in mu parameter:
-             offset  group
-BCCLF  3.256343e-09  BCCLF
-ESZYC -3.533458e-09  ESZYC
-HJDXM -6.296530e-09  HJDXM
-HLMEG  5.313578e-09  HLMEG
-HSREL -2.104954e-08  HSREL
-KEMUB  3.411995e-09  KEMUB
-TIXLZ  2.209054e-08  TIXLZ
-ZSCPY -3.192920e-09  ZSCPY
+         offset  group
+BCCLF -0.001427  BCCLF
+ESZYC -0.000806  ESZYC
+HJDXM -0.002133  HJDXM
+HLMEG  0.001153  HLMEG
+HSREL -0.002275  HSREL
+KEMUB  0.000650  KEMUB
+TIXLZ  0.005537  TIXLZ
+ZSCPY -0.000698  ZSCPY
 
  Using random effects from mu parameter
 
- Using &#39;HJDXM&#39; as reference site (offset = -0.000000)
+ Using &#39;HJDXM&#39; as reference site (offset = -0.002133)
 
  Applying site corrections:
   HJDXM: offset = 0.000000, n = 210
-  BCCLF: offset = 0.000000, n = 213
-  ESZYC: offset = 0.000000, n = 193
-  HSREL: offset = -0.000000, n = 176
-  TIXLZ: offset = 0.000000, n = 208
-  ZSCPY: offset = 0.000000, n = 10
-  HLMEG: offset = 0.000000, n = 11
-  KEMUB: offset = 0.000000, n = 9
+  BCCLF: offset = 0.000707, n = 213
+  ESZYC: offset = 0.001327, n = 193
+  HSREL: offset = -0.000142, n = 176
+  TIXLZ: offset = 0.007670, n = 208
+  HLMEG: offset = 0.003286, n = 11
+  ZSCPY: offset = 0.001435, n = 10
+  KEMUB: offset = 0.002783, n = 9
 
  Site correction completed. Added column &#39;y_thickness1_adjusted&#39;
 
  Verification:
-  Original mean: 14.519553
-  Adjusted mean: 14.519553
-  Mean difference: -0.000000
+  Original mean: 23.537049
+  Adjusted mean: 23.535057
+  Mean difference: -0.001993
 Original columns: [&#39;age&#39;, &#39;sex&#39;, &#39;site&#39;, &#39;feature_volume1&#39;, &#39;y_thickness1&#39;]
 Adjusted columns: [&#39;site&#39;, &#39;sex&#39;, &#39;age&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;feature_volume3&#39;, &#39;feature_volume4&#39;, &#39;feature_volume5&#39;, &#39;y_thickness1&#39;, &#39;y_thickness2&#39;, &#39;y_thickness3&#39;, &#39;y_thickness4&#39;, &#39;y_thickness1_adjusted&#39;]
 New column: y_thickness1_adjusted

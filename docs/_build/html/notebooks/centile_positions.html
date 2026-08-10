@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="current nav bd-sidenav">
@@ -385,7 +386,8 @@ document.write(`
 <span id="centile-positions"></span><h1>Centile Position Calculation<a class="headerlink" href="#centile-position-calculation" title="Link to this heading">#</a></h1>
 <section id="gamlss-main-gamlss-get-centile-position">
 <h2>gamlss_main.Gamlss.<br><strong>get_centile_position</strong><a class="headerlink" href="#gamlss-main-gamlss-get-centile-position" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">observed_values</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">observed_values</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates what percentile each observed value corresponds to within the model’s estimated distribution. This is the inverse of centile calculation.</p>
@@ -400,6 +402,10 @@ document.write(`
             Distribution type</p>
 <p>        <strong>mode</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Calculation method: ‘individual’, ‘matrix’, ‘average’, or None for auto-selection</p>
+<p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, use site transfer adjustments for percentile calculation.</p>
+<p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Path to saved adjustment model (.rds file). Required if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>percentiles</strong> : <em><strong>numpy.ndarray</strong></em> <br>
             Percentile positions (0-100 scale) with shape depending on mode</p>
@@ -411,7 +417,9 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Get percentile for all test data points</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># Get percentile for all test data points</span>
 <span class="n">percentiles</span> <span class="o">=</span> <span class="n">gamlss_model</span><span class="o">.</span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Shape of percentiles: </span><span class="si">{</span><span class="n">percentiles</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
@@ -420,7 +428,7 @@ document.write(`
 <span class="n">specific_percentiles</span> <span class="o">=</span> <span class="n">gamlss_model</span><span class="o">.</span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">observed_values</span><span class="o">=</span><span class="n">specific_values</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Shape of specific percentiles: </span><span class="si">{</span><span class="n">specific_percentiles</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-<span class="c1"># If you want just one percentile per value (using the average of all parameters)</span>
+<span class="c1"># Use mode=&#39;average&#39; for a single percentile per value, based on the average of all parameters</span>
 <span class="n">avg_percentiles</span> <span class="o">=</span> <span class="n">gamlss_model</span><span class="o">.</span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">df_test</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">observed_values</span><span class="o">=</span><span class="n">specific_values</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;average&#39;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Shape of average percentiles: </span><span class="si">{</span><span class="n">avg_percentiles</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </pre></div>
@@ -466,10 +474,10 @@ Shape of average percentiles: (3,)
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values at centiles: [12.04914144 13.47590907 14.92829262]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values at centiles: [22.71413033 24.14769549 25.60201396]
 Expected centile positions: [10, 50, 90]
-Calculated centile positions: [ 9.99973855 50.         90.00024863]
-Difference: [0.00026145 0.         0.00024863]
+Calculated centile positions: [ 9.99973953 50.         90.00025008]
+Difference: [0.00026047 0.         0.00025008]
 </pre></div>
 </div>
 </div>

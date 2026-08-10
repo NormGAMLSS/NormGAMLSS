@@ -40,8 +40,8 @@ from gamlss_python import Gamlss
 # Fit a GAMLSS model
 model = Gamlss('my_model', ['age', 'sex', 'site'], 'brain_volume')
 model.fit(r_code="""
-    model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|site),
-                   sigma.formula = ~ pb(age) + re(random=~1|site), 
+    model <- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|site),
+                   sigma.formula = ~ pvc(age) + re(random=~1|site), 
                    family = SHASH(), method = RS(50))
 """, data=train_data)
 

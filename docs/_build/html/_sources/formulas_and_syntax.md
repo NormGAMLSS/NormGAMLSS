@@ -26,13 +26,13 @@ y ~ as.factor(sex)               # Binary factor
 
 ### Smoothing Terms
 ```python
-y ~ pb(age)                      # P-spline smooth
-y ~ pb(age, df=5)                # Specify degrees of freedom
+y ~ pvc(age)                     # P-spline smooth
+y ~ pvc(age, df=5)               # Specify degrees of freedom
 ```
 
 ### Interactions
 ```python
-y ~ pb(age, by = as.factor(sex)) # Separate curves by sex
+y ~ pvc(age, by = as.factor(sex)) # Separate curves by sex
 y ~ age * sex                    # Linear interaction
 ```
 
@@ -49,8 +49,8 @@ y ~ re(random=~1|as.factor(site))
 
 ```python
 model <- gamlss(
-    y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
-    sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
+    y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+    sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),
     nu.formula = ~ 1,
     tau.formula = ~ 1,
     family = SHASH(),
@@ -69,7 +69,7 @@ model <- gamlss(
 
 ### ❌ This Doesn't Work (Despite Appearing To)
 ```r
-model <- gamlss(y ~ pb(age) + site,
+model <- gamlss(y ~ pvc(age) + site,
     random = ~ 1|site,  # Shows in summary but doesn't actually work
     family = SHASH())
 ```
@@ -80,15 +80,15 @@ After extensive testing, the `random = ~ 1|site` parameter doesn't work as inten
 
 **Alternative #1: Using `random()` function**
 ```r
-model <- gamlss(y ~ pb(age, by = as.factor(sex)) + random(as.factor(site)),
-    sigma.formula = ~ pb(age) + random(as.factor(site)),
+model <- gamlss(y ~ pvc(age, by = as.factor(sex)) + random(as.factor(site)),
+    sigma.formula = ~ pvc(age) + random(as.factor(site)),
     family = SHASH())
 ```
 
 **Alternative #2: Using `re()` function (Preferred)**
 ```r
-model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
-    sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
+model <- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+    sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),
     family = SHASH())
 ```
 
@@ -102,7 +102,7 @@ model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site))
 ## Understanding Formula Components
 
 ### The `by` Parameter
-`pb(age, by = as.factor(sex))` creates **separate smoothing curves** for each sex level:
+`pvc(age, by = as.factor(sex))` creates **separate smoothing curves** for each sex level:
 - If sex has 2 levels (0 and 1), the model estimates two different age curves
 - The effect of age is allowed to differ completely between sex groups
 - The smoothness of each curve is estimated separately
@@ -110,22 +110,28 @@ model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site))
 **Without interaction**: Assumes age affects outcome identically regardless of sex <br>
 **With interaction**: Allows for potentially different age patterns for each sex category
 
+**Note:** GAMLSS has a couple of known quirks around factor-varying smooths --
+the older `pb()` function silently ignores a `by=` argument instead of
+splitting by group, and `pvc(..., by=..., df=<fixed>)` used to fail when
+predicting on new data. Both are handled automatically by this package now,
+so `pvc(x, by=<factor>)` just works as shown above.
+
 ### One-Hot Encoding in R
 
 **For string variables**: R handles automatically
 ```r
 # These are equivalent for string site variables:
-y ~ pb(age) + site
-y ~ pb(age) + as.factor(site)
+y ~ pvc(age) + site
+y ~ pvc(age) + as.factor(site)
 ```
 
 **For numeric categorical variables**: Always use `as.factor()`
 ```r
 # Wrong: treats scanner_id as continuous (assumes scanner 6 is "twice as far" from scanner 3)
-y ~ pb(age) + scanner_id
+y ~ pvc(age) + scanner_id
 
 # Correct: treats scanner_id as categorical
-y ~ pb(age) + as.factor(scanner_id)
+y ~ pvc(age) + as.factor(scanner_id)
 ```
 
 ## Advanced Formula Patterns
@@ -134,12 +140,12 @@ y ~ pb(age) + as.factor(scanner_id)
 
 **Formula 1 (Recommended):**
 ```r
-y ~ pb(decimal_hour, by = as.factor(sex)) + as.factor(sex) + as.factor(scanner_id)
+y ~ pvc(decimal_hour, by = as.factor(sex)) + as.factor(sex) + as.factor(scanner_id)
 ```
 
 **Formula 2 (Less flexible):**
 ```r
-y ~ pb(decimal_hour, by = as.factor(sex)) + as.factor(scanner_id)
+y ~ pvc(decimal_hour, by = as.factor(sex)) + as.factor(scanner_id)
 ```
 
 **Formula 1 is generally better because:**
@@ -149,7 +155,7 @@ y ~ pb(decimal_hour, by = as.factor(sex)) + as.factor(scanner_id)
 - Allows different slopes AND different intercepts by sex
 
 ### Common Smoothing Terms
-- **P-splines**: `pb(x)` - Penalized B-splines (most common)
+- **P-splines**: `pvc(x)` - Penalized B-splines (most common; also handles `by=` group-varying smooths, unlike the older `pb(x)`)
 - **Cubic splines**: `cs(x)` - Cubic smoothing splines  
 - **Neural networks**: `nn(x)` - Neural network smoothers
 

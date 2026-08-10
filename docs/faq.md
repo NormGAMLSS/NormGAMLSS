@@ -18,11 +18,20 @@ re(random=~1|as.factor(site))
 A: Yes, generally recommended:
 ```python
 # Recommended
-y ~ pb(age, by = as.factor(sex)) + as.factor(sex)
+y ~ pvc(age, by = as.factor(sex)) + as.factor(sex)
 
 # Less flexible  
-y ~ pb(age, by = as.factor(sex))
+y ~ pvc(age, by = as.factor(sex))
 ```
+
+**Q: What's the difference between `pb()` and `pvc()`, and which should I use?**
+
+A: Use `pvc()` for everything -- this package's formulas use it exclusively
+now, even for plain smooths with no `by=`. GAMLSS had two known quirks
+around factor-varying smooths (`pb()` silently ignoring `by=` instead of
+splitting by group, and `pvc(..., by=..., df=<fixed>)` failing when
+predicting on new data); both are handled automatically now, so `pvc()`
+just works.
 
 ## Interpretation
 
@@ -39,8 +48,10 @@ actual_value = coefficient
 
 **Q: What do the diagnostic statistics mean?**
 
-A: Target values from your documentation:
+A: Target values for well-calibrated quantile residuals:
 - Mean ≈ 0, Variance ≈ 1, Skewness ≈ 0, Kurtosis ≈ 3
+
+See the [Diagnostic Plots Interpretation](diagnostic_plot_summary) page for details.
 
 ## Technical Issues
 

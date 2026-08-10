@@ -41,11 +41,13 @@ train_data = pd.DataFrame({
     'brain_volume': np.random.normal(1000, 100, n_samples)
 })
 
-# Add realistic age and sex effects
+# Add realistic age and sex effects: volume declines steeply through early
+# adulthood and then flattens out at older ages (non-linear), with a
+# near-parallel sex offset -- the shape seen in real neuroimaging data
 train_data['brain_volume'] += (
-    -2 * train_data['age'] +           # Age effect
-    50 * train_data['sex'] +           # Sex difference  
-    np.random.normal(0, 50, n_samples) # Noise
+    200 * np.exp(-train_data['age'] / 30) +  # Non-linear age decline (steep early, flat late)
+    50 * train_data['sex'] +                 # Sex difference
+    np.random.normal(0, 50, n_samples)       # Noise
 )
 
 # Create test data with some outliers
@@ -74,8 +76,8 @@ model = Gamlss(model_name, x_vals, y_val)
 # Fit the model with random effects for site
 model.fit(
     r_code="""
-    model <- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
-        sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
+    model <- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+        sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),
         nu.formula = ~ 1,
         tau.formula = ~ 1,
         family = SHASH(),

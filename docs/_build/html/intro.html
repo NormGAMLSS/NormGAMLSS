@@ -193,6 +193,7 @@
 <li class="toctree-l1"><a class="reference internal" href="notebooks/deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -433,8 +434,8 @@ document.write(`
 <span class="c1"># Fit a GAMLSS model</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="s1">&#39;my_model&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">],</span> <span class="s1">&#39;brain_volume&#39;</span><span class="p">)</span>
 <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pb(age, by = as.factor(sex)) + re(random=~1|site),</span>
-<span class="s2">                   sigma.formula = ~ pb(age) + re(random=~1|site), </span>
+<span class="s2">    model &lt;- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|site),</span>
+<span class="s2">                   sigma.formula = ~ pvc(age) + re(random=~1|site), </span>
 <span class="s2">                   family = SHASH(), method = RS(50))</span>
 <span class="s2">&quot;&quot;&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">train_data</span><span class="p">)</span>
 

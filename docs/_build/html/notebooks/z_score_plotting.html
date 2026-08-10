@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="current nav bd-sidenav">
@@ -386,13 +387,16 @@ document.write(`
 <section id="gamlss-main-gamlss-plot-z-scores">
 <h2>gamlss_main.Gamlss.<br><strong>plot_z_scores</strong><a class="headerlink" href="#gamlss-main-gamlss-plot-z-scores" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_z_scores</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> 
-              <span class="n">x_var</span><span class="o">=</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="n">x_var_name</span><span class="o">=</span><span class="s1">&#39;Age&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="mi">5</span><span class="p">),</span> 
+              <span class="n">x_var</span><span class="o">=</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="n">x_var_name</span><span class="o">=</span><span class="s1">&#39;Age&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
               <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
-              <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-              <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+              <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">15</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+              <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+              <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">show_calibration_band</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+              <span class="n">panels</span><span class="o">=</span><span class="s1">&#39;both&#39;</span><span class="p">,</span>
+              <span class="n">point_color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_pdf</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>    Creates a scatter plot of z-scores against a specified variable with reference percentile lines (±1.96 and 0). Points beyond ±1.96 are considered statistical outliers. Affected status can be color-coded. <strong>Supports site transfer adjustments for accurate z-score calculation on new sites.</strong></p>
+<p>    Plots z-scores with reference lines at ±1.96 and 0. Points beyond ±1.96 are considered statistical outliers. By default, produces two independent figures: z-scores against x_var, and each group’s z-score distribution with the percentage exceeding ±1.96 annotated per group – each sized normally for its own content, shown one after another. See <code class="docutils literal notranslate"><span class="pre">panels</span></code> to show only one. Affected status is color-coded consistently across both. <strong>Supports site transfer adjustments for accurate z-score calculation on new sites.</strong></p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data</p>
@@ -406,42 +410,61 @@ document.write(`
             Column name for x-axis variable</p>
 <p>        <strong>x_var_name</strong> : <em><strong>str</strong></em>, <em>default=’Age’</em> <br>
             Display label for x-axis</p>
-<p>        <strong>figsize</strong> : <em><strong>tuple</strong></em>, <em>default=(8,5)</em> <br>
-            Figure size (width, height)</p>
+<p>        <strong>figsize</strong> : <em><strong>tuple</strong></em>, <em>optional</em> <br>
+            Figure size (width, height). If None (default), sized automatically based on <code class="docutils literal notranslate"><span class="pre">panels</span></code> and, for the distribution panel, how many groups are present.</p>
 <p>        <strong>save_image</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Folder path to save the image</p>
 <p>        <strong>file_name</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             File name for saved image</p>
 <p>        <strong>dpi</strong> : <em><strong>int</strong></em>, <em>default=300</em> <br>
             DPI for saved image</p>
-<p>        <strong>font_size</strong> : <em><strong>list</strong></em>, <em>default=[12, 10, 10, 8]</em> <br>
+<p>        <strong>font_size</strong> : <em><strong>list</strong></em>, <em>default=[15, 13, 13, 11]</em> <br>
             Font sizes for [title, x-axis, y-axis, legend]</p>
 <p>        <strong>title</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
-            Custom plot title</p>
+            Custom plot title. Applies to the vs.-x_var panel, or to the distribution panel if <code class="docutils literal notranslate"><span class="pre">panels='distribution'</span></code>.</p>
 <p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
             If True, use site transfer adjustments for z-score calculation. Essential for accurate z-scores on sites not in training data.</p>
 <p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Path to saved adjustment model (.rds file). Required if use_transfer=True. <br>
             Obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results as <code class="docutils literal notranslate"><span class="pre">results[site]['gam_refit_model_path']</span></code>.</p>
+<p>    <strong>plot_scatter</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            If False, hides the individual z-score points in the vs.-x_var panel. Doesn’t affect the distribution panel, which always shows individual points.</p>
+<p>    <strong>show_calibration_band</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, overlays a smoothed mean ± SD trend across x_var on the vs.-x_var panel. <br>
+            Silently skipped if x_var isn’t numeric or there isn’t enough data to bin meaningfully.</p>
+<p>    <strong>panels</strong> : <em><strong>{‘both’, ‘scatter’, ‘distribution’}</strong></em>, <em>default=’both’</em> <br>
+            Which panel(s) to draw. <code class="docutils literal notranslate"><span class="pre">'scatter'</span></code>: only the z-scores vs. x_var panel. <code class="docutils literal notranslate"><span class="pre">'distribution'</span></code>: only the per-group distribution panel. <code class="docutils literal notranslate"><span class="pre">'both'</span></code> (default): both, as two independent figures (unless you pass your own <code class="docutils literal notranslate"><span class="pre">ax=</span></code>).</p>
+<p>    <strong>point_color</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
+            Hex color for the scatter points, calibration band, and the reference/Controls group in the distribution panel. Defaults to a colorblind-safe blue (<code class="docutils literal notranslate"><span class="pre">#0072B2</span></code>).</p>
+<p>    <strong>save_pdf</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            If True, additionally saves a vector .pdf copy alongside the primary saved image.</p>
+<p>    <strong>ax</strong> : <em><strong>matplotlib.axes.Axes or (Axes, Axes)</strong></em>, <em>optional</em> <br>
+            Existing Axes to draw into, for composing this plot into your own figure/subplot grid. Pass a single Axes when <code class="docutils literal notranslate"><span class="pre">panels</span></code> is <code class="docutils literal notranslate"><span class="pre">'scatter'</span></code> or <code class="docutils literal notranslate"><span class="pre">'distribution'</span></code>; pass a 2-tuple/list of two Axes <code class="docutils literal notranslate"><span class="pre">(scatter_ax,</span> <span class="pre">distribution_ax)</span></code> when <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">fig,</span> <span class="pre">axes</span> <span class="pre">=</span> <span class="pre">plt.subplots(2,</span> <span class="pre">1);</span> <span class="pre">model.plot_z_scores(...,</span> <span class="pre">ax=axes)</span></code>. <br>
+            If provided, draws into it instead of creating its own figure(s), and skips <code class="docutils literal notranslate"><span class="pre">plt.show()</span></code>/saving. If None (default), <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code> creates <strong>two independent figures</strong> (not one combined subplot grid) – each keeps its own normal size exactly as it would alone, shown one after another.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
-<p>        <strong>None</strong> : <em><strong>None</strong></em> <br>
-            Displays the plot and optionally saves it. When use_transfer=True, adds “(Transfer Adjusted)” to plot title.</p>
+<p>        <strong>(fig, ax)</strong> : <em><strong>varies – see below</strong></em> <br>
+            <code class="docutils literal notranslate"><span class="pre">panels='scatter'</span></code> or <code class="docutils literal notranslate"><span class="pre">'distribution'</span></code>: a single <code class="docutils literal notranslate"><span class="pre">(Figure,</span> <span class="pre">Axes)</span></code> pair, as before. <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code> with <code class="docutils literal notranslate"><span class="pre">ax=None</span></code>: <code class="docutils literal notranslate"><span class="pre">((scatter_fig,</span> <span class="pre">distribution_fig),</span> <span class="pre">(scatter_ax,</span> <span class="pre">distribution_ax))</span></code> – <strong>two independent figures</strong>. <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code> with your own <code class="docutils literal notranslate"><span class="pre">ax=</span></code>: <code class="docutils literal notranslate"><span class="pre">(fig,</span> <span class="pre">(scatter_ax,</span> <span class="pre">distribution_ax))</span></code>, since both Axes already share the one figure you built. When use_transfer=True, adds “(Transfer Adjusted)” to the vs.-x_var panel’s title.</p>
 <br>
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_z_scores</span><span class="p">(</span><span class="n">test_data1</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
-                            <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Z-scores vs. Age&quot;</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">rpy2.robjects.packages</span><span class="w"> </span><span class="kn">import</span> <span class="n">importr</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">robjects</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;stats&#39;</span><span class="p">)</span>
+
+<span class="n">gamlss_model</span><span class="o">.</span><span class="n">plot_z_scores</span><span class="p">(</span><span class="n">test_data1</span><span class="p">,</span> <span class="n">df_train</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">],</span>
+                            <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">15</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Z-scores vs. Age&quot;</span><span class="p">);</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../_images/d6a8ed2061deb73bd13673fb3373653e978aec510f1f223a6de7c4f034fdb725.png" src="../_images/d6a8ed2061deb73bd13673fb3373653e978aec510f1f223a6de7c4f034fdb725.png" />
+<img alt="../_images/9efc405c4714bbfd4d2c4408eb5f27aec2ca108549544f83473c0b4ce8a15051.png" src="../_images/9efc405c4714bbfd4d2c4408eb5f27aec2ca108549544f83473c0b4ce8a15051.png" style="width: 781px; height: 482px;" />
+<img alt="../_images/91d930b02aa85a14a5df3e08c6de324fe81c17d4ccd458816f34ed30ade3f0a6.png" src="../_images/91d930b02aa85a14a5df3e08c6de324fe81c17d4ccd458816f34ed30ade3f0a6.png" style="width: 553px; height: 481px;" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># If you want to calculate AIC and BIC, you can use the below code</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># AIC and BIC can be calculated directly from the fitted R model as follows</span>
 <span class="n">bic</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">BIC</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
 <span class="n">aic</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">AIC</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;AIC: </span><span class="si">{</span><span class="n">aic</span><span class="si">}</span><span class="s2">, BIC: </span><span class="si">{</span><span class="n">bic</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -449,7 +472,7 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>AIC: 3095.9757676384656, BIC: 3115.7487716094056
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>AIC: 3101.761139176623, BIC: 3154.663769515438
 </pre></div>
 </div>
 </div>

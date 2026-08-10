@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -413,7 +414,9 @@ document.write(`
 <h2>Generating Example Data<a class="headerlink" href="#generating-example-data" title="Link to this heading">#</a></h2>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
@@ -437,10 +440,16 @@ document.write(`
 <span class="n">feature_volume_train3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
 <span class="n">feature_volume_train4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
 <span class="n">feature_volume_train5</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
-<span class="n">y_thickness_train1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_train</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train1</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
-<span class="n">y_thickness_train2</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_train</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train2</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
-<span class="n">y_thickness_train3</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_train</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train3</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train4</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
-<span class="n">y_thickness_train4</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_train</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train5</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+<span class="c1"># Non-linear age effect: values decline steeply through early adulthood and</span>
+<span class="c1"># then flatten out at older ages (exponential decay) -- the trajectory seen</span>
+<span class="c1"># in real cortical-thickness data. The two sexes follow near-parallel curves.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">age_effect</span><span class="p">(</span><span class="n">age</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">6.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">age</span> <span class="o">/</span> <span class="mf">30.0</span><span class="p">)</span>
+
+<span class="n">y_thickness_train1</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_train</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train1</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+<span class="n">y_thickness_train2</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_train</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train2</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+<span class="n">y_thickness_train3</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_train</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train3</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train4</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
+<span class="n">y_thickness_train4</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_train</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_train5</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_train</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_train</span><span class="p">)</span>
 
 <span class="n">train_data</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s1">&#39;site&#39;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">train_sites</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_train</span><span class="p">),</span>
@@ -470,10 +479,11 @@ document.write(`
 <span class="n">feature_volume_test3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
 <span class="n">feature_volume_test4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
 <span class="n">feature_volume_test5</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">1200</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
-<span class="n">y_thickness_test1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_test</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test1</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
-<span class="n">y_thickness_test2</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_test</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test2</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
-<span class="n">y_thickness_test3</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_test</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test3</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test4</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
-<span class="n">y_thickness_test4</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">age_test</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test5</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
+<span class="c1"># Same non-linear age trajectory as the training data</span>
+<span class="n">y_thickness_test1</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_test</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test1</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
+<span class="n">y_thickness_test2</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_test</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test2</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
+<span class="n">y_thickness_test3</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_test</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test3</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test4</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
+<span class="n">y_thickness_test4</span> <span class="o">=</span> <span class="mi">12</span> <span class="o">+</span> <span class="n">age_effect</span><span class="p">(</span><span class="n">age_test</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">feature_volume_test5</span> <span class="o">+</span> <span class="mf">0.4</span> <span class="o">*</span> <span class="n">sex_test</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">n_test</span><span class="p">)</span>
 
 <span class="c1"># Add outliers to the test data</span>
 <span class="n">outlier_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">n_test</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">morbidity_size</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -558,10 +568,10 @@ document.write(`
       <td>942.341904</td>
       <td>844.454859</td>
       <td>1171.438753</td>
-      <td>13.193791</td>
-      <td>15.102722</td>
-      <td>22.705075</td>
-      <td>16.346387</td>
+      <td>21.277471</td>
+      <td>23.285272</td>
+      <td>30.851458</td>
+      <td>24.390216</td>
     </tr>
     <tr>
       <th>1</th>
@@ -573,10 +583,10 @@ document.write(`
       <td>833.567814</td>
       <td>1059.242014</td>
       <td>1095.497404</td>
-      <td>16.270048</td>
-      <td>14.140153</td>
-      <td>24.329410</td>
-      <td>16.279542</td>
+      <td>23.369578</td>
+      <td>21.380807</td>
+      <td>31.456619</td>
+      <td>23.368378</td>
     </tr>
     <tr>
       <th>2</th>
@@ -588,10 +598,10 @@ document.write(`
       <td>933.385037</td>
       <td>1150.047218</td>
       <td>922.507155</td>
-      <td>13.181850</td>
-      <td>15.957770</td>
-      <td>25.252397</td>
-      <td>13.817409</td>
+      <td>22.482468</td>
+      <td>25.267274</td>
+      <td>34.556324</td>
+      <td>23.208468</td>
     </tr>
     <tr>
       <th>3</th>
@@ -603,10 +613,10 @@ document.write(`
       <td>1071.016378</td>
       <td>1116.208204</td>
       <td>906.032514</td>
-      <td>12.079206</td>
-      <td>13.249307</td>
-      <td>25.614067</td>
-      <td>12.729557</td>
+      <td>22.553167</td>
+      <td>23.751988</td>
+      <td>36.149900</td>
+      <td>23.229095</td>
     </tr>
     <tr>
       <th>4</th>
@@ -618,10 +628,10 @@ document.write(`
       <td>828.844437</td>
       <td>856.443038</td>
       <td>1078.476980</td>
-      <td>14.677013</td>
-      <td>16.338447</td>
-      <td>21.770908</td>
-      <td>15.647700</td>
+      <td>22.484007</td>
+      <td>24.163945</td>
+      <td>29.541937</td>
+      <td>23.391176</td>
     </tr>
   </tbody>
 </table>
@@ -672,10 +682,10 @@ document.write(`
       <td>826.236346</td>
       <td>829.913302</td>
       <td>1012.805391</td>
-      <td>13.702123</td>
-      <td>11.902975</td>
-      <td>20.071977</td>
-      <td>13.518398</td>
+      <td>24.390944</td>
+      <td>22.570610</td>
+      <td>30.784494</td>
+      <td>24.170846</td>
       <td>None</td>
     </tr>
     <tr>
@@ -688,10 +698,10 @@ document.write(`
       <td>1082.031971</td>
       <td>1166.870174</td>
       <td>964.376733</td>
-      <td>16.094294</td>
-      <td>12.021493</td>
-      <td>25.992028</td>
-      <td>13.367153</td>
+      <td>26.720256</td>
+      <td>22.602273</td>
+      <td>36.553445</td>
+      <td>24.038759</td>
       <td>Schizo</td>
     </tr>
     <tr>
@@ -704,10 +714,10 @@ document.write(`
       <td>1017.414439</td>
       <td>1096.616055</td>
       <td>1040.821469</td>
-      <td>13.418382</td>
-      <td>15.955251</td>
-      <td>26.191687</td>
-      <td>15.535178</td>
+      <td>21.166279</td>
+      <td>23.691480</td>
+      <td>33.927770</td>
+      <td>23.309050</td>
       <td>None</td>
     </tr>
     <tr>
@@ -720,10 +730,10 @@ document.write(`
       <td>1010.311723</td>
       <td>934.196882</td>
       <td>1053.981485</td>
-      <td>15.740174</td>
-      <td>15.121369</td>
-      <td>24.188632</td>
-      <td>15.713362</td>
+      <td>23.772841</td>
+      <td>23.165027</td>
+      <td>32.182817</td>
+      <td>23.922547</td>
       <td>None</td>
     </tr>
     <tr>
@@ -736,10 +746,10 @@ document.write(`
       <td>916.818223</td>
       <td>945.175512</td>
       <td>817.113312</td>
-      <td>16.870380</td>
-      <td>15.617865</td>
-      <td>24.129150</td>
-      <td>13.600990</td>
+      <td>23.895126</td>
+      <td>22.691146</td>
+      <td>31.215588</td>
+      <td>20.647750</td>
       <td>None</td>
     </tr>
   </tbody>

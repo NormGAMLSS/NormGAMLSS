@@ -27,8 +27,8 @@ model <- gamlss(y ~ age + re(random=~1|as.factor(site)), family = SHASH())
 ### Working Syntax #1: random() function
 ```python
 model <- gamlss(
-    y ~ pb(age, by = as.factor(sex)) + random(as.factor(site)),
-    sigma.formula = ~ pb(age) + random(as.factor(site)),
+    y ~ pvc(age, by = as.factor(sex)) + random(as.factor(site)),
+    sigma.formula = ~ pvc(age) + random(as.factor(site)),
     family = SHASH()
 )
 ```
@@ -36,8 +36,8 @@ model <- gamlss(
 ### Working Syntax #2: re() function (Recommended)
 ```python
 model <- gamlss(
-    y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
-    sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
+    y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+    sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),
     family = SHASH()
 )
 ```

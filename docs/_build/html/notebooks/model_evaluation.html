@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="current nav bd-sidenav">
@@ -387,7 +388,9 @@ document.write(`
 <span id="model-evaluation"></span><h1>Model Evaluation Metrics<a class="headerlink" href="#model-evaluation-metrics" title="Link to this heading">#</a></h1>
 <section id="gamlss-main-gamlss-evaluate">
 <h2>gamlss_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+         <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span> <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+         <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
@@ -429,6 +432,10 @@ document.write(`
             Path to saved adjustment model (.rds file). <br>
             Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
             Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
+<p>    <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Column names in test_data used as covariates in the adjustment model. <br>
+            Only needed if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and the transfer model was fitted with covariates. <br>
+            If None, assumes no covariates were used in the transfer model (default is None).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six evaluation metrics</p>
@@ -466,7 +473,9 @@ document.write(`
 <p><strong>Examples 1:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># To check how many healthy subjects we have</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># To check how many healthy subjects we have</span>
 <span class="nb">len</span><span class="p">(</span><span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;affected&#39;</span><span class="p">]</span><span class="o">==</span><span class="s1">&#39;None&#39;</span><span class="p">])</span>   
 </pre></div>
 </div>
@@ -513,32 +522,32 @@ document.write(`
     <tr>
       <th>1</th>
       <td>Z_Scores_Mean</td>
-      <td>0.042546</td>
+      <td>0.042010</td>
     </tr>
     <tr>
       <th>2</th>
       <td>Z_Scores_SD</td>
-      <td>0.987183</td>
+      <td>1.002632</td>
     </tr>
     <tr>
       <th>3</th>
       <td>Logarithmic_Score</td>
-      <td>-1.464036</td>
+      <td>-1.474098</td>
     </tr>
     <tr>
       <th>4</th>
       <td>Skewness</td>
-      <td>-0.029709</td>
+      <td>-0.041689</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Kurtosis</td>
-      <td>-0.740920</td>
+      <td>-0.682350</td>
     </tr>
     <tr>
       <th>6</th>
       <td>Normality_Test_Statistic</td>
-      <td>0.984573</td>
+      <td>0.988805</td>
     </tr>
   </tbody>
 </table>
@@ -591,32 +600,32 @@ document.write(`
     <tr>
       <th>1</th>
       <td>Z_Scores_Mean</td>
-      <td>0.042546</td>
+      <td>0.042010</td>
     </tr>
     <tr>
       <th>2</th>
       <td>Z_Scores_SD</td>
-      <td>0.987183</td>
+      <td>1.002632</td>
     </tr>
     <tr>
       <th>3</th>
       <td>Logarithmic_Score</td>
-      <td>-1.464036</td>
+      <td>-1.474098</td>
     </tr>
     <tr>
       <th>4</th>
       <td>Skewness</td>
-      <td>-0.029709</td>
+      <td>-0.041689</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Kurtosis</td>
-      <td>-0.740920</td>
+      <td>-0.682350</td>
     </tr>
     <tr>
       <th>6</th>
       <td>Normality_Test_Statistic</td>
-      <td>0.984573</td>
+      <td>0.988805</td>
     </tr>
   </tbody>
 </table>
@@ -625,7 +634,9 @@ document.write(`
 </section>
 <section id="gamlss-main-gamlss-evaluate-ml">
 <h2>gamlss_main.Gamlss.<br><strong>evaluate_ml</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate-ml" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span> <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six machine learning evaluation metrics for assessing predictive performance:</p>
@@ -640,6 +651,12 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data used for model fitting</p>
+<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply transformations for predictions</p>
+<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to print detailed information during evaluation   <br></p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
             Array indicating affected status for filtering to healthy subjects only. <br>
             If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from test_data. <br>
@@ -654,12 +671,6 @@ document.write(`
             Name of the column in test_data to use for identifying healthy subjects. <br>
             Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
             Supports the same formats as the <code class="docutils literal notranslate"><span class="pre">affected</span></code> array (None values, binary, strings).</p>
-<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
-            DataFrame containing the training data used for model fitting</p>
-<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
-            Whether to apply transformations for predictions</p>
-<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
-            Whether to print detailed information during evaluation   <br></p>
 <p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
             If True, use site transfer adjustments for predictions and z-scores. <br>
             Requires <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code> to be provided.</p>
@@ -667,6 +678,10 @@ document.write(`
             Path to saved adjustment model (.rds file). <br>
             Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
             Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
+<p>    <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Column names in test_data used as covariates in the adjustment model. <br>
+            Only needed if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and the transfer model was fitted with covariates. <br>
+            If None, assumes no covariates were used in the transfer model (default is None).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six ML evaluation metrics</p>
@@ -709,32 +724,32 @@ document.write(`
     <tr>
       <th>0</th>
       <td>MAE</td>
-      <td>0.934613</td>
+      <td>0.944181</td>
     </tr>
     <tr>
       <th>1</th>
       <td>MSE</td>
-      <td>1.204363</td>
+      <td>1.227799</td>
     </tr>
     <tr>
       <th>2</th>
       <td>RMSE</td>
-      <td>1.097435</td>
+      <td>1.108061</td>
     </tr>
     <tr>
       <th>3</th>
       <td>R_Squared</td>
-      <td>0.385125</td>
+      <td>0.418701</td>
     </tr>
     <tr>
       <th>4</th>
       <td>MAPE</td>
-      <td>6.549643</td>
+      <td>3.996934</td>
     </tr>
     <tr>
       <th>5</th>
       <td>Mean_Error</td>
-      <td>-0.055325</td>
+      <td>-0.054679</td>
     </tr>
   </tbody>
 </table>
@@ -743,7 +758,9 @@ document.write(`
 </section>
 <section id="gamlss-main-gamlss-evaluate-detailed">
 <h2>gamlss_main.Gamlss.<br><strong>evaluate_detailed</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate-detailed" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                  <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span>
+                  <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics for complete model assessment. Returns all 14 metrics organized by category:</p>
@@ -753,6 +770,16 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Parameters:</strong></span></p>
 <p>        <strong>test_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the test data for evaluation</p>
+<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
+            DataFrame containing the training data used for model fitting</p>
+<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
+            Distribution family name</p>
+<p>        <strong>handle_outliers</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply censoring for extreme values in GAMLSS metrics</p>
+<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
+            Whether to apply transformations for ML predictions</p>
+<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+            Whether to print detailed information and interpretation guidance  <br></p>
 <p>        <strong>affected</strong> : <em><strong>array-like</strong></em>, <em>optional</em> <br>
             Array indicating affected status for filtering to healthy subjects only. <br>
             If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from test_data. <br>
@@ -767,16 +794,6 @@ document.write(`
             Name of the column in test_data to use for identifying healthy subjects. <br>
             Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
             Supports the same formats as the <code class="docutils literal notranslate"><span class="pre">affected</span></code> array (None values, binary, strings).</p>
-<p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
-            DataFrame containing the training data used for model fitting</p>
-<p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
-            Distribution family name</p>
-<p>        <strong>handle_outliers</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
-            Whether to apply censoring for extreme values in GAMLSS metrics</p>
-<p>        <strong>transform</strong> : <em><strong>bool</strong></em>, <em>default=True</em> <br>
-            Whether to apply transformations for ML predictions</p>
-<p>        <strong>verbose</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
-            Whether to print detailed information and interpretation guidance  <br></p>
 <p>        <strong>use_transfer</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
             If True, use site transfer adjustments for predictions and z-scores. <br>
             Requires <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code> to be provided.</p>
@@ -784,6 +801,10 @@ document.write(`
             Path to saved adjustment model (.rds file). <br>
             Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
             Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
+<p>    <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Column names in test_data used as covariates in the adjustment model. <br>
+            Only needed if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and the transfer model was fitted with covariates. <br>
+            If None, assumes no covariates were used in the transfer model (default is None).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with three columns: ‘Category’, ‘Metric’, ‘Value’ containing all 14 evaluation metrics</p>
@@ -797,8 +818,8 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 100 healthy subjects out of 470 total subjects for evaluation
-Using 100 healthy subjects out of 470 total subjects for evaluation
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
 </pre></div>
 </div>
 <div class="output text_html"><div>
@@ -829,85 +850,85 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
       <th>0</th>
       <td>GAMLSS</td>
       <td>Z_Scores_Mean</td>
-      <td>-0.152059</td>
+      <td>0.042010</td>
     </tr>
     <tr>
       <th>1</th>
       <td>GAMLSS</td>
       <td>Z_Scores_SD</td>
-      <td>2.514113</td>
+      <td>1.002632</td>
     </tr>
     <tr>
       <th>2</th>
       <td>GAMLSS</td>
       <td>Logarithmic_Score</td>
-      <td>-2.388018</td>
+      <td>-1.474098</td>
     </tr>
     <tr>
       <th>3</th>
       <td>GAMLSS</td>
       <td>Skewness</td>
-      <td>0.187240</td>
+      <td>-0.041689</td>
     </tr>
     <tr>
       <th>4</th>
       <td>GAMLSS</td>
       <td>Kurtosis</td>
-      <td>-0.355744</td>
+      <td>-0.682350</td>
     </tr>
     <tr>
       <th>5</th>
       <td>GAMLSS</td>
       <td>Normality_Test_Statistic</td>
-      <td>0.966381</td>
+      <td>0.988805</td>
     </tr>
     <tr>
       <th>6</th>
       <td>ML</td>
       <td>MAE</td>
-      <td>1.938209</td>
+      <td>0.944181</td>
     </tr>
     <tr>
       <th>7</th>
       <td>ML</td>
       <td>MSE</td>
-      <td>5.221952</td>
+      <td>1.227799</td>
     </tr>
     <tr>
       <th>8</th>
       <td>ML</td>
       <td>RMSE</td>
-      <td>2.285159</td>
+      <td>1.108061</td>
     </tr>
     <tr>
       <th>9</th>
       <td>ML</td>
       <td>R_Squared</td>
-      <td>0.097505</td>
+      <td>0.418701</td>
     </tr>
     <tr>
       <th>10</th>
       <td>ML</td>
       <td>MAPE</td>
-      <td>14.194589</td>
+      <td>3.996934</td>
     </tr>
     <tr>
       <th>11</th>
       <td>ML</td>
       <td>Mean_Error</td>
-      <td>0.159509</td>
+      <td>-0.054679</td>
     </tr>
     <tr>
       <th>12</th>
       <td>Information_Criteria</td>
       <td>AIC</td>
-      <td>3095.975768</td>
+      <td>3101.761139</td>
     </tr>
     <tr>
       <th>13</th>
       <td>Information_Criteria</td>
       <td>BIC</td>
-      <td>3115.748772</td>
+      <td>3154.663770</td>
     </tr>
   </tbody>
 </table>

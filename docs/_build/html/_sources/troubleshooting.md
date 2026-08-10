@@ -33,10 +33,10 @@ random(as.factor(site))
 **Solution**: Always use `as.factor()` for categorical variables:
 ```r
 # Wrong: treats scanner_id as continuous
-y ~ pb(age) + scanner_id
+y ~ pvc(age) + scanner_id
 
 # Correct: treats scanner_id as categorical  
-y ~ pb(age) + as.factor(scanner_id)
+y ~ pvc(age) + as.factor(scanner_id)
 ```
 
 ## Convergence Problems
@@ -58,7 +58,7 @@ y ~ pb(age) + as.factor(scanner_id)
 3. **Simplify model temporarily**:
    ```r
    # Start with simpler model
-   y ~ pb(age) + as.factor(sex)
+   y ~ pvc(age) + as.factor(sex)
    # Add complexity gradually
    ```
 
@@ -140,7 +140,7 @@ df_clean = df_clean[~np.isinf(df_clean.select_dtypes(include=[np.number])).any(a
 **Solutions**:
 1. **Reduce smoothing complexity**:
    ```r
-   pb(age, df=3)  # Limit degrees of freedom
+   pvc(age, df=3)  # Limit degrees of freedom
    ```
 
 2. **Remove non-significant terms**:

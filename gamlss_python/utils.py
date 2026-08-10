@@ -5,29 +5,132 @@ from rpy2.robjects.conversion import localconverter
 from rpy2.robjects.packages import importr
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-from IPython.display import display, Image
+from IPython.display import display
 import logging
 import shutil
 import os
-import numpy as np
-import pandas as pd
 from nilearn import datasets
 from difflib import get_close_matches, SequenceMatcher
 import ast
 import re
 
-
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
-import logging
 
 rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
+
+
+# --- Benign R warning filtering (see filter_benign_r_warnings) --------------
+# Warning texts that are harmless and fire on essentially every model fit or
+# prediction. Matched with re.search against the warning text.
+_BENIGN_R_WARNING_PATTERNS = [
+    r'non-list contrasts argument ignored',
+    r'model\.matrix\.default\(\s*~\s*fac\s*-\s*1,\s*contrast\s*=\s*""\s*\)',
+    r"discrepancy\s+between the original and the re-fit",
+    r"used to achieve 'safe' predictions",
+    r'In predict\.gamlss\(.*what\s*=',
+    # library()/require() reporting that some directory on .libPaths() exists
+    # but holds no packages -- an R environment layout notice, not a problem:
+    # the packages are simply installed in a different library (user/conda).
+    # Quotes in the message are R's Unicode curly quotes, so they aren't
+    # matched on. The second pattern is library()'s deparsed call line.
+    r'contain no packages',
+    r'In \(function \(package, help, pos = 2, lib\.loc = NULL',
+]
+
+# R streams a warning over several console writes; these are the framing
+# lines that carry no information of their own.
+_R_WARNING_SCAFFOLDING = [
+    r'^\s*$',
+    r'^\s*In addition:\s*$',
+    r'^\s*Warning messages?:\s*$',
+    r'^\s*\d+:\s*$',
+    r'^\s*There were \d+ or more warnings',
+]
+
+_R_WARNING_FILTER = None
+
+
+class _BenignRWarningFilter(logging.Filter):
+    """Drops known-benign R warnings from rpy2's console logger."""
+
+    _PREFIX = re.compile(r'^\s*R\[write to console\]:\s*')
+
+    def __init__(self, patterns):
+        super().__init__()
+        self._benign = [re.compile(p) for p in patterns]
+        self._scaffold = [re.compile(p) for p in _R_WARNING_SCAFFOLDING]
+
+    def filter(self, record):
+        try:
+            msg = self._PREFIX.sub('', record.getMessage())
+        except Exception:
+            return True   # never let filtering break logging
+        if any(p.search(msg) for p in self._benign):
+            return False
+        if any(p.match(msg) for p in self._scaffold):
+            return False
+        return True
+
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
 rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
+
+def filter_benign_r_warnings(enable=True, extra_patterns=None):
+    """
+    Silence a small, explicit set of harmless-but-very-noisy R warnings,
+    while leaving every other R warning (and all R errors) untouched.
+
+    Two warnings dominate the console when using pvc(x, by=...) terms, and
+    neither indicates a problem:
+
+    1. "non-list contrasts argument ignored", from
+       model.matrix.default(~fac - 1, contrast = "").
+       GAMLSS's internal FbyX() helper passes contrast="" to model.matrix,
+       which has no such argument -- R partially matches it to
+       contrasts.arg, finds it isn't a list, and ignores it. The resulting
+       design matrix is byte-identical either way (~fac - 1 already forces
+       full dummy coding), so the warning is purely cosmetic. It fires on
+       every design-matrix build, i.e. every fitting iteration and every
+       prediction.
+
+    2. "There is a discrepancy between the original and the re-fit used to
+       achieve 'safe' predictions", from predict.gamlss(). This is the
+       standard notice that predict.gamlss refits the model on the combined
+       train+new data to build a consistent design matrix -- expected
+       behavior whenever predicting with newdata.
+
+    Parameters:
+    enable (bool): True installs the filter, False removes it again.
+    extra_patterns (list of str, optional): Additional regular expressions
+        to treat as benign. Matched against the warning text (case-sensitive,
+        re.search).
+
+    Returns:
+    bool: True if the filter is now installed, False if it was removed.
+
+    Notes:
+    R streams a warning across several console writes ("In addition:",
+    "Warning messages:", "1:", the call line, then the text). The
+    scaffolding lines are dropped too, so a genuine warning prints as its
+    call line plus its message without the surrounding framing. Nothing
+    that carries information is hidden, and R errors are unaffected.
+    """
+    global _R_WARNING_FILTER
+    if not enable:
+        if _R_WARNING_FILTER is not None:
+            rpy2_logger.removeFilter(_R_WARNING_FILTER)
+            _R_WARNING_FILTER = None
+        return False
+    if _R_WARNING_FILTER is not None:
+        rpy2_logger.removeFilter(_R_WARNING_FILTER)
+    patterns = list(_BENIGN_R_WARNING_PATTERNS) + list(extra_patterns or [])
+    _R_WARNING_FILTER = _BenignRWarningFilter(patterns)
+    rpy2_logger.addFilter(_R_WARNING_FILTER)
+    return True
+
 
 def add_extra_site_data(train_data, test_data, fraction=0.2):
     """
@@ -88,13 +191,6 @@ def check_test_sites(train_data, test_data):
         site_record = []
         for site in extra_sites:
             site_data = test_data[test_data['site'] == site]
-            # print(f"\nDistribution for site {site}:")
-            # print(f"'None': {len(site_data[site_data['affected'] == 'None'])}")
-            # print("Morbidities:")
-            # for morbidity in site_data['affected'].unique():
-            #     if morbidity != 'None':
-                    # print(f"{morbidity}: {len(site_data[site_data['affected'] == morbidity])}")
-
             morbidities =  list(site_data['affected'].unique())
             if 'None' in morbidities:
                 morbidities.remove('None')
@@ -238,10 +334,10 @@ def convert_string_to_list(df, column_names):
     
     Parameters:
     df (pandas.DataFrame): The input DataFrame
-    column_name (str): The name of the column to convert
+    column_names (list of str): Names of the columns to convert
     
     Returns:
-    pandas.DataFrame: A new DataFrame with the specified column converted to lists
+    pandas.DataFrame: A new DataFrame with the specified columns converted to lists
     """
     # Create a copy of the DataFrame to avoid modifying the original
     df_copy = df.copy()

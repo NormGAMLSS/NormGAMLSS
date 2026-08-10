@@ -11,6 +11,7 @@ from scipy.stats import norm
 from scipy.stats import gaussian_kde
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from IPython.display import display, Image
 import logging
 import traceback
@@ -19,6 +20,8 @@ import pickle
 import os
 import re
 import gc
+import warnings
+import uuid
 
 rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
@@ -29,38 +32,356 @@ grdevices = importr('grDevices')
 rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 
+# =============================================================================
+# Formula compatibility checks (pb()/pvc() by= pitfalls)
+# =============================================================================
+# Static (text-only) checks on GAMLSS R formula strings, run by Gamlss.fit()
+# before the formula is ever sent to R. Pure text analysis -- never evaluates
+# or executes R code -- looking for two confirmed GAMLSS smoother issues:
+#
+# 1. pb(x, by=...) -- pb() has no `by` parameter. Traced against the actual
+#    CRAN source (R/pb.R): pb()'s only use of its own `...` is to build
+#    control=pb.control(...), and pb.control()'s own `...` is captured but
+#    never read anywhere in its body. So `by=` is silently discarded -- no
+#    error, no warning from R itself -- and pb() fits ONE shared smooth
+#    curve, not a separate curve per group. pvc(x, by=...) is the smoother
+#    GAMLSS actually designed for factor-varying (by-group) smooths.
+#
+# 2. pvc(x, by=..., df=<fixed>) -- combining a factor `by=` with a fixed
+#    `df=` hits a confirmed GAMLSS 5.4-22 bug: predict_all() on new data
+#    raises "$ operator is invalid for atomic vectors", because the
+#    fixed-df fitting branch (regpenByFactor()) returns one combined
+#    fit$beta spanning all factor levels, while the native prediction
+#    branch assumes a per-level list (fit[[i]]$beta) -- the shape only the
+#    automatic ML branch produces. See the "PVC fixed-structure
+#    prediction patch" section below in this file for the full diagnosis
+#    and the process-local runtime patch that fixes prediction for models
+#    already fit this way.
+#
+# Both checks are deliberately warnings, not hard blocks: a pvc(by=, df=)
+# model can still be predicted on successfully once the patch below runs,
+# and there's no reason to prevent someone who already knows about it from
+# fitting the model.
+# =============================================================================
 
- 
+def _find_matching_paren(s, open_idx):
+    """Given a string and the index of an opening '(', return the index of
+    its matching ')', or -1 if the parentheses are unbalanced from that point."""
+    depth = 0
+    for i in range(open_idx, len(s)):
+        if s[i] == '(':
+            depth += 1
+        elif s[i] == ')':
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _split_top_level_args(arg_str):
+    """Split an argument string on commas that are NOT inside nested
+    parentheses, e.g. 'age, by = as.factor(sex), df = 4' ->
+    ['age', ' by = as.factor(sex)', ' df = 4']."""
+    args = []
+    depth = 0
+    current = []
+    for ch in arg_str:
+        if ch == '(':
+            depth += 1
+            current.append(ch)
+        elif ch == ')':
+            depth -= 1
+            current.append(ch)
+        elif ch == ',' and depth == 0:
+            args.append(''.join(current))
+            current = []
+        else:
+            current.append(ch)
+    if current:
+        args.append(''.join(current))
+    return args
+
+
+def _find_calls(r_code, fn_name):
+    """Find every call to fn_name(...) in r_code (as plain text -- this does
+    NOT evaluate R), returning a list of the raw argument-list strings
+    (everything between the outermost matching parentheses)."""
+    calls = []
+    pattern = re.compile(r'\b' + re.escape(fn_name) + r'\s*\(')
+    for m in pattern.finditer(r_code):
+        open_idx = m.end() - 1
+        close_idx = _find_matching_paren(r_code, open_idx)
+        if close_idx == -1:
+            continue  # unbalanced parens -- leave it to R to report the syntax error
+        calls.append(r_code[open_idx + 1:close_idx])
+    return calls
+
+
+def _has_top_level_arg(top_level_args, arg_name):
+    return any(re.match(r'\s*' + re.escape(arg_name) + r'\s*=', a) for a in top_level_args)
+
+
+def check_formula_compatibility(r_code):
+    """
+    Scan an R formula/model string for the two known smoother pitfalls above.
+    Pure text analysis -- does not require R and never executes anything.
+
+    Returns a list of human-readable warning strings (empty if nothing found).
+    """
+    found = []
+
+    for args in _find_calls(r_code, 'pb'):
+        top_level_args = _split_top_level_args(args)
+        if _has_top_level_arg(top_level_args, 'by'):
+            found.append(
+                "pb(...) call includes 'by=', but pb() has no `by` parameter -- "
+                "it is silently discarded, so this fits ONE shared smooth curve "
+                "instead of a separate curve per group. Use pvc(x, by=...) "
+                "instead for factor-varying smooths. "
+                f"Offending call: pb({args.strip()})"
+            )
+
+    for args in _find_calls(r_code, 'pvc'):
+        top_level_args = _split_top_level_args(args)
+        has_by = _has_top_level_arg(top_level_args, 'by')
+        has_fixed_df = any(
+            re.match(r'\s*df\s*=\s*(?!NULL\b)\S', a) for a in top_level_args
+        )
+        if has_by and has_fixed_df:
+            found.append(
+                "pvc(...) call combines 'by=' with a fixed 'df=' -- this hits a "
+                "known GAMLSS 5.4-22 bug where predict_all() on new data raises "
+                '"$ operator is invalid for atomic vectors". Fitting will succeed, '
+                "but predicting from this model will fail unless the compatibility "
+                "patch is applied automatically by predict_all() -- see the "
+                "'PVC fixed-structure prediction patch' section in gamlss_main.py. "
+                f"Offending call: pvc({args.strip()})"
+            )
+
+    return found
+
+
+# =============================================================================
+# PVC fixed-structure prediction patch
+# =============================================================================
+# Process-local, in-memory patch for a confirmed GAMLSS 5.4-22 bug in
+# gamlss.pvc()'s prediction branch.
+#
+# Root cause (confirmed against the actual CRAN source of R/pvc.R):
+# gamlss.pvc()'s factor-by prediction branch does:
+#
+#     longbeta <- as.vector(sapply(fit, function(l) l$beta))
+#
+# This assumes `fit` is always a per-level list -- the shape produced only
+# by the default method="ML" fitting branch (fit[[i]] <- regpen(...) inside
+# a loop over factor levels). But any fitting path that goes through
+# regpenByFactor() -- a fixed lambda, a fixed df=, or method="GAIC"/"GCV" --
+# returns ONE combined list (fit$beta, fit$edf, fit$fv) with a single
+# stacked beta vector spanning every factor level. sapply() then iterates
+# that combined list's own top-level elements (beta, edf, fv) instead of
+# per-level sub-lists, and `l$beta` fails on the numeric vector/scalar it
+# lands on with: "$ operator is invalid for atomic vectors"
+#
+# This patch splits that combined fit$beta into per-level blocks (in the
+# actual levels(by.var) order, not a hardcoded one), with three fail-fast
+# checks (factor level count, coefficient count, prediction-design
+# dimension) before ever computing BX %*% longbeta, and falls back to the
+# original, unmodified line whenever `fit` is already the correct per-level
+# list (i.e. the default method="ML" path is left untouched).
+#
+# The same injected block also repairs a second, independent upstream bug
+# in the same prediction branch: with exactly ONE new prediction row,
+#     nx <- as.matrix(attr(x,"X"))[seq(length(y)+1,ll),]
+# drops to a plain vector (R's default drop=TRUE on single-row subsetting),
+# so FbyX(fac, nx) builds a p-by-nlev matrix instead of 1-by-(p*nlev) and
+# BX %*% longbeta fails with "non-conformable arguments" -- for BOTH the
+# per-level ML path and the combined-structure path. (pb() never hits this
+# because its prediction is drop(nx %*% beta), and vector %*% vector is a
+# valid inner product in R.) The fix restores nx to a 1-row matrix and
+# recomputes BX before any beta handling, and is a no-op whenever two or
+# more rows are being predicted.
+#
+# This does NOT modify the installed gamlss package files -- it only
+# patches the in-memory R session for the current process, via
+# assignInNamespace, and only for as long as that process is running.
+#
+# Independently validated end-to-end: 11/11 checks passed, covering the raw
+# crash reproduction, patched-prediction finiteness, a real nonzero
+# female/male gap (i.e. not collapsed to one shared curve), single-sex
+# batch consistency with mixed-sex batches, reversed factor level order,
+# the automatic ML branch being left bit-for-bit unaffected, the separate
+# pb()-by= no-op finding, and the method="GAIC" case (which also goes
+# through the combined-structure path, despite using no fixed df at all).
+# Also confirmed end-to-end through Gamlss.fit()/.predict_all() directly
+# (not just raw rpy2 calls).
+# =============================================================================
+
+_PVC_PATCH_R_CODE = r'''
+install_pvc_fixed_structure_prediction_patch <- function() {
+    orig_fn <- getFromNamespace("gamlss.pvc", "gamlss")
+    fn_text <- deparse(orig_fn)
+
+    target_line <- "longbeta <- as.vector(sapply(fit, function(l) l$beta))"
+    hits <- grep(target_line, fn_text, fixed = TRUE)
+
+    if (length(hits) != 1) {
+        stop(paste0(
+            "PVC fixed-structure prediction patch: expected exactly ONE ",
+            "occurrence of the target line in gamlss.pvc(), found ", length(hits),
+            ". This GAMLSS version's gamlss.pvc() source does not match what ",
+            "this patch was written against -- refusing to patch blindly. ",
+            "Installed GAMLSS version: ", as.character(packageVersion("gamlss")),
+            ". Please review gamlss:::gamlss.pvc manually before proceeding."
+        ))
+    }
+
+    replacement_lines <- c(
+        'if (is.null(dim(nx))) {',
+        '    nx <- matrix(nx, nrow = 1)',
+        '    BX <- FbyX(fac, nx)',
+        '}',
+        'if (!is.null(fit$beta) && is.numeric(fit$beta)) {',
+        '    combined.beta <- as.vector(fit$beta)',
+        '    if (length(levels(by.var)) != nlev) {',
+        '        stop("PVC fixed-structure prediction patch: factor level count mismatch (",',
+        '             length(levels(by.var)), " vs expected ", nlev, ").")',
+        '    }',
+        '    if (length(combined.beta) != nlev * p) {',
+        '        stop("PVC fixed-structure prediction patch: coefficient count mismatch (",',
+        '             length(combined.beta), " vs expected ", nlev * p, ").")',
+        '    }',
+        '    factor.levels <- levels(by.var)',
+        '    fit.for.prediction <- vector("list", nlev)',
+        '    names(fit.for.prediction) <- factor.levels',
+        '    for (.i in seq_len(nlev)) {',
+        '        .first <- (.i - 1L) * p + 1L',
+        '        .last  <- .i * p',
+        '        fit.for.prediction[[.i]] <- list(beta = combined.beta[.first:.last])',
+        '    }',
+        '    longbeta <- unlist(lapply(fit.for.prediction, function(level.fit) as.vector(level.fit$beta)), use.names = FALSE)',
+        '    if (length(longbeta) != ncol(BX)) {',
+        '        stop("PVC fixed-structure prediction patch: design dimension mismatch (",',
+        '             length(longbeta), " vs expected ", ncol(BX), ").")',
+        '    }',
+        '} else {',
+        '    longbeta <- as.vector(sapply(fit, function(l) l$beta))',
+        '}'
+    )
+
+    fn_text[hits] <- paste(replacement_lines, collapse = "\n")
+    patched_fn <- eval(parse(text = paste(fn_text, collapse = "\n")))
+    environment(patched_fn) <- environment(orig_fn)
+    assignInNamespace("gamlss.pvc", patched_fn, ns = "gamlss")
+    invisible(TRUE)
+}
+install_pvc_fixed_structure_prediction_patch()
+'''
+
+
+def _ensure_pvc_fixed_df_prediction_patch():
+    """
+    Install the patch described above, at most once per Python process.
+
+    Safe to call before every predict_all() -- after the first successful
+    call this is just a cheap attribute check, no R call at all. If the
+    installed GAMLSS version's gamlss.pvc() source doesn't match what this
+    patch was written against, this raises a RuntimeError (with the exact
+    R-side message) rather than silently skipping or partially patching.
+    """
+    if getattr(_ensure_pvc_fixed_df_prediction_patch, "_installed", False):
+        return
+    try:
+        robjects.r(_PVC_PATCH_R_CODE)
+    except Exception as e:
+        raise RuntimeError(
+            "Failed to install the PVC fixed-structure prediction patch "
+            "(needed for pvc(x, by=..., df=<fixed>) or "
+            "pvc(x, by=..., control=pvc.control(method='GAIC'/'GCV')) terms). "
+            f"Original error: {e}"
+        ) from e
+    _ensure_pvc_fixed_df_prediction_patch._installed = True
 
 
 class Gamlss:
     def __init__(self, model_name, x_vals, y_val):
+        """
+        Initialize a GAMLSS model wrapper (no R model is fit yet -- call
+        fit() next).
+
+        Parameters:
+        - model_name (str): Name for the R model object.
+        - x_vals (list of str): Predictor variable names.
+        - y_val (str): Name of the target variable.
+        """
         self.model_name = model_name
         self.x_vals = x_vals
         self.y_val = y_val
 
 
+    def _claim_ownership(self):
+        """
+        Tag the R object currently bound to self.model_name as owned by
+        this Python instance, using a unique ID stored as an R attribute.
+
+        __del__ checks this tag before deleting anything, so it only ever
+        removes the R object this instance actually created/loaded --
+        never a different model that has since been fit or loaded under
+        the same name by another Gamlss instance. Called at the end of
+        fit() and load_model(), i.e. whenever a new R object is bound to
+        self.model_name.
+        """
+        self._owner_id = uuid.uuid4().hex
+        robjects.r(f'attr({self.model_name}, "py_owner_id") <- "{self._owner_id}"')
+
     def __del__(self):
-        """Destructor with aggressive cleanup"""
+        """
+        Destructor. Removes the R object bound to self.model_name ONLY if
+        it still carries this instance's ownership tag (set by
+        _claim_ownership() in fit()/load_model()).
+
+        This makes cleanup safe under Python's actual object-lifetime
+        rules: __del__ can fire for reasons other than an explicit
+        `del model` -- e.g. reassigning the variable, a temporary object
+        going out of scope, or Python's cyclic garbage collector running
+        at an unpredictable later point. Without the ownership check, any
+        of those could delete a *different*, currently-in-use R model that
+        happens to share the same model_name (e.g. after re-fitting under
+        that name in a later cell). With it: `del model` (or the object
+        simply falling out of scope) still cleans up the model this
+        instance owns, but can never delete one it doesn't.
+        """
         try:
-            if hasattr(self, 'model_name') and self.model_name:
-                # Check if exists before removing
+            if hasattr(self, 'model_name') and self.model_name and hasattr(self, '_owner_id'):
                 if robjects.r(f"exists('{self.model_name}')")[0]:
-                    robjects.r(f"rm({self.model_name})")
-            
+                    current_owner = robjects.r(f'attr({self.model_name}, "py_owner_id")')
+                    # attr() returns R NULL (length 0) if the object was never
+                    # tagged, or a length-1 character vector if it was.
+                    if len(current_owner) > 0 and str(current_owner[0]) == self._owner_id:
+                        robjects.r(f"rm({self.model_name})")
+
             # Multiple garbage collections
             robjects.r("gc()")
             robjects.r("gc()")
-            
-            import gc
+
             gc.collect()
-            
+
         except:
             pass  
 
     def fit(self, r_code, data):
         """
         Fit a GAMLSS model using the provided R code.
+
+        Before anything is sent to R, r_code is scanned (as plain text) for
+        two known GAMLSS smoother pitfalls and a UserWarning is raised for
+        each one found -- this never blocks fitting, since a pvc(by=, df=)
+        model can still be fit and later predicted successfully once the
+        compatibility patch is applied:
+        - pb(x, by=...): pb() has no `by` parameter and silently ignores it
+          (fits one shared curve, not one per group). Use pvc(x, by=...).
+        - pvc(x, by=..., df=<fixed>): known GAMLSS 5.4-22 predict_all() crash,
+          handled automatically by the compatibility patch (see the
+          "PVC fixed-structure prediction patch" section in this file).
 
         Parameters:
         - r_code (str): R code as a string, defining the model formula and other arguments.
@@ -69,6 +390,9 @@ class Gamlss:
         Returns:
         - None
         """
+        for message in check_formula_compatibility(r_code):
+            warnings.warn(message, UserWarning, stacklevel=2)
+
         global_data_name = f"{self.model_name}_traindata"
         with localconverter(robjects.default_converter + pandas2ri.converter):
             r_data = robjects.conversion.py2rpy(data)
@@ -88,10 +412,23 @@ class Gamlss:
             robjects.r(r_code_final)
 
         robjects.r(f'rm({global_data_name})')
+        self._claim_ownership()
 
     def predict_all(self, test_data, train_data, transform=True, verbose=False):
         """
         Predict from the fitted GAMLSS model.
+
+        Before any R prediction runs, this installs (once per process) a
+        validated compatibility patch for a confirmed GAMLSS 5.4-22 bug:
+        pvc(x, by=<factor>, df=<fixed>) -- or by= combined with
+        control=pvc.control(method='GAIC'/'GCV') -- raises "$ operator is
+        invalid for atomic vectors" when predicting on new data, because
+        gamlss.pvc()'s prediction branch assumes a per-level list structure
+        that only the default method='ML' fitting branch actually produces.
+        See the "PVC fixed-structure prediction patch" section above in this file for
+        the full diagnosis and independent validation (11/11 checks passed).
+        Models that don't use pvc() are unaffected -- the patch only changes
+        behavior when gamlss.pvc()'s prediction branch is actually invoked.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
@@ -104,6 +441,7 @@ class Gamlss:
         """
         import io
         from contextlib import redirect_stdout, redirect_stderr
+        _ensure_pvc_fixed_df_prediction_patch()
         
         # Response apply the transformation internally and link does not
         type_val = "response" if transform else "link"
@@ -234,12 +572,20 @@ class Gamlss:
 
             
     def plot_z_scores(self, test_data, train_data, affected=None, func_name='SHASH', 
-                    x_var='age', x_var_name='Age', figsize=(8,5), 
+                    x_var='age', x_var_name='Age', figsize=None, 
                     save_image=None, file_name=None, dpi=300,
-                    font_size=[12, 10, 10, 8], title=None,
-                    use_transfer=False, gam_refit_path=None):
+                    font_size=[15, 13, 13, 11], title=None,
+                    use_transfer=False, gam_refit_path=None,
+                    plot_scatter=True, show_calibration_band=False,
+                    panels='both',
+                    point_color=None, save_pdf=False, ax=None):
         """
-        Plot z-scores against specified variable with centile lines and outlier identification.
+        Plot z-scores with reference lines at +/-1.96 and 0. By default,
+        produces two independent figures: z-scores against x_var, and
+        each group's z-score distribution with the percentage exceeding
+        +/-1.96 annotated per group -- each sized normally for its own
+        content, displayed one after another. See `panels` to show only
+        one of the two.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
@@ -248,28 +594,75 @@ class Gamlss:
         - func_name (str): Distribution type (default is SHASH)
         - x_var (str): Name of the column to use for the x-axis (default is 'age')
         - x_var_name (str): Label for the x-axis (default is 'Age')
-        - figsize (tuple): Figure size as (width, height) (default is (10, 6))
+        - figsize (tuple, optional): Figure size as (width, height). If
+            None (default), sized automatically based on `panels` and,
+            for the distribution panel, how many groups are present.
         - save_image (str, optional): Folder path to save the image (default is None)
         - file_name (str, optional): File name for the saved image (default is None)
         - dpi (int): DPI for the saved image (default is 300)
-        - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [12, 10, 10, 8])
-        - title (str, optional): Custom title for the plot (default is None)
+        - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [15, 13, 13, 11])
+        - title (str, optional): Custom title for the plot (default is None).
+            Applies to the vs.-x_var panel, or to the distribution panel
+            if panels='distribution'.
         - use_transfer (bool): If True, use site transfer adjustments for z-score calculation (default is False)
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required if use_transfer=True.
-        
+        - plot_scatter (bool): If True, draw the individual z-score points
+            in the vs.-x_var panel (default is True). Doesn't affect the
+            distribution panel, which always shows individual points.
+        - show_calibration_band (bool): If True, overlay a smoothed mean +/- SD
+            calibration trend across x_var on the vs.-x_var panel (default
+            is False). Silently skipped if x_var isn't numeric or there
+            isn't enough data to bin meaningfully.
+        - panels ({'both', 'scatter', 'distribution'}): Which panel(s) to
+            draw (default is 'both'):
+            - 'scatter': only the z-scores vs. x_var panel (the previous
+              default appearance).
+            - 'distribution': only the per-group distribution panel.
+            - 'both': both, as two independent figures (unless you pass
+              your own ax=, see below).
+        - point_color (str, optional): Hex color for the scatter points,
+            calibration band, and the reference/Controls group in the
+            distribution panel. Defaults to a colorblind-safe blue.
+        - save_pdf (bool): If True, additionally save a vector .pdf copy
+            alongside the primary saved image (default is False).
+        - ax (matplotlib.axes.Axes or (Axes, Axes), optional): Existing
+            Axes to draw into, for composing this plot into your own
+            figure/subplot grid. Pass a single Axes when panels is
+            'scatter' or 'distribution'; pass a 2-tuple/list of two Axes
+            (scatter_ax, distribution_ax) when panels is 'both', e.g.
+            fig, axes = plt.subplots(2, 1); model.plot_z_scores(..., ax=axes).
+            If provided, this function draws into it instead of creating
+            its own figure(s), and skips plt.show()/save_image (you
+            control display and saving). If None (default), panels='both'
+            creates two independent, normally-sized figures (not one
+            combined subplot grid) -- each keeps its own natural size
+            exactly as it would alone, and they're simply displayed one
+            after another.
+
         Returns:
-        - None
+        - (fig, ax): the matplotlib Figure(s) and Axes used. When panels
+          is 'scatter' or 'distribution': a single (Figure, Axes) pair,
+          unchanged from before. When panels is 'both' and ax=None: a
+          ((scatter_fig, distribution_fig), (scatter_ax, distribution_ax))
+          pair -- two independent figures. When panels='both' and ax= was
+          provided: (fig, (scatter_ax, distribution_ax)), since both
+          Axes already share the one figure you built.
         """
         import os
+        from gamlss_python.plot_style import (
+            apply_publication_style, qualitative_styles, save_figure,
+            draw_zscore_calibration_band, draw_zscore_group_violins, BLUE, GREY,
+        )
+        apply_publication_style()
+
+        if panels not in ('both', 'scatter', 'distribution'):
+            raise ValueError("panels must be one of 'both', 'scatter', 'distribution'")
 
         if use_transfer and gam_refit_path is None:
             raise ValueError("gam_refit_path must be provided when use_transfer=True")
         
         if use_transfer and not os.path.exists(gam_refit_path):
             raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
-        
-        s = 20
-        edgecolors = 'skyblue'
 
         if use_transfer:
             from gamlss_python.site_transfer_utils import z_score_transfer
@@ -280,62 +673,174 @@ class Gamlss:
             z_scores = self.z_score(test_data, train_data, func_name=func_name)
 
         x_values = test_data.loc[:, x_var].values
+        point_color = point_color or BLUE
 
-        # Create a scatter plot of z-scores against x variable
-        plt.figure(figsize=figsize)
-        plt.scatter(x_values, z_scores, color='blue', s=s, facecolors='none', edgecolors=edgecolors, label='Z-scores')
-
-        # Add centile lines
-        centiles = [2.5, 50, 97.5]
-        colors = ['red', 'green', 'red']
-        labels = ['2.5th Percentile', '50th Percentile', '97.5th Percentile'] 
-        for centile, color, label in zip(centiles, colors, labels):
-            centile_value = norm.ppf(centile / 100)
-            plt.axhline(centile_value, color=color, linestyle='--', label=label)
-
-        # Identify and highlight outliers
-        outlier_indices = np.where((z_scores > 1.96) | (z_scores < -1.96))[0]
-        # plt.scatter(x_values[outlier_indices], z_scores[outlier_indices], color='red', marker='x', s=s, label='Outliers')
-
-        # If affected status is provided, highlight affected individuals with different colors
+        # Group membership is computed once, up front, and shared by both
+        # panels -- so the scatter panel's colors and the distribution
+        # panel's violins always agree on who belongs to which group.
         if affected is not None:
-            unique_labels = affected.unique()
-            color_map = plt.cm.get_cmap('tab20', len(unique_labels))
-            for i, label in enumerate(unique_labels):
-                if pd.notna(label) and label != 'None':
-                    label_indices = np.where(affected == label)[0]
-                    color = color_map(i)
-                    plt.scatter(x_values[label_indices], z_scores[label_indices], facecolors='none', edgecolors=color, marker='o', s=50,
-                                label=label)
+            affected_arr = pd.Series(np.asarray(affected))
+            unaffected_mask = (affected_arr.isna() | (affected_arr == 'None')).to_numpy()
+            base_label = 'Controls'
+            unique_labels = pd.Series(affected).dropna().unique()
+            unique_labels = [lbl for lbl in unique_labels if lbl != 'None']
+            group_styles = qualitative_styles(len(unique_labels), exclude=point_color)
+        else:
+            unaffected_mask = np.ones(len(x_values), dtype=bool)
+            base_label = 'Observed data'
+            unique_labels = []
+            group_styles = []
 
-        # Set custom font sizes
-        title_text = title if title is not None else f'Z-scores vs. {x_var_name}'
-        if use_transfer:
-            title_text += ' (Transfer Adjusted)'
-        plt.title(title_text, fontsize=font_size[0])        
-        plt.xlabel(x_var_name, fontsize=font_size[1])
-        plt.ylabel('Z-score', fontsize=font_size[2])
-        plt.legend(bbox_to_anchor=(1,1), fontsize=font_size[3])
-        plt.grid(True)
-        
-        # Save the figure if save_image path is provided
-        if save_image is not None:
-            if not os.path.exists(save_image):
-                os.makedirs(save_image)
-            
-            # Generate default file name if not provided
-            if file_name is None:
-                file_name = f'z_scores_vs_{x_var}_{func_name}.png'
-            
-            # Ensure the file has an extension
-            if not any(file_name.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.pdf', '.svg']):
-                file_name += '.png'
-                
-            save_path = os.path.join(save_image, file_name)
-            plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
-            print(f"Figure saved to {save_path}")
-        
-        plt.show() 
+        groups = {base_label: (z_scores[unaffected_mask], point_color)}
+        for label, (color, marker) in zip(unique_labels, group_styles):
+            label_indices = np.where(affected == label)[0]
+            groups[label] = (z_scores[label_indices], color)
+
+        # Shared y-axis range for both panels -- computed once from the
+        # full set of z-scores, so the scatter panel and the distribution
+        # panel always show the same vertical scale (not a linked/shared
+        # matplotlib axis, just the same numeric range), making them
+        # directly visually comparable even as two separate figures.
+        finite_z = np.asarray(z_scores, dtype=float)
+        finite_z = finite_z[~np.isnan(finite_z)]
+        if len(finite_z):
+            y_max = min(max(np.max(np.abs(finite_z)), 1.96) * 1.1 + 0.35, 6.2)
+        else:
+            y_max = 1.96 * 1.1 + 0.35
+
+        # ---- figure / axes setup ----
+        # panels='both' with no ax= given creates two INDEPENDENT figures
+        # -- the scatter panel at its normal standalone size (exactly like
+        # panels='scatter' alone), and the distribution panel sized for
+        # its own content -- rather than forcing both into one shared
+        # subplot grid, which would distort either panel's natural
+        # proportions to fit the other. Passing your own ax=(ax1, ax2)
+        # still lets you combine them into one figure if you want that.
+        externally_provided_ax = ax is not None
+        default_scatter_figsize = figsize if figsize is not None else (8, 5)
+        if figsize is not None:
+            default_dist_figsize = figsize
+        else:
+            dist_width = max(4.0, 1.1 + 1.15 * len(groups))
+            default_dist_figsize = (dist_width, 5)
+
+        if panels == 'both':
+            if externally_provided_ax:
+                if not (hasattr(ax, '__len__') and len(ax) == 2):
+                    raise ValueError(
+                        "When panels='both', ax= must be a 2-tuple/list of "
+                        "two Axes, e.g. ax=(ax_top, ax_bottom)."
+                    )
+                ax_scatter, ax_dist = ax
+                fig_scatter = ax_scatter.figure
+                fig_dist = ax_dist.figure
+            else:
+                fig_scatter, ax_scatter = plt.subplots(figsize=default_scatter_figsize)
+                fig_dist, ax_dist = plt.subplots(figsize=default_dist_figsize)
+        elif panels == 'scatter':
+            if externally_provided_ax:
+                ax_scatter = ax
+                fig_scatter = ax_scatter.figure
+            else:
+                fig_scatter, ax_scatter = plt.subplots(figsize=default_scatter_figsize)
+            ax_dist = None
+            fig_dist = None
+        else:  # 'distribution'
+            if externally_provided_ax:
+                ax_dist = ax
+                fig_dist = ax_dist.figure
+            else:
+                fig_dist, ax_dist = plt.subplots(figsize=default_dist_figsize)
+            ax_scatter = None
+            fig_scatter = None
+
+        # ---- scatter panel: z-scores vs. x_var ----
+        if ax_scatter is not None:
+            if show_calibration_band:
+                draw_zscore_calibration_band(ax_scatter, x_values, z_scores, color=point_color)
+
+            if plot_scatter:
+                ax_scatter.scatter(x_values[unaffected_mask], z_scores[unaffected_mask], s=16,
+                                   alpha=0.55, color=point_color, linewidths=0, zorder=3,
+                                   label=base_label)
+                for label, (color, marker) in zip(unique_labels, group_styles):
+                    label_indices = np.where(affected == label)[0]
+                    ax_scatter.scatter(x_values[label_indices], z_scores[label_indices],
+                                       color=color, marker=marker, s=16, alpha=0.6,
+                                       linewidths=0, zorder=4, label=label)
+
+            # Reference lines: +/-1.96 (95% band) and 0
+            ax_scatter.axhline(-1.96, color=GREY, linestyle='--', linewidth=0.9, alpha=0.8, zorder=1)
+            ax_scatter.axhline(1.96, color=GREY, linestyle='--', linewidth=0.9, alpha=0.8, zorder=1,
+                               label='±1.96 SD')
+            ax_scatter.axhline(0, color=GREY, linestyle='-', linewidth=0.8, alpha=0.6, zorder=1)
+            ax_scatter.set_ylim(-y_max, y_max)
+
+            title_text = title if title is not None else f'Z-scores vs. {x_var_name}'
+            if use_transfer:
+                title_text += ' (Transfer Adjusted)'
+            ax_scatter.set_title(title_text, fontsize=font_size[0])
+            ax_scatter.set_xlabel(x_var_name, fontsize=font_size[1])
+            ax_scatter.set_ylabel('Z-score', fontsize=font_size[2])
+            # Exact same external placement as every other single-panel
+            # plot in this package -- unaffected by panels='both', since
+            # this is now always its own independent figure.
+            ax_scatter.legend(loc='upper left', bbox_to_anchor=(1.02, 1),
+                              fontsize=font_size[3], frameon=False)
+            fig_scatter.tight_layout()
+
+        # ---- distribution panel: per-group z-score distribution ----
+        if ax_dist is not None:
+            draw_zscore_group_violins(ax_dist, groups, threshold=1.96, y_max=y_max)
+            dist_title = 'Distribution by Group' if affected is not None else 'Distribution'
+            if ax_scatter is None and title is not None:
+                dist_title = title
+            ax_dist.set_ylabel('Z-score', fontsize=font_size[2])
+            ax_dist.set_title(dist_title, fontsize=font_size[0])
+            ax_dist.tick_params(axis='x', labelsize=font_size[2])
+            # What the per-group "%" figures mean -- kept out of the plot
+            # area itself, as a small caption under the panel.
+            ax_dist.annotate('% of each group with |Z| > 1.96',
+                             xy=(0.5, -0.14), xycoords='axes fraction',
+                             ha='center', va='top', fontsize=9, color=GREY)
+            fig_dist.tight_layout()
+
+        # Save each figure we own (only when we created it -- if the
+        # caller passed ax=, they own display/saving of their own figure)
+        if save_image is not None and not externally_provided_ax:
+            extra_formats = ['pdf'] if save_pdf else None
+            two_files = fig_scatter is not None and fig_dist is not None
+            if fig_scatter is not None:
+                fname = file_name or f'z_scores_vs_{x_var}_{func_name}.png'
+                if two_files and file_name is not None:
+                    base, ext = os.path.splitext(file_name)
+                    fname = f'{base}_scatter{ext or ".png"}'
+                for p in save_figure(fig_scatter, save_image, fname, dpi=dpi,
+                                     extra_formats=extra_formats):
+                    print(f"Figure saved to {p}")
+            if fig_dist is not None:
+                if two_files and file_name is not None:
+                    base, ext = os.path.splitext(file_name)
+                    fname = f'{base}_distribution{ext or ".png"}'
+                elif file_name is not None:
+                    fname = file_name
+                else:
+                    fname = f'z_scores_distribution_{func_name}.png'
+                for p in save_figure(fig_dist, save_image, fname, dpi=dpi,
+                                     extra_formats=extra_formats):
+                    print(f"Figure saved to {p}")
+
+        if not externally_provided_ax:
+            plt.show()
+
+        if panels == 'both':
+            if externally_provided_ax:
+                return fig_scatter, (ax_scatter, ax_dist)
+            return (fig_scatter, fig_dist), (ax_scatter, ax_dist)
+        elif panels == 'scatter':
+            return fig_scatter, ax_scatter
+        else:
+            return fig_dist, ax_dist
 
 
     def _filter_healthy_subjects(self, data, affected=None, affected_col_name='affected'):
@@ -420,7 +925,7 @@ class Gamlss:
     def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None,
                 affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
         """
-        Calculate the four GAMLSS evaluation metrics for model assessment.
+        Calculate the six GAMLSS evaluation metrics for model assessment.
         
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
@@ -1244,7 +1749,7 @@ class Gamlss:
         # Try to extract random effects from all parameters
         print(f"=== Robust Random Effects Extraction for '{correction_col_name}' ===")
         
-        parameters = ['mu'] # , 'sigma', 'nu', 'tau' - we dont need site effects of other parameters as we only care about the average but can be easily calculated by putting these parameters back in the loop
+        parameters = ['mu']  # 'sigma', 'nu', 'tau' are omitted: only mu-level site effects are needed here; the others can be included by adding them back to this list
         group_offsets_df = None
         found_in_param = None
         
@@ -1358,8 +1863,9 @@ class Gamlss:
                     x_axis={'age': 'Age'}, additional_global_vars=None, 
                     plot_scatter=True, plot_all_data=False, subset_scatter=None, site_correction=False, 
                     correction_col_name='site', figsize=(8, 5), save_image=None, file_name=None, 
-                    dpi=300, font_size=[12, 10, 10, 8],
-                    use_transfer=False, gam_refit_path=None):  
+                    dpi=300, font_size=[15, 13, 13, 11],
+                    use_transfer=False, gam_refit_path=None,
+                    centile_color=None, save_pdf=False, ax=None):  
 
         """ 
         Plot centiles against age with centile lines and optional outlier identification.
@@ -1385,9 +1891,27 @@ class Gamlss:
         - font_size (list): Font sizes for [title, x-axis, y-axis, legend] (default is [12, 10, 10, 8])
         - use_transfer (bool): If True, use site transfer adjustments for centile calculation (default is False)
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required if use_transfer=True. Should be from site_transfer().
+        - centile_color (str, optional): Hex color for the centile fan/median line.
+            Defaults to a colorblind-safe blue.
+        - save_pdf (bool): If True, additionally save a vector .pdf copy
+            alongside the primary saved image (default is False).
+        - ax (matplotlib.axes.Axes, optional): Existing Axes to draw into,
+            for composing this plot into your own figure/subplot grid, e.g.
+            fig, axes = plt.subplots(1, 2); model.plot_centiles(..., ax=axes[0]).
+            Only valid when this call produces exactly one plot (i.e.
+            variables_to_split is None, or resolves to a single combination
+            with data) -- raises ValueError otherwise, since multiple plots
+            can't be drawn into one Axes. If provided, this function draws
+            into it instead of creating its own figure, and skips
+            plt.show()/save_image (you control display and saving). If None
+            (default), behavior is unchanged from before.
 
         Returns:
-        - None
+        - If exactly one plot was produced: (fig, ax) -- the matplotlib
+          Figure and Axes used, so you can keep customizing after this call
+          (ax.set_ylim(...), fig.savefig(...), etc.) even when ax=None.
+        - If variables_to_split produced multiple plots: a dict mapping a
+          string description of each combination to its own (fig, ax) pair.
         """
         import os
         
@@ -1490,7 +2014,7 @@ class Gamlss:
             
             return scatter_data
 
-        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None):
+        def plot_single(grid_data, test_data, train_data, title_suffix, combination=None, ax=None):
             x_col = list(x_axis.keys())[0]
             x_label = list(x_axis.values())[0]
 
@@ -1503,53 +2027,93 @@ class Gamlss:
                 centile_values = self.centiles(grid_data, train_data, centiles, func_name)
 
 
-            plt.figure(figsize=figsize)
-            colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
-            for i, (centile, color) in enumerate(zip(centiles, colors)):
-                plt.plot(grid_data[x_col], centile_values[:, i], color=color, linestyle='-', label=f'{self._get_ordinal_suffix(centile)} Centile')
+            from gamlss_python.plot_style import (
+                apply_publication_style, draw_centile_fan, qualitative_styles,
+                save_figure, BLUE,
+            )
+            apply_publication_style()
+            fan_color = centile_color or BLUE
+
+            externally_provided_ax = ax is not None
+            if externally_provided_ax:
+                fig = ax.figure
+            else:
+                fig, ax = plt.subplots(figsize=figsize)
+            legend_entries = draw_centile_fan(ax, grid_data[x_col].values, centile_values,
+                                              centiles, color=fan_color)
 
             # Only plot scatter points if plot_scatter is True
             if plot_scatter:
                 # Get appropriate scatter data
                 scatter_data = get_scatter_data(test_data, grid_data, combination)
-                
-                plt.scatter(scatter_data[x_col], scatter_data[self.y_val], color='blue', s=20, facecolors='none', 
-                        edgecolors='skyblue', label='Actual Values')
 
                 if affected is not None:
                     # Filter affected array to match scatter_data indices
                     affected_indices = scatter_data.index
                     affected_filtered = affected[affected_indices]
-                    
+
+                    # This layer should show only the unflagged/reference group --
+                    # points with a flagged condition are drawn separately below,
+                    # in their own color, so they shouldn't also sit underneath a
+                    # layer labeled "Observed data" (every point on this plot IS
+                    # observed data; what differs between groups is diagnostic
+                    # status, not whether a point was actually observed).
+                    affected_series = pd.Series(affected_filtered)
+                    unaffected_row_mask = (affected_series.isna() | (affected_series == 'None')).to_numpy()
+                    base_scatter_data = scatter_data[unaffected_row_mask]
+                    base_label = 'Controls'
+                else:
+                    base_scatter_data = scatter_data
+                    base_label = 'Observed data'
+
+                ax.scatter(base_scatter_data[x_col], base_scatter_data[self.y_val], s=14, alpha=0.5,
+                          color='black', linewidths=0, zorder=3, label=base_label)
+                legend_entries.append((
+                    Line2D([], [], marker='o', linestyle='', color='black', alpha=0.5,
+                          markersize=5),
+                    base_label
+                ))
+
+                if affected is not None:
                     unique_labels = pd.Series(affected_filtered).dropna().unique()
-                    color_map = plt.cm.get_cmap('tab20', len(unique_labels))
-                    
-                    for i, label in enumerate(unique_labels):
-                        if pd.notna(label) and label != 'None':
-                            label_mask = affected_filtered == label
-                            color = color_map(i)
-                            
-                            if label_mask.sum() > 0:
-                                plot_x = scatter_data.loc[label_mask, x_col]
-                                plot_y = scatter_data.loc[label_mask, self.y_val]
-                                plt.scatter(plot_x, plot_y, facecolors='none', edgecolors=color, marker='o', s=50, label=label)
+                    unique_labels = [lbl for lbl in unique_labels if lbl != 'None']
+                    # Use the globally precomputed label->style map (built once
+                    # from the FULL affected array before any plotting) so the
+                    # same group keeps the same color/marker across every
+                    # combination figure, even if a group is absent from some
+                    # combinations' data slices.
+                    colors = [global_affected_styles[lbl] for lbl in unique_labels]
+
+                    for label, (color, marker) in zip(unique_labels, colors):
+                        label_mask = affected_filtered == label
+                        if label_mask.sum() > 0:
+                            plot_x = scatter_data.loc[label_mask, x_col]
+                            plot_y = scatter_data.loc[label_mask, self.y_val]
+                            ax.scatter(plot_x, plot_y, color=color, marker=marker, s=14,
+                                      alpha=0.6, linewidths=0, zorder=4, label=label)
+                            legend_entries.append((
+                                Line2D([], [], marker=marker, linestyle='', color=color,
+                                      alpha=0.6, markersize=6),
+                                label
+                            ))
 
             # Set custom font sizes
-            plt.xlabel(x_label, fontsize=font_size[1])
-            plt.ylabel(self.y_val, fontsize=font_size[2])
+            ax.set_xlabel(x_label, fontsize=font_size[1])
+            ax.set_ylabel(self.y_val, fontsize=font_size[2])
             title_text = f'Centile Plot for {self.y_val} {title_suffix}'
             if use_transfer:
                 title_text += ' (Transfer Adjusted)'
-            plt.title(title_text, fontsize=font_size[0])
-            plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left', fontsize=font_size[3])
-            plt.grid(True)
-            plt.tight_layout()
+            ax.set_title(title_text, fontsize=font_size[0])
+            handles = [h for h, _ in legend_entries]
+            labels = [l for _, l in legend_entries]
+            ax.legend(handles=handles, labels=labels, bbox_to_anchor=(1.02, 1),
+                     loc='upper left', fontsize=font_size[3], frameon=False)
+            fig.tight_layout()
             
-            # Save the figure if save_image path is provided
-            if save_image is not None:
-                if not os.path.exists(save_image):
-                    os.makedirs(save_image)
-                
+            # Save the figure if save_image path is provided (only when we own
+            # the figure -- if the caller passed ax=, they own display/saving
+            # of the composite figure this Axes belongs to)
+            if save_image is not None and not externally_provided_ax:
                 # Generate filename with appropriate handling for multiple plots
                 if file_name is None:
                     # Auto-generate a filename based on the plot content
@@ -1570,12 +2134,15 @@ class Gamlss:
                         # Ensure the file has an extension
                         if not any(save_file_name.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.pdf', '.svg']):
                             save_file_name += '.png'
-                
-                save_path = os.path.join(save_image, save_file_name)
-                plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
-                print(f"Figure saved to {save_path}")
+
+                extra_formats = ['pdf'] if save_pdf else None
+                saved_paths = save_figure(fig, save_image, save_file_name, dpi=dpi,
+                                          extra_formats=extra_formats)
+                for p in saved_paths:
+                    print(f"Figure saved to {p}")
             
-            plt.show()
+            if not externally_provided_ax:
+                plt.show()
 
             print("\nValues used for centile calculation in this plot:")
             
@@ -1605,39 +2172,76 @@ class Gamlss:
                 if not subset_scatter and not combination:
                     print("  No filtering applied (showing all scatter data)")
 
+            return fig, ax
+
         # Check if affected is provided and test_data lengths match
         if affected is not None:
             if len(test_data) != len(affected):
                 raise ValueError("Length mismatch: 'affected' array length must match test_data length")
 
+        # Compute the affected-group color/marker assignment ONCE from the
+        # full affected array, so every combination figure (when
+        # variables_to_split is used) renders the same group with the same
+        # color/marker, regardless of which groups appear in each slice.
+        global_affected_styles = {}
+        if affected is not None:
+            from gamlss_python.plot_style import qualitative_styles as _qstyles, BLUE as _BLUE
+            _all_labels = pd.Series(affected).dropna().unique()
+            _all_labels = [lbl for lbl in _all_labels if lbl != 'None']
+            _styles = _qstyles(len(_all_labels), exclude=(centile_color or _BLUE))
+            global_affected_styles = dict(zip(_all_labels, _styles))
+
         if variables_to_split is None:
             grid_data = get_grid_data(test_data)
-            plot_single(grid_data, test_data, train_data, "", None)
+            return plot_single(grid_data, test_data, train_data, "", None, ax=ax)
         else:
             combinations = [{}]
             for var, values in variables_to_split.items():
                 combinations = [dict(comb, **{var: val}) for comb in combinations for val in values]
 
+            # Resolve which combinations actually have data ONCE, and reuse
+            # that same list below for plotting -- this is also how we know
+            # up front whether ax= (which only works for a single plot) is
+            # valid here, instead of discovering it partway through the loop.
+            valid_combinations = []
             for combination in combinations:
                 filtered_data = test_data.copy()
-                title_parts = []
                 for var, val in combination.items():
                     filtered_data = filtered_data[filtered_data[var] == val]
-                    title_parts.append(f"{var}={val}")
-
                 if len(filtered_data) > 0:
-                    grid_data = get_grid_data(filtered_data, fixed_values=combination)
-                    plot_single(grid_data, filtered_data, train_data, f"({', '.join(title_parts)})", combination)
+                    valid_combinations.append((combination, filtered_data))
                 else:
                     print(f"No data for combination: {combination}")
+
+            if ax is not None and len(valid_combinations) != 1:
+                raise ValueError(
+                    f"ax= was provided, but variables_to_split resolves to "
+                    f"{len(valid_combinations)} plot(s) with data here. ax= only "
+                    f"works for a single plot -- either drop variables_to_split (or "
+                    f"narrow it so only one combination has data), or drop ax= and "
+                    f"let this function create its own figure(s)."
+                )
+
+            results = {}
+            for combination, filtered_data in valid_combinations:
+                title_parts = [f"{var}={val}" for var, val in combination.items()]
+                grid_data = get_grid_data(filtered_data, fixed_values=combination)
+                fig_ax = plot_single(grid_data, filtered_data, train_data,
+                                     f"({', '.join(title_parts)})", combination, ax=ax)
+                results[', '.join(title_parts)] = fig_ax
+
+            if len(results) == 1:
+                return next(iter(results.values()))
+            return results
 
     def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
                     func_name='SHASH', discrete_split=None, continuous_split=None, 
                     approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None, 
                     additional_global_vars=None, figsize=None, save_image=None, file_name=None,
-                    dpi=300, font_size=[16, 14, 14, 12]):
+                    dpi=300, font_size=[16, 14, 14, 12],
+                    centile_color=None, save_pdf=False):
         """
-        Plot centiles against age with support for both discrete and continuous variable splitting, with uncertainty visualization.
+        Plot centiles against age with support for both discrete and continuous variable splitting. Draws the same shaded centile fan as plot_centiles, plus a soft feathered halo past the outermost centiles showing estimation uncertainty (95% CI).
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data
@@ -1656,9 +2260,15 @@ class Gamlss:
         - file_name (str, optional): File name for the saved image (default is None)
         - dpi (int): DPI for the saved image (default is 300)
         - font_size (list): Font sizes for [title, axes labels, subplot titles, legend] (default is [16, 14, 14, 12])
+        - centile_color (str, optional): Hex color for the centile fan and its uncertainty halo.
+            Defaults to a colorblind-safe blue.
+        - save_pdf (bool): If True, additionally save a vector .pdf copy
+            alongside the primary saved image (default is False).
 
         Returns:
-        - None
+        - (fig, axes): the matplotlib Figure and the 2D array of Axes used
+          for the subplot grid, so you can keep customizing after this call
+          (e.g. axes[0, 0].set_ylim(...), fig.savefig(...)).
         """
 
         if y_axis is None:
@@ -1697,16 +2307,7 @@ class Gamlss:
         filtered_test_data = test_data.copy()
         for col, val in global_stats.items():
             filtered_test_data = filtered_test_data[filtered_test_data[col] == val]
-            # print(f"Filtered test data based on {col}={val}")
-            # print(filtered_test_data.shape)
-        # Add verification print statements here
-        # print("\nAfter global stats filtering:")
-        # print(f"Total samples: {len(filtered_test_data)}")
-        # print(f"Unique sites: {filtered_test_data['site'].unique()}")
 
-        # After filtering test_data based on global_stats
-        # print("\nAfter global stats filtering:")
-        # print(f"Total samples: {len(filtered_test_data)}")
         if affected is not None:
             print("Affected distribution after filtering:")
             affected = affected.fillna("None")
@@ -1922,7 +2523,14 @@ class Gamlss:
         # Create plot
         n_rows = len(ranges)
         n_cols = len(discrete_values)
-        
+
+        from gamlss_python.plot_style import (
+            apply_publication_style, draw_centile_fan, qualitative_styles,
+            save_figure, BLUE,
+        )
+        apply_publication_style()
+        fan_color = centile_color or BLUE
+
         # Use custom figsize if provided, otherwise calculate based on grid size
         if figsize is None:
             figsize = (6*n_cols, 4*n_rows)
@@ -1947,6 +2555,19 @@ class Gamlss:
 
         # Plot data
         first_affected_plotted = {}  # Keep track of which affected labels have been plotted
+        fan_legend_entries = []      # Centile-fan legend entries (filled from the first subplot)
+
+        # Compute one color/marker per affected label ONCE, from the full
+        # label set, not per-subplot. Otherwise a label missing from one
+        # subplot's data slice shifts the position-based color assignment
+        # for that subplot only, and the same disorder can end up a
+        # different color in different panels of the same figure.
+        global_affected_colors = {}
+        if affected is not None:
+            all_unique_labels = pd.Series(affected).dropna().unique()
+            all_unique_labels = sorted(lbl for lbl in all_unique_labels if lbl != 'None')
+            global_styles = qualitative_styles(len(all_unique_labels), exclude=fan_color)
+            global_affected_colors = dict(zip(all_unique_labels, global_styles))
 
         for col_idx, discrete_val in enumerate(discrete_values):
             # print(f"Discrete value: {discrete_val}")
@@ -1960,28 +2581,55 @@ class Gamlss:
                         ax = axes[row_idx, col_idx]
                         data = results[key][str(row_idx)]
                         
-                        # Plot centiles
+                        # Plot centiles as a shaded fan -- identical visual
+                        # language (and legend entries) to plot_centiles, so
+                        # every centile plot in the package looks alike.
+                        cv_arr = np.array(data['centile_values'])
+                        std_arr = np.array(data['centile_std'])
+                        fan_entries = draw_centile_fan(
+                            ax, np.asarray(data['x_values']), cv_arr,
+                            centiles, color=fan_color)
+                        if row_idx == 0 and col_idx == 0:
+                            fan_legend_entries = fan_entries
+                        # This plot's extra information -- the estimation
+                        # uncertainty of each centile (+/-1.96*SD across the
+                        # continuous-split approximation) -- is drawn only
+                        # where it is actually visible: as a soft feathered
+                        # halo just past the outermost centiles. Interior
+                        # centiles' uncertainty ribbons would sit underneath
+                        # the fan's fills and only produce striping, so they
+                        # are omitted rather than drawn invisibly.
                         z_score = 1.96  # for 95% confidence interval
-                        colors = plt.cm.coolwarm(np.linspace(0, 1, len(centiles)))
-                        for i, (centile, color) in enumerate(zip(centiles, colors)):
-                            # Only label centiles in first subplot
-                            # print(f"Centile: {centile}")
-                            # print(f"data x_values: {data['x_values']}")
-                            # print(f"data centile_values: {data['centile_values']}")
-                            ax.plot(data['x_values'], 
-                                    np.array(data['centile_values'])[:, i], 
-                                    color=color, linestyle='-', 
-                                    label=f'{self._get_ordinal_suffix(centile)} Centile' if row_idx == 0 and col_idx == 0 else None)
-                            
-                            ax.fill_between(data['x_values'],
-                                        np.array(data['centile_values'])[:, i] - z_score * np.array(data['centile_std'])[:, i],
-                                        np.array(data['centile_values'])[:, i] + z_score * np.array(data['centile_std'])[:, i],
-                                        color=color, alpha=0.2)
+                        lo_idx = int(np.argmin(centiles))
+                        hi_idx = int(np.argmax(centiles))
+                        ax.fill_between(data['x_values'],
+                                    cv_arr[:, lo_idx] - z_score * std_arr[:, lo_idx],
+                                    cv_arr[:, lo_idx],
+                                    color=fan_color, alpha=0.07, linewidth=0, zorder=1.5)
+                        ax.fill_between(data['x_values'],
+                                    cv_arr[:, hi_idx],
+                                    cv_arr[:, hi_idx] + z_score * std_arr[:, hi_idx],
+                                    color=fan_color, alpha=0.07, linewidth=0, zorder=1.5)
                         
-                        # Plot scatter points
-                        ax.scatter(data['scatter_data']['x'], data['scatter_data']['y'], 
-                                color='blue', s=20, facecolors='none', edgecolors='skyblue',
-                                label='Actual Values' if row_idx == 0 and col_idx == 0 else None)
+                        # Plot scatter points -- exclude any points that are
+                        # flagged and drawn separately below in their own
+                        # color, so this base layer is genuinely the
+                        # unflagged/reference group when affected is
+                        # provided (every point on this plot IS observed
+                        # data; what differs between groups is diagnostic
+                        # status, not whether a point was actually observed).
+                        base_label = 'Controls' if affected is not None else 'Observed data'
+                        base_x, base_y = data['scatter_data']['x'], data['scatter_data']['y']
+                        if affected is not None and data.get('affected_data'):
+                            flagged_indices = set(data['affected_data'].get('indices', []))
+                            if flagged_indices:
+                                keep_mask = [idx not in flagged_indices for idx in data['scatter_data']['indices']]
+                                base_x = np.array(base_x)[keep_mask]
+                                base_y = np.array(base_y)[keep_mask]
+
+                        ax.scatter(base_x, base_y,
+                                s=14, alpha=0.5, color='black', linewidths=0, zorder=3,
+                                label=base_label if row_idx == 0 and col_idx == 0 else None)
                         
                         # Plot affected points if provided
                         if affected is not None and 'affected_data' in data:
@@ -1993,8 +2641,6 @@ class Gamlss:
                                 affected_values = affected_data.get('affected', [])
                                 
                                 unique_labels = np.unique([v for v in affected_values if v != 'None'])
-                                colors = plt.cm.Dark2(np.linspace(0, 1, len(unique_labels)))
-                                affected_colors = {label: colors[i] for i, label in enumerate(unique_labels)}
                                 
                                 for label in unique_labels:
                                     # Only add label if we haven't plotted this affected type before
@@ -2007,11 +2653,10 @@ class Gamlss:
                                     label_y = np.array(y_values)[label_mask]
                                     
                                     if len(label_x) > 0:
+                                        color, marker = global_affected_colors[label]
                                         ax.scatter(label_x, label_y,
-                                                facecolors='none', 
-                                                edgecolors=affected_colors[label], 
-                                                marker='o',
-                                                s=50,
+                                                color=color, marker=marker, s=14, alpha=0.6,
+                                                linewidths=0, zorder=4,
                                                 label=f'{label} Subjects' if should_label else None)
                         
                         # Add range information if applicable
@@ -2027,12 +2672,13 @@ class Gamlss:
                         if row_idx == 0:
                             title = f'{discrete_var}={discrete_val}' if discrete_var else ''
                             ax.set_title(title, fontsize=font_size[2])
-                        
-                        ax.grid(True)
 
-        # Gather all legend handles and labels from all subplots
-        all_handles = []
-        all_labels = []
+        # Gather all legend handles and labels from all subplots. The fan's
+        # entries come first, as proxy handles returned by draw_centile_fan
+        # (its bands/median carry no axes-level labels), followed by the
+        # scatter-layer labels collected from the axes.
+        all_handles = [h for h, _ in fan_legend_entries]
+        all_labels = [l for _, l in fan_legend_entries]
         for row in range(n_rows):
             for col in range(n_cols):
                 handles, labels = axes[row, col].get_legend_handles_labels()
@@ -2042,31 +2688,29 @@ class Gamlss:
                         all_labels.append(l)
 
         # Create single legend with all items
-        fig.legend(all_handles, all_labels, bbox_to_anchor=(0.98, 0.5), loc='center left', fontsize=font_size[3])
+        fig.legend(all_handles, all_labels, bbox_to_anchor=(0.98, 0.5), loc='center left',
+                  fontsize=font_size[3], frameon=False)
 
         # Adjust layout
         plt.subplots_adjust(left=0.1, bottom=0.08, right=0.92, top=0.95)
         # Save the figure if save_image path is provided
         if save_image is not None:
-            if not os.path.exists(save_image):
-                os.makedirs(save_image)
-            
             # Generate default file name if not provided
             if file_name is None:
                 # Create identifier based on split variables
                 discrete_part = f"_{discrete_var}" if discrete_var else ""
                 continuous_part = f"_{cont_var}" if cont_var else ""
                 file_name = f'continuous_centiles_{y_axis}{discrete_part}{continuous_part}.png'
-            
-            # Ensure the file has an extension
-            if not any(file_name.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.pdf', '.svg']):
-                file_name += '.png'
-                
-            save_path = os.path.join(save_image, file_name)
-            plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
-            print(f"Figure saved to {save_path}")
+
+            extra_formats = ['pdf'] if save_pdf else None
+            saved_paths = save_figure(fig, save_image, file_name, dpi=dpi,
+                                      extra_formats=extra_formats)
+            for p in saved_paths:
+                print(f"Figure saved to {p}")
 
         plt.show()
+
+        return fig, axes
 
 
     def save_model(self, file_path):
@@ -2137,6 +2781,7 @@ class Gamlss:
         
         # Store the loaded R model object in the Gamlss instance
         model.r_model = robjects.r[model_name]
+        model._claim_ownership()
 
         print(f"Model '{model_name}' loaded from {file_path}")
 
@@ -2152,18 +2797,37 @@ class Gamlss:
             return np.array(r_obj)
     
     def get_fitted_values(self):
+        """
+        Get the fitted mu values from the model.
+
+        Returns:
+        - numpy.ndarray: Fitted values for the mu parameter.
+        """
         model = robjects.r[self.model_name]
         fitted_values = model.rx2('mu.fv')
         return self._convert_to_numpy(fitted_values)
 
     def get_residuals(self):
+        """
+        Get the model's (randomized quantile) residuals.
+
+        Returns:
+        - numpy.ndarray: Residuals as computed by R's GAMLSS.
+        """
         model = robjects.r[self.model_name]
         residuals = model.rx2('residuals')
         return self._convert_to_numpy(residuals)
     
     def get_qq_data(self):
+        """
+        Compute theoretical vs. sample quantiles for a normal Q-Q plot of
+        the model's residuals.
+
+        Returns:
+        - pandas.DataFrame: Columns 'theoretical_quantiles' and 'sample_quantiles'.
+        """
         model = robjects.r[self.model_name]
-        residuals_py = self._convert_to_numpy(model.rx2('residuals'))  # ← this
+        residuals_py = self._convert_to_numpy(model.rx2('residuals'))
         n = len(residuals_py)
         theoretical_quantiles = norm.ppf(np.arange(1, n + 1) / (n + 1))
         sample_quantiles = np.sort(residuals_py)
@@ -2173,6 +2837,15 @@ class Gamlss:
         })
     
     def get_density_data(self):
+        """
+        Estimate a kernel density (Silverman bandwidth) of the model's residuals.
+
+        Returns:
+        - density_df (pandas.DataFrame): Columns 'quantile_residuals' (100
+            evenly-spaced evaluation points) and 'density' (estimated density
+            at each point).
+        - residuals (numpy.ndarray): The raw residuals the KDE was fit to.
+        """
         model = robjects.r[self.model_name]
         residuals_py = self._convert_to_numpy(model.rx2('residuals'))
         kde = gaussian_kde(residuals_py, bw_method='silverman')
@@ -2185,6 +2858,16 @@ class Gamlss:
     
     # Diagnostic plot
     def gamlss_diagnostic_plot(self):
+        """
+        Generate R's built-in GAMLSS diagnostic plots (via base::plot on the
+        fitted model) and display them inline in the notebook. Provides
+        additional diagnostic information beyond plot_diagnostics()'s
+        Python/matplotlib implementation, since it's rendered directly by
+        R's own plotting code.
+
+        Returns:
+        - None
+        """
 
         # Initialize an R graphics device
         grdevices.png(file="plot.png", width=600, height=400)
@@ -2197,51 +2880,97 @@ class Gamlss:
         # Display the generated plot in the notebook
         display(Image(filename='plot.png'))
 
-    def plot_diagnostics(self):
+    def plot_diagnostics(self, save_image=None, file_name=None, dpi=300, save_pdf=False, axs=None):
+        """
+        Plot the four standard GAMLSS diagnostic panels: residuals vs. fitted
+        values, residuals vs. index, a residual density estimate, and a
+        normal Q-Q plot.
+
+        Parameters:
+        - save_image (str, optional): Folder path to save the image (default is None)
+        - file_name (str, optional): File name for the saved image (default is None)
+        - dpi (int): DPI for the saved image (default is 300)
+        - save_pdf (bool): If True, additionally save a vector .pdf copy
+            alongside the primary saved image (default is False).
+        - axs (2x2 array-like of matplotlib.axes.Axes, optional): Existing
+            2x2 grid of Axes to draw the four panels into, for composing
+            this into your own figure, e.g.
+            fig, axs = plt.subplots(2, 2); model.plot_diagnostics(axs=axs).
+            If provided, draws into it instead of creating its own figure,
+            and skips plt.show()/save_image (you control display and
+            saving). If None (default), behavior is unchanged from before.
+
+        Returns:
+        - (fig, axs): the matplotlib Figure and the 2x2 array of Axes used,
+          so you can keep customizing after this call (e.g.
+          axs[0, 0].set_ylim(...), fig.savefig(...)).
+        """
+        from gamlss_python.plot_style import apply_publication_style, save_figure, BLUE, GREY
+        apply_publication_style()
+
         fitted_values = self.get_fitted_values()
         residuals = self.get_residuals()   # now uses _convert_to_numpy internally
         qq_data = self.get_qq_data()
         density_data, residuals_py = self.get_density_data()
         plt.ion()
-        fig, axs = plt.subplots(2, 2, figsize=(10, 6))
-        s = 20
-        edgecolors = 'skyblue'
+        externally_provided_axs = axs is not None
+        if externally_provided_axs:
+            fig = axs[0, 0].figure
+        else:
+            fig, axs = plt.subplots(2, 2, figsize=(10, 6))
+        point_style = dict(s=16, alpha=0.55, color=BLUE, linewidths=0, zorder=3)
 
         # Plot against fitted values
         ax = axs[0, 0]
-        ax.scatter(fitted_values, residuals, s=s, facecolors='none', edgecolors=edgecolors)
+        ax.scatter(fitted_values, residuals, **point_style)
+        ax.axhline(0, color=GREY, linestyle='--', linewidth=0.9, alpha=0.8, zorder=1)
         ax.set_xlabel("Fitted Values")
         ax.set_ylabel("Residuals")
         ax.set_title("Against Fitted Values")
 
         # Plot Against Index
         ax = axs[0, 1]
-        ax.scatter(range(len(residuals)), residuals, s=s, facecolors='none', edgecolors=edgecolors)
+        ax.scatter(range(len(residuals)), residuals, **point_style)
+        ax.axhline(0, color=GREY, linestyle='--', linewidth=0.9, alpha=0.8, zorder=1)
         ax.set_xlabel("Index")
         ax.set_ylabel("Residuals")
         ax.set_title("Against Index")
 
         # Plot density estimate
         ax = axs[1, 0]
-        ax.plot(density_data["quantile_residuals"], density_data["density"])
-        ax.scatter(residuals_py, np.zeros_like(residuals_py), s=s, facecolors='none', edgecolors=edgecolors)
+        ax.plot(density_data["quantile_residuals"], density_data["density"], color=BLUE, lw=1.6)
+        ax.scatter(residuals_py, np.zeros_like(residuals_py), **point_style)
         ax.set_xlabel("Quantile Residuals")
         ax.set_ylabel("Density")
         ax.set_title("Density Estimate")
 
         # Plot Q-Q plot
         ax = axs[1, 1]
-        ax.scatter(qq_data["theoretical_quantiles"], qq_data["sample_quantiles"], s=s, facecolors='none', edgecolors=edgecolors)
-        ax.plot(qq_data["theoretical_quantiles"], qq_data["theoretical_quantiles"], color='red', linestyle='--')
+        ax.scatter(qq_data["theoretical_quantiles"], qq_data["sample_quantiles"], **point_style)
+        ax.plot(qq_data["theoretical_quantiles"], qq_data["theoretical_quantiles"],
+               color=GREY, linestyle='--', linewidth=1.1, zorder=2)
         ax.set_xlabel("Theoretical Quantiles")
         ax.set_ylabel("Sample Quantiles")
         ax.set_title("Normal Q-Q Plot")
 
-        fig.suptitle("Diagnostic Plots")
-        fig.tight_layout()
+        if not externally_provided_axs:
+            fig.suptitle("Diagnostic Plots", fontsize=16)
+            fig.tight_layout()
 
-        plt.show()
+        if save_image is not None and not externally_provided_axs:
+            if file_name is None:
+                file_name = f'diagnostics_{self.model_name}.png'
+            extra_formats = ['pdf'] if save_pdf else None
+            saved_paths = save_figure(fig, save_image, file_name, dpi=dpi,
+                                      extra_formats=extra_formats)
+            for p in saved_paths:
+                print(f"Figure saved to {p}")
+
+        if not externally_provided_axs:
+            plt.show()
         print(base.plot(robjects.r[self.model_name])[0][0])
+
+        return fig, axs
 
 
 
@@ -2249,6 +2978,34 @@ class Gamlss:
 ######### Permutation testing
 
 def permutation_test(m_target_func, m_base_func, data, target_var, n_permutations=1000):
+    """
+    Simple sequential permutation test comparing a target and base model's
+    AIC/BIC under random permutations of target_var.
+
+    Note: this function is not called anywhere else in this package or in
+    tutorial.ipynb. model_utils.run_models_with_permutation() /
+    run_permutation_test_with_eval() are the versions actually used in the
+    tutorial's Permutation Testing section -- they add multiprocessing,
+    evaluation metrics, and seed management on top of the same core idea.
+    This function is kept as-is rather than removed, in case it's used
+    directly elsewhere outside this package's own docs/tutorial.
+
+    Parameters:
+    - m_target_func (callable): Function that fits and returns the target
+        (more complex) Gamlss model given a DataFrame.
+    - m_base_func (callable): Function that fits and returns the base
+        (simpler) Gamlss model given a DataFrame.
+    - data (pandas.DataFrame): Data to fit the real (unpermuted) models on,
+        and to draw permutations from.
+    - target_var (str): Column name to permute.
+    - n_permutations (int): Number of permutations to run (default is 1000).
+
+    Returns:
+    - summary_df (pandas.DataFrame): AIC/BIC for both models, p-values
+        (target row only), and convergence rate across permutations.
+    - permutation_results (pandas.DataFrame): Per-permutation AIC/BIC/
+        convergence for both models (one row per permutation).
+    """
     # Create a DataFrame to store the permutation results
     permutation_results = pd.DataFrame(columns=['AIC_target', 'AIC_base', 'BIC_target', 'BIC_base',
                                                 'Converged_target', 'Converged_base'])

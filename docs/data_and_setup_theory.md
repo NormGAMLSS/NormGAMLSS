@@ -63,10 +63,14 @@ model_summary = base.summary(robjects.r[model_name])
 # Direct call (sometimes has display issues)
 robjects.r['BIC'](robjects.r[model_name])
 
-# For Python output, wrap with pandas2ri
-import rpy2.robjects.pandas2ri as pandas2ri
-pandas2ri.activate()
-result = pandas2ri.rpy2py(robjects.r['BIC'](robjects.r[model_name]))
+# For Python output, convert the result explicitly. Avoid pandas2ri.activate() --
+# it's removed in rpy2 3.6+ (see the Installation Guide); use localconverter instead,
+# the same pattern used throughout this package.
+from rpy2.robjects import pandas2ri
+from rpy2.robjects.conversion import localconverter
+
+with localconverter(robjects.default_converter + pandas2ri.converter):
+    result = robjects.conversion.rpy2py(robjects.r['BIC'](robjects.r[model_name]))
 ```
 
 ## Plotting R Graphics in Python

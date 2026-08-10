@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -438,7 +439,13 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># This function gives us the flexibility on what we want to change and what we want to keep constant</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_multiple_formula_models</span>
+
+<span class="c1"># This function gives us the flexibility on what we want to change and what we want to keep constant</span>
 <span class="c1"># For example, we can keep the nu and tau formula fixed by removing it from this creat_model_func and in the next cell we can</span>
 <span class="c1"># just change the other parameters or even change the way we want to input</span>
 
@@ -487,13 +494,13 @@ document.write(`
 <span class="n">y_val_columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;y_thickness1&#39;</span><span class="p">,</span><span class="s1">&#39;y_thickness2&#39;</span><span class="p">,</span> <span class="s1">&#39;y_thickness3&#39;</span><span class="p">,</span> <span class="s1">&#39;y_thickness4&#39;</span><span class="p">]</span>
 
 <span class="c1"># Formula&#39;s for baseline and target</span>
-<span class="n">formula1</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;mu_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pb(age, by = as.factor(sex)) + re(random=~1|site)&#39;</span><span class="p">,</span>
-                <span class="s1">&#39;sigma_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pb(age) + re(random=~1|site)&#39;</span><span class="p">,</span>
+<span class="n">formula1</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;mu_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pvc(age, by = as.factor(sex)) + re(random=~1|site)&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;sigma_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pvc(age) + re(random=~1|site)&#39;</span><span class="p">,</span>
                 <span class="s1">&#39;nu_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;1&#39;</span><span class="p">,</span>
                 <span class="s1">&#39;tau_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;1&#39;</span><span class="p">}</span>
 
-<span class="n">formula2</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;mu_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pb(age, by = as.factor(sex)) + re(random=~1|site) + feature_volume1&#39;</span><span class="p">,</span>
-                <span class="s1">&#39;sigma_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pb(age) + re(random=~1|site) + feature_volume1 + feature_volume2&#39;</span><span class="p">,</span>
+<span class="n">formula2</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;mu_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pvc(age, by = as.factor(sex)) + re(random=~1|site) + feature_volume1&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;sigma_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;pvc(age) + re(random=~1|site) + feature_volume1 + feature_volume2&#39;</span><span class="p">,</span>
                 <span class="s1">&#39;nu_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;1&#39;</span><span class="p">,</span>
                 <span class="s1">&#39;tau_formula&#39;</span><span class="p">:</span> <span class="s1">&#39;1&#39;</span><span class="p">}</span>
 
@@ -538,1516 +545,281 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2025-09-06 01:20:58,251 - INFO - Using multiprocessing for processing
-2025-09-06 01:20:58,251 - INFO - Using 4 cores for multiprocessing
-2025-09-06 01:20:58,261 - INFO - Detected distribution family: SHASH
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 15:04:33,073 - INFO - Using multiprocessing for processing
+2026-08-10 15:04:33,074 - INFO - Using 4 cores for multiprocessing
+2026-08-10 15:04:33,080 - INFO - Detected distribution family: SHASH
 </pre></div>
 </div>
 <div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  0%|          | 0/4 [00:00&lt;?, ?it/s]
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2025-09-06 01:20:58,440 - INFO - Processing y_thickness1
-2025-09-06 01:20:58,441 - INFO - Processing y_thickness2
-2025-09-06 01:20:58,442 - INFO - Processing y_thickness4
-2025-09-06 01:20:58,442 - INFO - Processing y_thickness3
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 1: Global Deviance = 4175.603 
-GAMLSS-RS iteration 2: Global Deviance = 4123.779 
-GAMLSS-RS iteration 1: Global Deviance = 3540.633 
-GAMLSS-RS iteration 3: Global Deviance = 4086.844 
-GAMLSS-RS iteration 4: Global Deviance = 4059.422 
-GAMLSS-RS iteration 5: Global Deviance = 4038.405 
-GAMLSS-RS iteration 1: Global Deviance = 3598.66 
-GAMLSS-RS iteration 6: Global Deviance = 4021.988 
-GAMLSS-RS iteration 1: Global Deviance = 3531.457 
-GAMLSS-RS iteration 7: Global Deviance = 4008.686 
-GAMLSS-RS iteration 2: Global Deviance = 3506.561 
-GAMLSS-RS iteration 2: Global Deviance = 3455.876 
-GAMLSS-RS iteration 8: Global Deviance = 3997.901 
-GAMLSS-RS iteration 9: Global Deviance = 3989.532 
-GAMLSS-RS iteration 3: Global Deviance = 3439.581 
-GAMLSS-RS iteration 10: Global Deviance = 3982.332 
-2025-09-06 01:21:06,720 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:06,722 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:06,881 - WARNING - R[write to console]: In RS(10) :
-GAMLSS-RS iteration 4: Global Deviance = 3389.204 
-2025-09-06 01:21:07,385 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-GAMLSS-RS iteration 5: Global Deviance = 3350.346 
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 15:04:33,169 - INFO - Processing y_thickness1
+2026-08-10 15:04:33,170 - INFO - Processing y_thickness2
+2026-08-10 15:04:33,171 - INFO - Processing y_thickness3
+2026-08-10 15:04:33,172 - INFO - Processing y_thickness4
+GAMLSS-RS iteration 1: Global Deviance = 4164.66 
+GAMLSS-RS iteration 1: Global Deviance = 3594.915 
+GAMLSS-RS iteration 2: Global Deviance = 4119.447 
+GAMLSS-RS iteration 1: Global Deviance = 3517.461 
+GAMLSS-RS iteration 1: Global Deviance = 3517.72 
+GAMLSS-RS iteration 3: Global Deviance = 4085.34 
+GAMLSS-RS iteration 2: Global Deviance = 3509.95 
+GAMLSS-RS iteration 4: Global Deviance = 4057.893 
+GAMLSS-RS iteration 5: Global Deviance = 4037.394 
+GAMLSS-RS iteration 6: Global Deviance = 4021.056 
+GAMLSS-RS iteration 7: Global Deviance = 4007.78 
+GAMLSS-RS iteration 3: Global Deviance = 3446.16 
+GAMLSS-RS iteration 2: Global Deviance = 3438.841 
+GAMLSS-RS iteration 2: Global Deviance = 3451.642 
+GAMLSS-RS iteration 8: Global Deviance = 3997.277 
+GAMLSS-RS iteration 9: Global Deviance = 3988.909 
+GAMLSS-RS iteration 10: Global Deviance = 3981.68 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness3_formula1.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:08,155 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:08,157 - WARNING - R[write to console]: Warning message:
-
-GAMLSS-RS iteration 6: Global Deviance = 3319.376 
-2025-09-06 01:21:08,305 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:08,400 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:08,418 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:08,620 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:08,622 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:08,679 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-GAMLSS-RS iteration 7: Global Deviance = 3294.135 
-2025-09-06 01:21:09,011 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:09,021 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-GAMLSS-RS iteration 8: Global Deviance = 3273.39 
-2025-09-06 01:21:09,436 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:09,438 - WARNING - R[write to console]: Warning message:
-
-GAMLSS-RS iteration 2: Global Deviance = 3462.774 
-2025-09-06 01:21:09,609 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-GAMLSS-RS iteration 9: Global Deviance = 3255.962 
-2025-09-06 01:21:10,015 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:10,149 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:10,221 - INFO - Successfully evaluated formula1 for y_thickness3
-GAMLSS-RS iteration 3: Global Deviance = 3394.933 
-GAMLSS-RS iteration 10: Global Deviance = 3241.312 
-2025-09-06 01:21:10,531 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:10,532 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:10,793 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:10,830 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:04:51,630 - INFO - Successfully evaluated formula1 for y_thickness3
+GAMLSS-RS iteration 4: Global Deviance = 3397.412 
+GAMLSS-RS iteration 1: Global Deviance = 4160.212 
+GAMLSS-RS iteration 3: Global Deviance = 3380.714 
+GAMLSS-RS iteration 3: Global Deviance = 3399.762 
+GAMLSS-RS iteration 5: Global Deviance = 3359.032 
+GAMLSS-RS iteration 2: Global Deviance = 4116.469 
+GAMLSS-RS iteration 6: Global Deviance = 3327.979 
+GAMLSS-RS iteration 7: Global Deviance = 3302.675 
+GAMLSS-RS iteration 4: Global Deviance = 3337 
+GAMLSS-RS iteration 8: Global Deviance = 3281.777 
+GAMLSS-RS iteration 3: Global Deviance = 4081.91 
+GAMLSS-RS iteration 9: Global Deviance = 3264.62 
+GAMLSS-RS iteration 4: Global Deviance = 4054.992 
+GAMLSS-RS iteration 4: Global Deviance = 3358.61 
+GAMLSS-RS iteration 5: Global Deviance = 4034.519 
+GAMLSS-RS iteration 6: Global Deviance = 4018.084 
+GAMLSS-RS iteration 10: Global Deviance = 3249.667 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness4_formula1.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:11,548 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:11,550 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:11,646 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:11,665 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:11,682 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 1: Global Deviance = 4174.879 
-2025-09-06 01:21:11,801 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:11,827 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:11,911 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:11,958 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:12,054 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:12,247 - WARNING - R[write to console]: 3: 
-GAMLSS-RS iteration 2: Global Deviance = 4122.888 
-2025-09-06 01:21:12,358 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:12,404 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:12,557 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:12,594 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:12,612 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:12,691 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:12,762 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 3: Global Deviance = 4085.653 
-2025-09-06 01:21:12,901 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:12,903 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:13,188 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:13,209 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:13,212 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,224 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,228 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:13,251 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:13,256 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,259 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,284 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:13,289 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:13,294 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,297 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,302 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:13,324 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:13,328 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 4: Global Deviance = 4057.49 
-2025-09-06 01:21:13,349 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:13,537 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:13,539 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:13,553 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:13,557 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:13,561 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,565 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,569 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:13,574 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:13,579 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,583 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,588 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:13,593 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:13,603 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,631 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,637 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:13,664 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:13,673 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:13,677 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:13,711 - INFO - Successfully evaluated formula1 for y_thickness4
-GAMLSS-RS iteration 5: Global Deviance = 4036.07 
-GAMLSS-RS iteration 3: Global Deviance = 3408.553 
-GAMLSS-RS iteration 4: Global Deviance = 3349.721 
-GAMLSS-RS iteration 6: Global Deviance = 4019.465 
-GAMLSS-RS iteration 1: Global Deviance = 3594.263 
-GAMLSS-RS iteration 7: Global Deviance = 4006.105 
-GAMLSS-RS iteration 2: Global Deviance = 3504.732 
-GAMLSS-RS iteration 8: Global Deviance = 3995.262GAMLSS-RS iteration  
-3: Global Deviance = 3438.764 
-GAMLSS-RS iteration 4: Global Deviance = 3389.024 
-GAMLSS-RS iteration 9: Global Deviance = 3986.679 
-GAMLSS-RS iteration 5: Global Deviance = 3350.312 
-GAMLSS-RS iteration 4: Global Deviance = 3370.29 
-GAMLSS-RS iteration 6: Global Deviance = 3319.429 
-GAMLSS-RS iteration 10: Global Deviance = 3979.435 
-2025-09-06 01:21:21,407 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:21,409 - WARNING - R[write to console]: Warning message:
-
-GAMLSS-RS iteration 5: Global Deviance = 3316.549 
-2025-09-06 01:21:21,450 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:21,506 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-GAMLSS-RS iteration 7: Global Deviance = 3294.376 
-GAMLSS-RS iteration 8: Global Deviance = 3273.688 
-GAMLSS-RS iteration 6: Global Deviance = 3288.737 
-GAMLSS-RS iteration 9: Global Deviance = 3256.136 
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:06,251 - INFO - Successfully evaluated formula1 for y_thickness4
+GAMLSS-RS iteration 7: Global Deviance = 4005.075 
+GAMLSS-RS iteration 5: Global Deviance = 3302.682 
+GAMLSS-RS iteration 8: Global Deviance = 3994.686 
+GAMLSS-RS iteration 5: Global Deviance = 3325.658 
+GAMLSS-RS iteration 9: Global Deviance = 3985.93 
+GAMLSS-RS iteration 10: Global Deviance = 3978.815 
+GAMLSS-RS iteration 1: Global Deviance = 3591.526 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness3_formula2.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:22,938 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:22,940 - WARNING - R[write to console]: Warning message:
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:12,648 - INFO - Successfully evaluated formula2 for y_thickness3
+GAMLSS-RS iteration 6: Global Deviance = 3274.515 
+GAMLSS-RS iteration 1: Global Deviance = 4208.989 
+GAMLSS-RS iteration 2: Global Deviance = 4157.798 
+GAMLSS-RS iteration 3: Global Deviance = 4122.071 
+GAMLSS-RS iteration 4: Global Deviance = 4094.366 
+GAMLSS-RS iteration 5: Global Deviance = 4073.18 
+GAMLSS-RS iteration 6: Global Deviance = 4056.496 
+GAMLSS-RS iteration 7: Global Deviance = 4043.007 
+GAMLSS-RS iteration 8: Global Deviance = 4032.065 
+GAMLSS-RS iteration 9: Global Deviance = 4023.555 
+GAMLSS-RS iteration 10: Global Deviance = 4016.24 
+2026-08-10 15:05:15,505 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:05:15,506 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
-2025-09-06 01:21:22,958 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:23,140 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:23,159 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 102025-09-06 01:21:23,309 - WARNING - R[write to console]: In addition: 
-: Global Deviance = 3241.356 
-2025-09-06 01:21:23,317 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:23,428 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:23,575 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:23,703 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:23,776 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:23,781 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:23,984 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-2025-09-06 01:21:24,051 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-GAMLSS-RS iteration 7: Global Deviance = 3264.57 
-2025-09-06 01:21:24,335 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:24,372 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:24,532 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:24,606 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:24,675 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:24,717 - INFO - Successfully evaluated formula2 for y_thickness3
-Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness4_formula2.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:25,400 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:25,401 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:25,420 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:25,426 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:25,437 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 1: Global Deviance = 4175.838 
-2025-09-06 01:21:25,493 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:25,497 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:25,500 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:25,522 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:25,554 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:25,558 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:25,619 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:25,622 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 2: Global Deviance = 4123.927 
-2025-09-06 01:21:25,741 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:25,746 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:25,796 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:25,822 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:25,827 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 3: Global Deviance = 4088.685 
-2025-09-06 01:21:26,049 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:26,051 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:26,055 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:26,066 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:26,073 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 4: Global Deviance = 4061.244 
-2025-09-06 01:21:26,208 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:26,280 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:26,284 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-GAMLSS-RS iteration 5: Global Deviance = 4039.784 
-2025-09-06 01:21:26,363 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:26,395 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:26,465 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:26,530 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:26,536 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:26,553 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 6: Global Deviance = 4023.281 
-GAMLSS-RS iteration 8: Global Deviance = 3244.65 
-2025-09-06 01:21:26,644 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:26,658 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-GAMLSS-RS iteration 7: Global Deviance = 4009.844 
-2025-09-06 01:21:26,780 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:26,809 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 8: Global Deviance = 3998.956 
-Using 100 healthy subjects out of 470 total subjects for evaluation
-GAMLSS-RS iteration 92025-09-06 01:21:27,059 - WARNING - R[write to console]: In addition: 
-: Global Deviance = 3990.4412025-09-06 01:21:27,061 - WARNING - R[write to console]: Warning messages:
-
- 
-GAMLSS-RS iteration 10: Global Deviance = GAMLSS-RS iteration 3983.2185 
-: Global Deviance = 3336.448 
-2025-09-06 01:21:27,230 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:27,480 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:27,509 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:27,534 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:28,001 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:28,023 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:28,174 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-2025-09-06 01:21:28,182 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:28,456 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:28,475 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:28,528 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:28,559 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:28,567 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:28,744 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:28,752 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:28,758 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:28,763 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:29,100 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:29,101 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:29,102 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:29,107 - INFO - Successfully evaluated formula2 for y_thickness4
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness3_formula3.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:29,349 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:29,351 - WARNING - R[write to console]: Warning message:
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:16,631 - INFO - Successfully evaluated formula3 for y_thickness3
+GAMLSS-RS iteration 1: Global Deviance = 4208.989 
+GAMLSS-RS iteration 2: Global Deviance = 3510.287 
+GAMLSS-RS iteration 2: Global Deviance = 4157.798 
+GAMLSS-RS iteration 6: Global Deviance = 3298.729 
+GAMLSS-RS iteration 3: Global Deviance = 4122.071 
+GAMLSS-RS iteration 4: Global Deviance = 4094.366 
+GAMLSS-RS iteration 5: Global Deviance = 4073.18 
+GAMLSS-RS iteration 6: Global Deviance = 4056.496 
+GAMLSS-RS iteration 7: Global Deviance = 4043.007 
+GAMLSS-RS iteration 8: Global Deviance = 4032.065 
+GAMLSS-RS iteration 9: Global Deviance = 4023.555 
+GAMLSS-RS iteration 10: Global Deviance = 4016.24 
+2026-08-10 15:05:17,146 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:05:17,147 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
-GAMLSS-RS iteration 9: Global Deviance = 3228.05 
-2025-09-06 01:21:29,458 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:29,468 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:29,532 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:29,655 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:29,663 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:29,678 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:29,714 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:29,767 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:29,892 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:29,893 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:29,920 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:29,925 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:29,929 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:29,938 - INFO - Successfully evaluated formula3 for y_thickness3
-GAMLSS-RS iteration 1: Global Deviance = 4175.838 
-GAMLSS-RS iteration 2: Global Deviance = 4123.927 
-GAMLSS-RS iteration 3: Global Deviance = 4088.685 
-GAMLSS-RS iteration 4: Global Deviance = 4061.244 
-GAMLSS-RS iteration 5: Global Deviance = 4039.784 
-GAMLSS-RS iteration 6: Global Deviance = 4023.281 
-GAMLSS-RS iteration 7: Global Deviance = 4009.844 
-GAMLSS-RS iteration 8: Global Deviance = 3998.956 
-GAMLSS-RS iteration 1: Global Deviance = 3600.863 
-GAMLSS-RS iteration 9: Global Deviance = 3990.441 
-GAMLSS-RS iteration 10: Global Deviance = 3983.218 
-2025-09-06 01:21:30,441 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:30,442 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:30,452 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:30,463 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-GAMLSS-RS iteration 2: Global Deviance = 3509.245 
-GAMLSS-RS iteration 3: Global Deviance = 3442.528 
-GAMLSS-RS iteration 4: Global Deviance = 3392.304 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness3_formula4.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:31,401 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:31,402 - WARNING - R[write to console]: Warning message:
+Using 370 healthy subjects out of 470 total subjects for evaluation
+GAMLSS-RS iteration 3: Global Deviance = 3447.793 
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:18,010 - INFO - Successfully evaluated formula4 for y_thickness3
+GAMLSS-RS iteration 4: Global Deviance = 3398.902 
+GAMLSS-RS iteration 7: Global Deviance = 3251.364 
+GAMLSS-RS iteration 5: Global Deviance = 3360.33 
+GAMLSS-RS iteration 6: Global Deviance = 3328.808 
+GAMLSS-RS iteration 7: Global Deviance = 3303.718 
+GAMLSS-RS iteration 7: Global Deviance = 3276.382 
+GAMLSS-RS iteration 8: Global Deviance = 3232.242 
+GAMLSS-RS iteration 8: Global Deviance = 3282.513 
+GAMLSS-RS iteration 8: Global Deviance = 3257.585 
+GAMLSS-RS iteration 9: Global Deviance = 3216.26 
+GAMLSS-RS iteration 9: Global Deviance = 3264.817 
+GAMLSS-RS iteration 10: Global Deviance = 3248.737 
+Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness4_formula2.rds
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:35,093 - INFO - Successfully evaluated formula2 for y_thickness4
+GAMLSS-RS iteration 9: Global Deviance = 3241.567 
+GAMLSS-RS iteration 1: Global Deviance = 3627.222 
+GAMLSS-RS iteration 10: Global Deviance = 3202.732 
+GAMLSS-RS iteration 2: Global Deviance = 3542.042 
+Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness1_formula1.rds
+Using 370 healthy subjects out of 470 total subjects for evaluation
+GAMLSS-RS iteration 3: Global Deviance = 3481.237 
+GAMLSS-RS iteration 4: Global Deviance = 3436.7 
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:37,913 - INFO - Successfully evaluated formula1 for y_thickness1
+GAMLSS-RS iteration 5: Global Deviance = 3402.992 
+GAMLSS-RS iteration 6: Global Deviance = 3376.51 
+GAMLSS-RS iteration 7: Global Deviance = 3355.555 
+GAMLSS-RS iteration 8: Global Deviance = 3338.286 
+GAMLSS-RS iteration 9: Global Deviance = 3323.835 
+GAMLSS-RS iteration 10: Global Deviance = 3311.858 
+2026-08-10 15:05:38,640 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:05:38,641 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
-2025-09-06 01:21:31,413 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-GAMLSS-RS iteration 5: Global Deviance = 3353.499 
-2025-09-06 01:21:31,527 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:31,555 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
+Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness4_formula3.rds
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:39,816 - INFO - Successfully evaluated formula3 for y_thickness4
+GAMLSS-RS iteration 1: Global Deviance = 3627.222 
+GAMLSS-RS iteration 2: Global Deviance = 3542.042 
+GAMLSS-RS iteration 3: Global Deviance = 3481.237 
+GAMLSS-RS iteration 4: Global Deviance = 3436.7 
+GAMLSS-RS iteration 5: Global Deviance = 3402.992 
+GAMLSS-RS iteration 6: Global Deviance = 3376.51 
+GAMLSS-RS iteration 7: Global Deviance = 3355.555 
+GAMLSS-RS iteration 8: Global Deviance = 3338.286 
+GAMLSS-RS iteration 9: Global Deviance = 3323.835 
+GAMLSS-RS iteration 10: Global Deviance = 3311.858 
+2026-08-10 15:05:40,511 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:05:40,512 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
-2025-09-06 01:21:31,673 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:31,675 - WARNING - R[write to console]: Warning message:
-
-GAMLSS-RS iteration 6: Global Deviance = 3322.558 
-2025-09-06 01:21:31,747 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:31,754 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:31,758 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:31,853 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:31,854 - WARNING - R[write to console]: Warning message:
-
-GAMLSS-RS iteration 7: Global Deviance = 3297.181 
-2025-09-06 01:21:31,896 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:31,900 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:31,904 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:31,914 - INFO - Successfully evaluated formula4 for y_thickness3
-GAMLSS-RS iteration 8: Global Deviance = 3276.311 
-GAMLSS-RS iteration 9: Global Deviance = 3258.788 
-GAMLSS-RS iteration 10: Global Deviance = 3243.933 
-2025-09-06 01:21:32,305 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:32,306 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:32,319 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:32,325 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-GAMLSS-RS iteration 6: Global Deviance = 3306.971 
-GAMLSS-RS iteration 10: Global Deviance = 3213.88 
-2025-09-06 01:21:32,700 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:32,701 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:32,877 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:32,960 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness4_formula3.rdsModel saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness1_formula1.rds
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:34,681 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:34,682 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:34,726 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:34,733 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:34,918 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:34,995 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:35,012 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:35,371 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:35,470 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:35,531 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:35,574 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:35,716 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:35,738 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:35,765 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:35,771 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:35,813 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:35,817 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:35,822 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:35,840 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:35,845 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:35,859 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:35,888 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:35,920 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:35,945 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:35,952 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:35,958 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:36,153 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:36,278 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:36,432 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:36,454 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:36,533 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:36,612 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:36,636 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:36,641 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:36,660 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:36,710 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:36,720 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:36,817 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:36,879 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:36,986 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:37,279 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:37,524 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:37,524 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 7: Global Deviance = 3282.756 
-2025-09-06 01:21:37,733 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:38,081 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:38,098 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:38,224 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:38,238 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:38,360 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:38,366 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:38,517 - WARNING - R[write to console]: 
- 
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:38,595 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:38,620 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:38,637 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:38,772 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:38,916 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:39,025 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:39,106 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:39,333 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:39,429 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:39,571 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:39,584 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:39,607 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:39,637 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:39,651 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:39,717 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:39,841 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:39,896 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:40,207 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:40,274 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:40,443 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:40,577 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:40,642 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:40,893 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:40,960 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:40,991 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:41,067 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:41,111 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:41,153 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 8: Global Deviance = 3262.492 
-2025-09-06 01:21:41,324 - INFO - Successfully evaluated formula3 for y_thickness4
-2025-09-06 01:21:41,475 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:41,640 - WARNING - R[write to console]: 3: 
-GAMLSS-RS iteration 1: Global Deviance = 3600.863 
-2025-09-06 01:21:41,768 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:41,801 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 2: Global Deviance = 3509.245 
-2025-09-06 01:21:41,881 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 3: Global Deviance = 3442.528 
-2025-09-06 01:21:41,926 - INFO - Successfully evaluated formula1 for y_thickness1
-GAMLSS-RS iteration 4: Global Deviance = 3392.304 
-GAMLSS-RS iteration 5: Global Deviance = 3353.499 
-GAMLSS-RS iteration 6: Global Deviance = 3322.558 
-GAMLSS-RS iteration 7: Global Deviance = 3297.181 
-GAMLSS-RS iteration 8: Global Deviance = 3276.311 
-GAMLSS-RS iteration 9: Global Deviance = 3258.788 
-GAMLSS-RS iteration 10: Global Deviance = 3243.933 
-2025-09-06 01:21:42,326 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:42,327 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:42,450 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:42,696 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
+GAMLSS-RS iteration 10: Global Deviance = 3227.838 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness4_formula4.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:43,494 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:43,495 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:43,612 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:43,765 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:43,950 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:43,986 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:43,998 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:44,276 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:44,644 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 9: Global Deviance = 3245.442 
-2025-09-06 01:21:44,703 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:44,861 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:45,155 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:45,315 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:45,419 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:45,599 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:45,709 - WARNING - R[write to console]: Warning messages:
-
-GAMLSS-RS iteration 1: Global Deviance = -1491.101 
-2025-09-06 01:21:45,836 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:46,150 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:46,275 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:46,361 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:46,543 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:46,742 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:46,811 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 10: Global Deviance = 3230.856 
-2025-09-06 01:21:46,841 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:46,968 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 2: Global Deviance = -1524.55 
-2025-09-06 01:21:47,168 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:21:47,257 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:47,484 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:21:47,637 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:47,839 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
-GAMLSS-RS iteration 3: Global Deviance = -1546.054 
-2025-09-06 01:21:47,989 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:48,381 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
+Using 370 healthy subjects out of 470 total subjects for evaluation
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness2_formula1.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:48,529 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:48,535 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:48,655 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:48,686 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:48,829 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:48,879 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:48,940 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:49,342 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:49,422 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:49,604 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:49,721 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:49,821 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:50,029 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:50,114 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:50,123 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:50,361 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:50,387 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:50,433 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:50,448 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:50,457 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:50,490 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:50,511 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:50,541 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:50,596 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:50,601 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:50,607 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:50,621 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:50,639 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:50,695 - INFO - Successfully evaluated formula4 for y_thickness4
-2025-09-06 01:21:50,744 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:50,882 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:50,883 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:50,884 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:50,972 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:50,973 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:51,028 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:51,154 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:51,215 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:51,451 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 4: Global Deviance = -1562.081 
-2025-09-06 01:21:51,528 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:51,686 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:51,908 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:51,922 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:51,934 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:51,942 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:52,040 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:52,062 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:52,129 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:52,146 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:52,153 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:52,166 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:21:52,314 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:21:52,315 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:21:52,323 - WARNING - R[write to console]: 1: 
-2025-09-06 01:21:52,392 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:21:52,416 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:52,425 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:52,438 - WARNING - R[write to console]: 2: 
-2025-09-06 01:21:52,450 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:21:52,528 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:52,560 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:52,576 - WARNING - R[write to console]: 3: 
-2025-09-06 01:21:52,646 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:21:52,710 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:52,867 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:52,978 - WARNING - R[write to console]: 4: 
-2025-09-06 01:21:53,004 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:21:53,115 - WARNING - R[write to console]: 
- 
-2025-09-06 01:21:53,127 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:21:53,416 - INFO - Successfully evaluated formula1 for y_thickness2
-GAMLSS-RS iteration 5: Global Deviance = -1573.541 
-GAMLSS-RS iteration 6: Global Deviance = -1582.027 
-GAMLSS-RS iteration 1: Global Deviance = 3532.251 
-GAMLSS-RS iteration 7: Global Deviance = -1588.458 
-GAMLSS-RS iteration 2: Global Deviance = 3461.371 
-GAMLSS-RS iteration 8: Global Deviance = -1593.504 
-GAMLSS-RS iteration 9: Global Deviance = -1597.459 
-GAMLSS-RS iteration 3: Global Deviance = 3404.699 
-GAMLSS-RS iteration 10: Global Deviance = -1600.604 
-2025-09-06 01:22:12,177 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:12,179 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:22:12,268 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:22:12,282 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:41,418 - INFO - Successfully evaluated formula4 for y_thickness4
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:05:41,836 - INFO - Successfully evaluated formula1 for y_thickness2
+GAMLSS-RS iteration 1: Global Deviance = -812.8626 
+GAMLSS-RS iteration 2: Global Deviance = -866.3102 
+GAMLSS-RS iteration 1: Global Deviance = 3516.928 
+GAMLSS-RS iteration 3: Global Deviance = -886.0028 
+GAMLSS-RS iteration 4: Global Deviance = -900.9205 
+GAMLSS-RS iteration 2: Global Deviance = 3448.371 
+GAMLSS-RS iteration 5: Global Deviance = -912.5283 
+GAMLSS-RS iteration 6: Global Deviance = -921.3676 
+GAMLSS-RS iteration 3: Global Deviance = 3392.297 
+GAMLSS-RS iteration 7: Global Deviance = -928.5963 
+GAMLSS-RS iteration 8: Global Deviance = -934.4957 
+GAMLSS-RS iteration 9: Global Deviance = -939.4455 
+GAMLSS-RS iteration 10: Global Deviance = -943.4824 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness1_formula2.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:13,888 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:13,890 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:13,918 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:13,938 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:22:13,944 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:14,005 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:14,086 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:14,109 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:14,117 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:14,125 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:14,262 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:14,264 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:14,278 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:14,284 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:22:14,296 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:14,301 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:14,307 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:14,317 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:14,327 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:14,350 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:14,524 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:14,525 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:14,532 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:14,546 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:22:14,551 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:14,566 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:14,571 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:14,576 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:14,745 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:14,788 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:14,797 - INFO - Successfully evaluated formula2 for y_thickness1
-GAMLSS-RS iteration 1GAMLSS-RS iteration : Global Deviance = 43544.644 
-: Global Deviance = 3361.267 
-GAMLSS-RS iteration 2: Global Deviance = 3459.971 
-GAMLSS-RS iteration 3: Global Deviance = 3398.453 
-GAMLSS-RS iteration 4: Global Deviance = 3351.584 
-GAMLSS-RS iteration 5: Global Deviance = 3315.142 
-GAMLSS-RS iteration 6: Global Deviance = 3286.121 
-GAMLSS-RS iteration 7: Global Deviance = 3262.622 
-GAMLSS-RS iteration 8: Global Deviance = 3243.168 
-GAMLSS-RS iteration 9: Global Deviance = 3227.077 
-GAMLSS-RS iteration 10: Global Deviance = 3213.258 
-2025-09-06 01:22:16,619 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:16,620 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:22:16,621 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:22:16,622 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:06:07,553 - INFO - Successfully evaluated formula2 for y_thickness1
+GAMLSS-RS iteration 4: Global Deviance = 3343.595 
+GAMLSS-RS iteration 1: Global Deviance = 3624.147 
+GAMLSS-RS iteration 2: Global Deviance = 3539.912 
+GAMLSS-RS iteration 3: Global Deviance = 3479.501 
+GAMLSS-RS iteration 4: Global Deviance = 3434.903 
+GAMLSS-RS iteration 5: Global Deviance = 3401.059 
+GAMLSS-RS iteration 6: Global Deviance = 3374.594 
+GAMLSS-RS iteration 7: Global Deviance = 3353.209 
+GAMLSS-RS iteration 8: Global Deviance = 3335.892 
+GAMLSS-RS iteration 9: Global Deviance = 3320.973 
+GAMLSS-RS iteration 10: Global Deviance = 3308.727 
+2026-08-10 15:06:10,713 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:06:10,715 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness1_formula3.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:17,662 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:17,663 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:17,787 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:18,174 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:18,266 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:18,501 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:18,595 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:18,650 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:18,685 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:18,794 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:19,107 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:19,252 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:19,262 - WARNING - R[write to console]: 
- 
-GAMLSS-RS iteration 5: Global Deviance = 3318.201 
-2025-09-06 01:22:19,855 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:20,395 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:20,577 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:20,751 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:20,804 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:20,890 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:21,059 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:21,076 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:21,320 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:21,359 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:21,438 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:21,543 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:21,570 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:21,622 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:21,645 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-GAMLSS-RS iteration 6: Global Deviance = 3272.599 
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:21,766 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:21,767 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:21,789 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:22,020 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:22,043 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:22,197 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:22,203 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:22,341 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:22,363 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:22,583 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:22,797 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:22,802 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:22,825 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:22,948 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:22,988 - INFO - Successfully evaluated formula3 for y_thickness1
-GAMLSS-RS iteration 1: Global Deviance = 3544.645 
-GAMLSS-RS iteration 2: Global Deviance = 3459.97 
-GAMLSS-RS iteration 3: Global Deviance = 3398.454 
-GAMLSS-RS iteration 4: Global Deviance = 3351.584 
-GAMLSS-RS iteration 5: Global Deviance = 3315.142 
-GAMLSS-RS iteration 6: Global Deviance = 3286.121 
-GAMLSS-RS iteration 7: Global Deviance = 3262.622 
-GAMLSS-RS iteration 8: Global Deviance = 3243.168 
-GAMLSS-RS iteration 9: Global Deviance = 3227.077 
-GAMLSS-RS iteration 10: Global Deviance = 3213.258 
-2025-09-06 01:22:23,679 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:23,679 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:22:23,922 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:22:23,927 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:06:11,853 - INFO - Successfully evaluated formula3 for y_thickness1
+GAMLSS-RS iteration 1: Global Deviance = 3624.147 
+GAMLSS-RS iteration 2: Global Deviance = 3539.912 
+GAMLSS-RS iteration 3: Global Deviance = 3479.501 
+GAMLSS-RS iteration 4: Global Deviance = 3434.903 
+GAMLSS-RS iteration 5: Global Deviance = 3401.059 
+GAMLSS-RS iteration 6: Global Deviance = 3374.594 
+GAMLSS-RS iteration 7: Global Deviance = 3353.209 
+GAMLSS-RS iteration 8: Global Deviance = 3335.892 
+GAMLSS-RS iteration 9: Global Deviance = 3320.973 
+GAMLSS-RS iteration 10: Global Deviance = 3308.727 
+2026-08-10 15:06:12,490 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:06:12,491 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness1_formula4.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:24,836 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:24,837 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:24,859 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:24,911 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:24,973 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:25,012 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:25,018 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:25,026 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-GAMLSS-RS iteration 7: Global Deviance = 3223.099 
-2025-09-06 01:22:25,273 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:25,296 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:25,395 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:25,457 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:25,589 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:25,594 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:25,712 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:25,746 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:25,893 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:25,914 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:25,966 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:25,972 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:25,976 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:26,001 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:26,064 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:26,070 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:26,163 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:26,167 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:26,406 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:26,412 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:26,514 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:26,515 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:26,581 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:26,720 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:26,735 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:26,759 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:26,805 - WARNING - R[write to console]: 2: 
-GAMLSS-RS iteration 8: Global Deviance = 3165.757 
-2025-09-06 01:22:27,065 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:27,076 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:27,136 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:27,141 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:27,449 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:27,460 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:27,465 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:27,523 - INFO - Successfully evaluated formula4 for y_thickness1
-GAMLSS-RS iteration 9: Global Deviance = 3098.343 
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+GAMLSS-RS iteration 5: Global Deviance = 3297.542 
+2026-08-10 15:06:13,355 - INFO - Successfully evaluated formula4 for y_thickness1
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span> 25%|██▌       | 1/4 [01:29&lt;04:29, 89.68s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span> 25%|██▌       | 1/4 [01:40&lt;05:02, 100.84s/it]
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 10: Global Deviance = 3023.52 
-2025-09-06 01:22:28,788 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:28,789 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:22:28,813 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:22:28,817 - WARNING - R[write to console]:  Algorithm RS has not yet converged
-
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>GAMLSS-RS iteration 6: Global Deviance = 3250.043 
+GAMLSS-RS iteration 7: Global Deviance = 3194.299 
+GAMLSS-RS iteration 8: Global Deviance = 3128.427 
+GAMLSS-RS iteration 9: Global Deviance = 3053.878 
+GAMLSS-RS iteration 10: Global Deviance = 2979.143 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness2_formula2.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:30,022 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:30,023 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:30,043 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:30,049 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:30,137 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:30,155 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:30,160 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:30,165 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:30,206 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:30,469 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:31,762 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:31,769 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:31,774 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:32,029 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:32,224 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:32,225 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:32,361 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:32,561 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:32,983 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:33,062 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:33,116 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:33,123 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:33,934 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:33,950 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:34,188 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:34,503 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:34,533 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:34,637 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:34,780 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:34,781 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:34,971 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:35,192 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:35,317 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:35,367 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:35,577 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:35,647 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:35,858 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:35,877 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:35,966 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:35,971 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:36,044 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:36,050 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:36,110 - INFO - Successfully evaluated formula2 for y_thickness2
-GAMLSS-RS iteration 1: Global Deviance = 3554.675 
-GAMLSS-RS iteration 2: Global Deviance = 3475.686 
-GAMLSS-RS iteration 3: Global Deviance = 3416.874 
-GAMLSS-RS iteration 4: Global Deviance = 3371.851 
-GAMLSS-RS iteration 5: Global Deviance = 3336.337 
-GAMLSS-RS iteration 6: Global Deviance = 3307.651 
-GAMLSS-RS iteration 7: Global Deviance = 3284.184 
-GAMLSS-RS iteration 8: Global Deviance = 3264.593 
-GAMLSS-RS iteration 9: Global Deviance = 3248.048 
-GAMLSS-RS iteration 10: Global Deviance = 3234.031 
-2025-09-06 01:22:48,575 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:48,575 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:22:48,635 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:22:48,748 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:06:36,563 - INFO - Successfully evaluated formula2 for y_thickness2
+GAMLSS-RS iteration 1: Global Deviance = 3594.557 
+GAMLSS-RS iteration 2: Global Deviance = 3515.163 
+GAMLSS-RS iteration 3: Global Deviance = 3458.398 
+GAMLSS-RS iteration 4: Global Deviance = 3416.46 
+GAMLSS-RS iteration 5: Global Deviance = 3384.453 
+GAMLSS-RS iteration 6: Global Deviance = 3359.281 
+GAMLSS-RS iteration 7: Global Deviance = 3338.642 
+GAMLSS-RS iteration 8: Global Deviance = 3321.68 
+GAMLSS-RS iteration 9: Global Deviance = 3307.275 
+GAMLSS-RS iteration 10: Global Deviance = 3295.131 
+2026-08-10 15:06:54,132 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:06:54,133 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness2_formula3.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:49,876 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:49,877 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:50,070 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:50,080 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:22:50,394 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:50,548 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:50,659 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:50,688 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:50,807 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:50,902 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:50,934 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:50,955 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:50,961 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:50,965 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:50,972 - WARNING - R[write to console]: 4: 
-2025-09-06 01:22:50,998 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:51,025 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:51,055 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:51,123 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:51,124 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:51,229 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:51,257 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:22:51,261 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:51,267 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:51,273 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:51,310 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:51,347 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:51,367 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:51,371 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:51,399 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:51,467 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:51,521 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:51,611 - WARNING - R[write to console]: 4: 
-2025-09-06 01:22:51,623 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:51,708 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:51,734 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:51,995 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:52,042 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:52,053 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:52,058 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:22:52,068 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:52,181 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:52,200 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:52,313 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:52,322 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:52,660 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:52,680 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:52,784 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:52,790 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:52,990 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:53,221 - WARNING - R[write to console]: 4: 
-2025-09-06 01:22:53,387 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:53,402 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:53,614 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:53,623 - INFO - Successfully evaluated formula3 for y_thickness2
-GAMLSS-RS iteration 1: Global Deviance = 3570.202 
-GAMLSS-RS iteration 2: Global Deviance = 3485.801 
-GAMLSS-RS iteration 3: Global Deviance = 3424.027 
-GAMLSS-RS iteration 4: Global Deviance = 3376.901 
-GAMLSS-RS iteration 5: Global Deviance = 3340.101 
-GAMLSS-RS iteration 6: Global Deviance = 3310.664 
-GAMLSS-RS iteration 7: Global Deviance = 3286.795 
-GAMLSS-RS iteration 8: Global Deviance = 3267.008 
-GAMLSS-RS iteration 9: Global Deviance = 3250.412 
-GAMLSS-RS iteration 10: Global Deviance = 3236.425 
-2025-09-06 01:22:54,357 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:54,358 - WARNING - R[write to console]: Warning message:
-
-2025-09-06 01:22:54,406 - WARNING - R[write to console]: In RS(10) :
-2025-09-06 01:22:54,418 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:06:55,247 - INFO - Successfully evaluated formula3 for y_thickness2
+GAMLSS-RS iteration 1: Global Deviance = 3604.849 
+GAMLSS-RS iteration 2: Global Deviance = 3522.783 
+GAMLSS-RS iteration 3: Global Deviance = 3463.818 
+GAMLSS-RS iteration 4: Global Deviance = 3420.216 
+GAMLSS-RS iteration 5: Global Deviance = 3387.052 
+GAMLSS-RS iteration 6: Global Deviance = 3361.017 
+GAMLSS-RS iteration 7: Global Deviance = 3339.838 
+GAMLSS-RS iteration 8: Global Deviance = 3322.592 
+GAMLSS-RS iteration 9: Global Deviance = 3308.043 
+GAMLSS-RS iteration 10: Global Deviance = 3295.812 
+2026-08-10 15:06:55,876 - WARNING - R[write to console]: In RS(10) :
+2026-08-10 15:06:55,877 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/formula_comparison/model_cache/saved_models/model_y_thickness2_formula4.rds
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:55,064 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:55,065 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:55,218 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:55,222 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:55,227 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:55,506 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:55,578 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:55,587 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:55,782 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:55,936 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:56,149 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:56,374 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:56,656 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:56,841 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:57,020 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:57,142 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:57,462 - WARNING - R[write to console]: 1: 
-2025-09-06 01:22:57,471 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:22:57,986 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:58,483 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:58,587 - WARNING - R[write to console]: 2: 
-2025-09-06 01:22:58,732 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:22:59,024 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:59,178 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:22:59,333 - WARNING - R[write to console]: 3: 
-2025-09-06 01:22:59,414 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:22:59,494 - WARNING - R[write to console]: 
- 
-2025-09-06 01:22:59,581 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Using 100 healthy subjects out of 470 total subjects for evaluation
-2025-09-06 01:22:59,769 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:22:59,770 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:22:59,899 - WARNING - R[write to console]: 1: 
-2025-09-06 01:23:00,107 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:23:00,231 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:00,266 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:23:00,294 - WARNING - R[write to console]: 2: 
-2025-09-06 01:23:00,552 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:23:00,577 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:00,675 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:23:00,765 - WARNING - R[write to console]: 3: 
-2025-09-06 01:23:00,809 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:23:00,911 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:01,200 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:23:01,288 - INFO - Successfully evaluated formula4 for y_thickness2
+Using 370 healthy subjects out of 470 total subjects for evaluation
+Using 370 healthy subjects out of 470 total subjects for evaluation
+2026-08-10 15:06:56,742 - INFO - Successfully evaluated formula4 for y_thickness2
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>100%|██████████| 4/4 [02:03&lt;00:00, 30.89s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>100%|██████████| 4/4 [02:24&lt;00:00, 36.06s/it] 
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2025-09-06 01:23:02,566 - INFO - Processing evaluation results...
-2025-09-06 01:23:03,554 - INFO - Evaluation results saved to ../../results/formula_comparison/evaluation_results
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 15:06:57,508 - INFO - Processing evaluation results...
+2026-08-10 15:06:57,536 - INFO - Evaluation results saved to ../../results/formula_comparison/evaluation_results
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>
 </pre></div>
 </div>
 </div>
@@ -2094,58 +866,58 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
     <tr>
       <th>0</th>
       <td>y_thickness1</td>
-      <td>3222.021875</td>
-      <td>3242.120959</td>
-      <td>-1585.780948</td>
-      <td>-1549.188177</td>
-      <td>3221.257898</td>
-      <td>3241.007159</td>
-      <td>3223.257975</td>
-      <td>3247.944545</td>
-      <td>formula2 (-1585.78)</td>
-      <td>formula2 (-1549.19)</td>
+      <td>3225.840790</td>
+      <td>3282.887611</td>
+      <td>-899.242764</td>
+      <td>-790.030204</td>
+      <td>3316.726694</td>
+      <td>3336.475953</td>
+      <td>3318.726693</td>
+      <td>3343.413264</td>
+      <td>formula2 (-899.24)</td>
+      <td>formula2 (-790.03)</td>
     </tr>
     <tr>
       <th>1</th>
       <td>y_thickness2</td>
-      <td>3245.340729</td>
-      <td>3281.099239</td>
-      <td>3045.043215</td>
-      <td>3098.176765</td>
-      <td>3245.831197</td>
-      <td>3274.961503</td>
-      <td>3246.424840</td>
-      <td>3271.111411</td>
-      <td>formula2 (3045.04)</td>
-      <td>formula2 (3098.18)</td>
+      <td>3257.353180</td>
+      <td>3330.216784</td>
+      <td>3017.498921</td>
+      <td>3112.186685</td>
+      <td>3304.799906</td>
+      <td>3328.668887</td>
+      <td>3305.812026</td>
+      <td>3330.498596</td>
+      <td>formula2 (3017.50)</td>
+      <td>formula2 (3112.19)</td>
     </tr>
     <tr>
       <th>2</th>
       <td>y_thickness3</td>
-      <td>3990.338460</td>
-      <td>4010.103311</td>
-      <td>3993.441020</td>
-      <td>4028.017772</td>
-      <td>3991.218357</td>
-      <td>4010.967618</td>
-      <td>3993.218357</td>
-      <td>4017.904927</td>
-      <td>formula1 (3990.34)</td>
-      <td>formula1 (4010.10)</td>
+      <td>4002.630989</td>
+      <td>4054.352387</td>
+      <td>4005.850849</td>
+      <td>4072.592315</td>
+      <td>4024.239885</td>
+      <td>4043.989147</td>
+      <td>4026.239885</td>
+      <td>4050.926455</td>
+      <td>formula1 (4002.63)</td>
+      <td>formula3 (4043.99)</td>
     </tr>
     <tr>
       <th>3</th>
       <td>y_thickness4</td>
-      <td>3251.073915</td>
-      <td>3275.171780</td>
-      <td>3257.169962</td>
-      <td>3296.209551</td>
-      <td>3251.933211</td>
-      <td>3271.682468</td>
-      <td>3253.933211</td>
-      <td>3278.619781</td>
-      <td>formula1 (3251.07)</td>
-      <td>formula3 (3271.68)</td>
+      <td>3268.824048</td>
+      <td>3316.117143</td>
+      <td>3274.029325</td>
+      <td>3336.467222</td>
+      <td>3319.858069</td>
+      <td>3339.607326</td>
+      <td>3321.858069</td>
+      <td>3346.544639</td>
+      <td>formula1 (3268.82)</td>
+      <td>formula1 (3316.12)</td>
     </tr>
   </tbody>
 </table>
@@ -2188,33 +960,33 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
       <th>0</th>
       <td>y_thickness1</td>
       <td>formula2</td>
-      <td>-1585.780948</td>
+      <td>-899.242764</td>
       <td>formula2</td>
-      <td>-1549.188177</td>
+      <td>-790.030204</td>
     </tr>
     <tr>
       <th>1</th>
       <td>y_thickness2</td>
       <td>formula2</td>
-      <td>3045.043215</td>
+      <td>3017.498921</td>
       <td>formula2</td>
-      <td>3098.176765</td>
+      <td>3112.186685</td>
     </tr>
     <tr>
       <th>2</th>
       <td>y_thickness3</td>
       <td>formula1</td>
-      <td>3990.338460</td>
-      <td>formula1</td>
-      <td>4010.103311</td>
+      <td>4002.630989</td>
+      <td>formula3</td>
+      <td>4043.989147</td>
     </tr>
     <tr>
       <th>3</th>
       <td>y_thickness4</td>
       <td>formula1</td>
-      <td>3251.073915</td>
-      <td>formula3</td>
-      <td>3271.682468</td>
+      <td>3268.824048</td>
+      <td>formula1</td>
+      <td>3316.117143</td>
     </tr>
   </tbody>
 </table>
@@ -2345,114 +1117,114 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
     <tr>
       <th>Z_Scores_Mean</th>
       <td>GAMLSS</td>
-      <td>-0.166805</td>
-      <td>-0.122756</td>
-      <td>-0.167501</td>
-      <td>-0.167517</td>
+      <td>0.036957</td>
+      <td>0.045969</td>
+      <td>0.066339</td>
+      <td>0.066351</td>
     </tr>
     <tr>
       <th>Z_Scores_SD</th>
       <td>GAMLSS</td>
-      <td>2.137217</td>
-      <td>3.478588</td>
-      <td>2.138531</td>
-      <td>2.138531</td>
+      <td>1.022716</td>
+      <td>1.002222</td>
+      <td>1.003759</td>
+      <td>1.003759</td>
     </tr>
     <tr>
       <th>Logarithmic_Score</th>
       <td>GAMLSS</td>
-      <td>-2.440657</td>
-      <td>-1.689282</td>
-      <td>-2.438766</td>
-      <td>-2.438769</td>
+      <td>-1.519019</td>
+      <td>0.460319</td>
+      <td>-1.556559</td>
+      <td>-1.556560</td>
     </tr>
     <tr>
       <th>Skewness</th>
       <td>GAMLSS</td>
-      <td>0.178500</td>
-      <td>0.100268</td>
-      <td>0.178148</td>
-      <td>0.178147</td>
+      <td>-0.066628</td>
+      <td>0.112544</td>
+      <td>-0.014668</td>
+      <td>-0.014668</td>
     </tr>
     <tr>
       <th>Kurtosis</th>
       <td>GAMLSS</td>
-      <td>-0.621204</td>
-      <td>-1.199015</td>
-      <td>-0.605918</td>
-      <td>-0.605919</td>
+      <td>-0.987648</td>
+      <td>-0.629865</td>
+      <td>-0.758236</td>
+      <td>-0.758236</td>
     </tr>
     <tr>
       <th>Normality_Test_Statistic</th>
       <td>GAMLSS</td>
-      <td>0.977906</td>
-      <td>0.873866</td>
-      <td>0.978328</td>
-      <td>0.978328</td>
+      <td>0.974247</td>
+      <td>0.989953</td>
+      <td>0.986737</td>
+      <td>0.986737</td>
     </tr>
     <tr>
       <th>MAE</th>
       <td>ML</td>
-      <td>1.938834</td>
-      <td>1.566239</td>
-      <td>1.938720</td>
-      <td>1.938722</td>
+      <td>0.943473</td>
+      <td>0.119516</td>
+      <td>0.962069</td>
+      <td>0.962069</td>
     </tr>
     <tr>
       <th>MSE</th>
       <td>ML</td>
-      <td>5.223724</td>
-      <td>4.589324</td>
-      <td>5.223524</td>
-      <td>5.223529</td>
+      <td>1.228213</td>
+      <td>0.022085</td>
+      <td>1.324287</td>
+      <td>1.324289</td>
     </tr>
     <tr>
       <th>RMSE</th>
       <td>ML</td>
-      <td>2.285547</td>
-      <td>2.142271</td>
-      <td>2.285503</td>
-      <td>2.285504</td>
+      <td>1.108248</td>
+      <td>0.148611</td>
+      <td>1.150777</td>
+      <td>1.150778</td>
     </tr>
     <tr>
       <th>R_Squared</th>
       <td>ML</td>
-      <td>0.097199</td>
-      <td>0.206841</td>
-      <td>0.097234</td>
-      <td>0.097233</td>
+      <td>0.418505</td>
+      <td>0.989544</td>
+      <td>0.373019</td>
+      <td>0.373018</td>
     </tr>
     <tr>
       <th>MAPE</th>
       <td>ML</td>
-      <td>14.199062</td>
-      <td>11.440253</td>
-      <td>14.197466</td>
-      <td>14.197499</td>
+      <td>3.997571</td>
+      <td>0.503404</td>
+      <td>4.059545</td>
+      <td>4.059545</td>
     </tr>
     <tr>
       <th>Mean_Error</th>
       <td>ML</td>
-      <td>0.160083</td>
-      <td>0.008815</td>
-      <td>0.159259</td>
-      <td>0.159275</td>
+      <td>-0.040269</td>
+      <td>-0.007333</td>
+      <td>-0.084750</td>
+      <td>-0.084764</td>
     </tr>
     <tr>
       <th>AIC</th>
       <td>Information_Criteria</td>
-      <td>3222.021875</td>
-      <td>-1585.780948</td>
-      <td>3221.257898</td>
-      <td>3223.257975</td>
+      <td>3225.840790</td>
+      <td>-899.242764</td>
+      <td>3316.726694</td>
+      <td>3318.726693</td>
     </tr>
     <tr>
       <th>BIC</th>
       <td>Information_Criteria</td>
-      <td>3242.120959</td>
-      <td>-1549.188177</td>
-      <td>3241.007159</td>
-      <td>3247.944545</td>
+      <td>3282.887611</td>
+      <td>-790.030204</td>
+      <td>3336.475953</td>
+      <td>3343.413264</td>
     </tr>
   </tbody>
 </table>
@@ -2474,12 +1246,12 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">## Example code to load a saved model</span>
 
-<span class="c1"># Change the things here if needed</span>
-<span class="n">main_folder</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">&quot;../../results/formula_comparison&quot;</span> <span class="c1"># Adjust this to your main results folder</span>
+<span class="c1"># Update these values to match your setup</span>
+<span class="n">main_folder</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">&quot;../../results/formula_comparison&quot;</span>  <span class="c1"># Path to your main results folder</span>
 <span class="n">y_val</span> <span class="o">=</span> <span class="s2">&quot;y_thickness2&quot;</span>  <span class="c1"># Replace with your outcome variable</span>
 <span class="n">formula_name</span> <span class="o">=</span> <span class="s2">&quot;formula1&quot;</span>  <span class="c1"># String for the formula number</span>
 
-<span class="c1"># Here you dont need to change</span>
+<span class="c1"># The rest is derived automatically from the values above</span>
 <span class="n">model_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;model_</span><span class="si">{</span><span class="n">y_val</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">formula_name</span><span class="si">}</span><span class="s2">&quot;</span>
 <span class="n">model_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">main_folder</span><span class="p">,</span> <span class="s2">&quot;model_cache&quot;</span><span class="p">,</span> <span class="s2">&quot;saved_models&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s2">.rds&quot;</span><span class="p">)</span>
 <span class="n">loaded_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
@@ -2494,50 +1266,15 @@ Using 100 healthy subjects out of 470 total subjects for evaluation
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Now your model is ready to use and here is one example to say get the z_score</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># The loaded model can now be used like any other -- for example, to calculate z-scores</span>
 <span class="n">z_scores</span> <span class="o">=</span> <span class="n">loaded_model</span><span class="o">.</span><span class="n">z_score</span><span class="p">(</span><span class="n">train_data1</span><span class="p">,</span><span class="n">train_data1</span><span class="p">,</span> <span class="n">func_name</span> <span class="o">=</span> <span class="s1">&#39;SHASH&#39;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Z-score:&#39;</span><span class="p">,</span> <span class="n">z_scores</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2025-09-06 01:23:04,562 - WARNING - R[write to console]: In addition: 
-2025-09-06 01:23:04,563 - WARNING - R[write to console]: Warning messages:
-
-2025-09-06 01:23:05,680 - WARNING - R[write to console]: 1: 
-2025-09-06 01:23:06,060 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, what = &quot;mu&quot;, type = type,  :
-2025-09-06 01:23:06,289 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:06,391 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:23:06,713 - WARNING - R[write to console]: 2: 
-2025-09-06 01:23:07,092 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2025-09-06 01:23:07,195 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:07,260 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:23:07,345 - WARNING - R[write to console]: 3: 
-2025-09-06 01:23:07,366 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2025-09-06 01:23:07,400 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:07,457 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2025-09-06 01:23:07,463 - WARNING - R[write to console]: 4: 
-2025-09-06 01:23:07,476 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2025-09-06 01:23:07,721 - WARNING - R[write to console]: 
- 
-2025-09-06 01:23:07,774 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-Z-score: [ 0.17139536 -1.26311037  1.4119508  ... -0.71909717 -0.25521316
-  1.65786401]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Z-score: [ 0.21042904 -1.13933524  1.41284507 ...  0.96427825  1.03149495
+  1.1657956 ]
 </pre></div>
 </div>
 </div>

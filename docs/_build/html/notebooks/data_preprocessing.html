@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -403,14 +404,19 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">test_data</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">add_extra_site_data</span><span class="p">,</span>
+    <span class="n">check_test_sites</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">check_test_sites</span><span class="p">(</span><span class="n">train_data</span><span class="p">,</span> <span class="n">test_data</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Number of unique sites in the training set: 5
 Number of unique sites in the test set: 8
-Test sites not present in the training set: [&#39;ZSCPY&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;]
+Test sites not present in the training set: [&#39;HLMEG&#39;, &#39;ZSCPY&#39;, &#39;KEMUB&#39;]
 Number of extra sites: 3
 </pre></div>
 </div>
@@ -441,17 +447,17 @@ Number of extra sites: 3
   <tbody>
     <tr>
       <th>0</th>
-      <td>ZSCPY</td>
-      <td>59</td>
-      <td>51</td>
-      <td>Len: 8, ['Schizo', 'Dementia', 'MDD']</td>
-    </tr>
-    <tr>
-      <th>1</th>
       <td>HLMEG</td>
       <td>69</td>
       <td>58</td>
       <td>Len: 11, ['MDD', 'Schizo', 'Dementia']</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>ZSCPY</td>
+      <td>59</td>
+      <td>51</td>
+      <td>Len: 8, ['Schizo', 'Dementia', 'MDD']</td>
     </tr>
     <tr>
       <th>2</th>
@@ -496,14 +502,14 @@ This can be done by calling the &#39;add_extra_site_data&#39; function.
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Extra sites found in the test set: [&#39;ZSCPY&#39;, &#39;HLMEG&#39;, &#39;KEMUB&#39;]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Extra sites found in the test set: [&#39;HLMEG&#39;, &#39;ZSCPY&#39;, &#39;KEMUB&#39;]
 </pre></div>
 </div>
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Just a sanity check to make sure the sites in test data are a superset of sites in train data</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Sanity check: confirm the sites in test data are a superset of the sites in train data</span>
 <span class="nb">print</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">train_data1</span><span class="o">.</span><span class="n">site</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">test_data1</span><span class="o">.</span><span class="n">site</span><span class="o">.</span><span class="n">unique</span><span class="p">())))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;If above set is empty means we successfully added extra site data to train data&quot;</span><span class="p">)</span>
 </pre></div>
@@ -566,10 +572,10 @@ If above set is empty means we successfully added extra site data to train data
       <td>942.341904</td>
       <td>844.454859</td>
       <td>1171.438753</td>
-      <td>13.193791</td>
-      <td>15.102722</td>
-      <td>22.705075</td>
-      <td>16.346387</td>
+      <td>21.277471</td>
+      <td>23.285272</td>
+      <td>30.851458</td>
+      <td>24.390216</td>
     </tr>
     <tr>
       <th>1</th>
@@ -581,10 +587,10 @@ If above set is empty means we successfully added extra site data to train data
       <td>833.567814</td>
       <td>1059.242014</td>
       <td>1095.497404</td>
-      <td>16.270048</td>
-      <td>14.140153</td>
-      <td>24.329410</td>
-      <td>16.279542</td>
+      <td>23.369578</td>
+      <td>21.380807</td>
+      <td>31.456619</td>
+      <td>23.368378</td>
     </tr>
     <tr>
       <th>2</th>
@@ -596,10 +602,10 @@ If above set is empty means we successfully added extra site data to train data
       <td>933.385037</td>
       <td>1150.047218</td>
       <td>922.507155</td>
-      <td>13.181850</td>
-      <td>15.957770</td>
-      <td>25.252397</td>
-      <td>13.817409</td>
+      <td>22.482468</td>
+      <td>25.267274</td>
+      <td>34.556324</td>
+      <td>23.208468</td>
     </tr>
     <tr>
       <th>3</th>
@@ -611,10 +617,10 @@ If above set is empty means we successfully added extra site data to train data
       <td>1071.016378</td>
       <td>1116.208204</td>
       <td>906.032514</td>
-      <td>12.079206</td>
-      <td>13.249307</td>
-      <td>25.614067</td>
-      <td>12.729557</td>
+      <td>22.553167</td>
+      <td>23.751988</td>
+      <td>36.149900</td>
+      <td>23.229095</td>
     </tr>
     <tr>
       <th>4</th>
@@ -626,10 +632,10 @@ If above set is empty means we successfully added extra site data to train data
       <td>828.844437</td>
       <td>856.443038</td>
       <td>1078.476980</td>
-      <td>14.677013</td>
-      <td>16.338447</td>
-      <td>21.770908</td>
-      <td>15.647700</td>
+      <td>22.484007</td>
+      <td>24.163945</td>
+      <td>29.541937</td>
+      <td>23.391176</td>
     </tr>
   </tbody>
 </table>

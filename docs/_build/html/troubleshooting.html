@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="notebooks/deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -448,10 +449,10 @@ document.write(`
 <p><strong>Issue</strong>: Numeric site IDs treated as continuous rather than categorical.</p>
 <p><strong>Solution</strong>: Always use <code class="docutils literal notranslate"><span class="pre">as.factor()</span></code> for categorical variables:</p>
 <div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="c1"># Wrong: treats scanner_id as continuous</span>
-<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">scanner_id</span>
+<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">scanner_id</span>
 
 <span class="c1"># Correct: treats scanner_id as categorical  </span>
-<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">scanner_id</span><span class="p">)</span>
+<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">scanner_id</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -475,7 +476,7 @@ document.write(`
 </li>
 <li><p><strong>Simplify model temporarily</strong>:</p>
 <div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="c1"># Start with simpler model</span>
-<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pb</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span>
+<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span>
 <span class="c1"># Add complexity gradually</span>
 </pre></div>
 </div>
@@ -568,7 +569,7 @@ document.write(`
 <p><strong>Solutions</strong>:</p>
 <ol class="arabic">
 <li><p><strong>Reduce smoothing complexity</strong>:</p>
-<div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="nf">pb</span><span class="p">(</span><span class="n">age</span><span class="p">,</span><span class="w"> </span><span class="n">df</span><span class="o">=</span><span class="m">3</span><span class="p">)</span><span class="w">  </span><span class="c1"># Limit degrees of freedom</span>
+<div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="nf">pvc</span><span class="p">(</span><span class="n">age</span><span class="p">,</span><span class="w"> </span><span class="n">df</span><span class="o">=</span><span class="m">3</span><span class="p">)</span><span class="w">  </span><span class="c1"># Limit degrees of freedom</span>
 </pre></div>
 </div>
 </li>

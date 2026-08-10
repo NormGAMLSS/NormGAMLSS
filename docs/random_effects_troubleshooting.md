@@ -9,7 +9,7 @@ Despite appearing in the model summary, this syntax doesn't actually implement r
 ```python
 # This LOOKS like it works but doesn't
 model <- gamlss(
-    y ~ pb(age) + as.factor(site),
+    y ~ pvc(age) + as.factor(site),
     random = ~ 1|site,  # Doesn't actually work!
     family = SHASH()
 )
@@ -25,8 +25,8 @@ model <- gamlss(
 ### Solution 1: random() function
 ```python
 model <- gamlss(
-    y ~ pb(age) + random(as.factor(site)),
-    sigma.formula = ~ pb(age) + random(as.factor(site)),
+    y ~ pvc(age) + random(as.factor(site)),
+    sigma.formula = ~ pvc(age) + random(as.factor(site)),
     family = SHASH()
 )
 ```
@@ -34,8 +34,8 @@ model <- gamlss(
 ### Solution 2: re() function (Preferred)
 ```python
 model <- gamlss(
-    y ~ pb(age) + re(random=~1|as.factor(site)),
-    sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)), 
+    y ~ pvc(age) + re(random=~1|as.factor(site)),
+    sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)), 
     family = SHASH()
 )
 ```

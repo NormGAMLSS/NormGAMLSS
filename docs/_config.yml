@@ -45,6 +45,13 @@ sphinx:
     nb_execution_allow_errors: false
     nb_execution_excludepatterns: ["*.ipynb", "**/*.ipynb"]
     nb_execution_timeout: -1
+
+    # Long cell outputs (e.g. R model-fitting logs) get a scrollbar instead
+    # of expanding to take over the whole page. Applies to every cell by
+    # default. If you'd rather scroll only specific cells and leave others
+    # expanded, set this to false and tag individual cells "scroll-output"
+    # in their cell metadata instead.
+    nb_scroll_outputs: true
     
     # HTML theme options
     html_theme_options:

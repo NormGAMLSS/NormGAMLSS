@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -375,34 +376,47 @@ document.write(`
 <span id="setup-imports"></span><h1>Setup and Imports<a class="headerlink" href="#setup-and-imports" title="Link to this heading">#</a></h1>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># --- General scientific stack ------------------------------------------------</span>
+<span class="c1"># Used all through the tutorial. Every section also imports what it needs at</span>
+<span class="c1"># the point it needs it, so you can start reading from any page.</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span> 
-<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span> 
-<span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">random</span> 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 
-
-
-<span class="c1"># Importing GAMLSS functions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
-
-<span class="c1"># R integration</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ro</span>
+<span class="c1"># --- R integration -----------------------------------------------------------</span>
+<span class="c1"># rpy2 is the Python-to-R bridge that GAMLSS runs on. A few sections reach into</span>
+<span class="c1"># the R session directly (e.g. robjects.r[model_name]) or call R packages such</span>
+<span class="c1"># as base and stats for summary(), AIC() and BIC().</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">robjects</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rpy2.robjects.packages</span><span class="w"> </span><span class="kn">import</span> <span class="n">importr</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;R_LIBS_USER&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;/usr/local/lib/R/site-library&quot;</span>
 
-<span class="n">gamlss</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;gamlss&#39;</span><span class="p">)</span>
 <span class="n">base</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;base&#39;</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;stats&#39;</span><span class="p">)</span>
+
+<span class="c1"># --- GAMLSS Python package ---------------------------------------------------</span>
+<span class="c1"># The package is split into a few modules:</span>
+<span class="c1">#</span>
+<span class="c1">#   gamlss_python.gamlss_main          the Gamlss model class (fit, predict,</span>
+<span class="c1">#                                      z-scores, centiles, plotting)</span>
+<span class="c1">#   gamlss_python.utils                data preparation and bookkeeping</span>
+<span class="c1">#   gamlss_python.model_utils          model comparison and permutation testing</span>
+<span class="c1">#   gamlss_python.site_transfer_utils  multi-site transfer and sampling</span>
+<span class="c1">#   gamlss_python.plot_style           shared figure style and plot helpers</span>
+<span class="c1">#</span>
+<span class="c1"># One example from each is imported below to show where things live. The rest</span>
+<span class="c1"># are imported in the sections that use them, so each page stands on its own.</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_test_sites</span><span class="p">,</span> <span class="n">filter_benign_r_warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">model_comparison</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">random_sampling</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_publication_style</span>
+
+<span class="c1"># Silence a few harmless R warnings that otherwise repeat on every fit and</span>
+<span class="c1"># prediction (empty library paths, GAMLSS&#39;s internal contrast= typo, and</span>
+<span class="c1"># predict.gamlss&#39;s &quot;safe predictions&quot; refit notice). Every other R warning,</span>
+<span class="c1"># and every R error, still comes through untouched.</span>
+<span class="n">filter_benign_r_warnings</span><span class="p">()</span>
 
 <span class="c1"># Auto-reload for development</span>
 <span class="o">%</span><span class="k">reload_ext</span> autoreload

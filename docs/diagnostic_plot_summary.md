@@ -1,9 +1,7 @@
-## Diagnostic Plots Interpretation
-
+# Diagnostic Plots Interpretation
 GAMLSS diagnostic plots check the normalized (randomized for discrete distributions) quantile residuals through four standard plots: residuals vs fitted values, residuals vs index, density plot, and normal Q-Q plot.
 
-### 1. Against Fitted Values Plot
-
+## 1. Against Fitted Values Plot
 **Purpose**: Assess heteroscedasticity and non-linearity
 
 **Ideal appearance**:
@@ -21,8 +19,7 @@ GAMLSS diagnostic plots check the normalized (randomized for discrete distributi
 - Add polynomial or smoothing terms for non-linearity
 - Consider data transformation
 
-### 2. Against Index Plot
-
+## 2. Against Index Plot
 **Purpose**: Identify temporal patterns or systematic data collection issues
 
 **Ideal appearance**:
@@ -40,8 +37,7 @@ GAMLSS diagnostic plots check the normalized (randomized for discrete distributi
 - Check data collection procedures
 - Consider autocorrelation structure
 
-### 3. Density Estimate Plot
-
+## 3. Density Estimate Plot
 **Purpose**: Visualize overall distribution of residuals
 
 **Ideal appearance**:
@@ -59,8 +55,7 @@ GAMLSS diagnostic plots check the normalized (randomized for discrete distributi
 - Check for outliers or data quality issues
 - Consider mixture distributions
 
-### 4. Normal Q-Q Plot
-
+## 4. Normal Q-Q Plot
 **Purpose**: Assess whether residuals follow normal distribution by comparing quantiles
 
 **Ideal appearance**:
@@ -76,7 +71,6 @@ GAMLSS diagnostic plots check the normalized (randomized for discrete distributi
 **Interpretation guidance**: Departure from normality may be important depending on analysis purpose - especially critical when estimating centiles in the tails
 
 ## Summary Statistics for Residuals
-
 When running diagnostic plots, GAMLSS provides summary statistics for the quantile residuals:
 
 ### Mean
@@ -85,7 +79,7 @@ When running diagnostic plots, GAMLSS provides summary statistics for the quanti
 - Values close to zero indicate unbiased model
 - Systematic deviation suggests model bias
 
-### Variance  
+### Variance
 **Ideal value**: ≈ 1
 **Interpretation**:
 - Values close to 1 indicate proper scaling
@@ -114,17 +108,16 @@ When running diagnostic plots, GAMLSS provides summary statistics for the quanti
 - Lower values suggest need for different distribution
 
 ## Model Assessment Guidelines
-
-### When Model is Performing Well
-✅ **Good signs**:
+### When the Model is Performing Well
+**Good signs**:
 - All diagnostic plots show random scatter
 - Summary statistics near ideal values
 - Residual variance ≈ 1 and mean ≈ 0
 - Filliben correlation > 0.99
 - No systematic patterns in any plot
 
-### When Model Needs Improvement
-❌ **Warning signs**:
+### When the Model Needs Improvement
+**Warning signs**:
 - Clear patterns in residual plots
 - Summary statistics far from ideal values
 - Systematic deviations in Q-Q plot
@@ -132,14 +125,13 @@ When running diagnostic plots, GAMLSS provides summary statistics for the quanti
 - Significant skewness or kurtosis
 
 ### Action Steps for Model Issues
-
 **For heteroscedasticity**:
 1. Model sigma parameter with covariates
 2. Try different link functions
 3. Consider data transformation
 
 **For non-linearity**:
-1. Add smoothing terms `pb(x)` or `cs(x)`
+1. Add smoothing terms `pvc(x)` or `cs(x)`
 2. Include polynomial terms
 3. Try tensor product smooths `te(x1, x2)`
 
@@ -154,9 +146,8 @@ When running diagnostic plots, GAMLSS provides summary statistics for the quanti
 3. Consider time series modeling approaches
 
 ## Advanced Diagnostic Considerations
-
 ### Smoothing Terms
-When using smoothing terms like `pb(age)`:
+When using smoothing terms like `pvc(age)`:
 - Standard errors are approximate
 - Focus on overall model fit rather than individual significance
 - Use model comparison for term selection

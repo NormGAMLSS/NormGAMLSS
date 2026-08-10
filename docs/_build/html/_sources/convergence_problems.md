@@ -142,24 +142,24 @@ model <- gamlss(y ~ age + as.factor(sex) + as.factor(site),
                method = RS(300))
 
 # Step 2: Add smoothing
-model <- gamlss(y ~ pb(age) + as.factor(sex) + as.factor(site),
+model <- gamlss(y ~ pvc(age) + as.factor(sex) + as.factor(site),
                family = NO(),
                method = RS(300))
 
 # Step 3: Model sigma parameter  
-model <- gamlss(y ~ pb(age) + as.factor(sex) + as.factor(site),
+model <- gamlss(y ~ pvc(age) + as.factor(sex) + as.factor(site),
                sigma.formula = ~ age + as.factor(site),
                family = NO(),
                method = RS(300))
 
 # Step 4: Switch to more complex distribution
-model <- gamlss(y ~ pb(age) + as.factor(sex) + as.factor(site),
+model <- gamlss(y ~ pvc(age) + as.factor(sex) + as.factor(site),
                sigma.formula = ~ age + as.factor(site),
                family = SHASH(),
                method = RS(300))
 
 # Step 5: Add random effects (most complex)
-model <- gamlss(y ~ pb(age) + as.factor(sex) + re(random=~1|as.factor(site)),
+model <- gamlss(y ~ pvc(age) + as.factor(sex) + re(random=~1|as.factor(site)),
                sigma.formula = ~ age + as.factor(site),
                family = SHASH(),
                method = RS(300))
@@ -217,7 +217,7 @@ else:
 # 2. Try more iterations first
 gamlss_model.fit(
     r_code="""
-    model <- gamlss(y ~ pb(age) + as.factor(sex) + as.factor(site),
+    model <- gamlss(y ~ pvc(age) + as.factor(sex) + as.factor(site),
                    sigma.formula = ~ age,
                    family = SHASH(),
                    method = RS(500))  # Increased iterations
@@ -244,7 +244,7 @@ x_vals = ['age', 'income_k', 'site']
 gamlss_model = Gamlss('final_model', x_vals, y_val)
 gamlss_model.fit(
     r_code="""
-    model <- gamlss(y ~ pb(age) + income_k + as.factor(site),
+    model <- gamlss(y ~ pvc(age) + income_k + as.factor(site),
                    sigma.formula = ~ age + as.factor(site),
                    family = SHASH(),
                    method = RS(400))
@@ -280,7 +280,7 @@ gamlss_model.plot_z_scores(test_data, df, x_var='age', x_var_name='Age')
 2. **Check R console output**: Look for specific error messages
 3. **Remove random effects**: Use `as.factor(site)` instead of `re(random=~1|as.factor(site))`
 4. **Use simplest distribution**: Start with `family=NO()` 
-5. **Remove all smoothing**: Use `age` instead of `pb(age)`
+5. **Remove all smoothing**: Use `age` instead of `pvc(age)`
 
 ## Key Success Principles
 
@@ -291,4 +291,4 @@ gamlss_model.plot_z_scores(test_data, df, x_var='age', x_var_name='Age')
 - **Use enough iterations** - 300-500 for complex models
 - **Keep interpretations in scaled units** - much simpler than converting back
 
-Most convergence issues stem from variable scaling problems or overly complex initial model specifications. Following this systematic approach resolves 90% of convergence failures.
+Most convergence issues stem from variable scaling problems or overly complex initial model specifications. Working through this checklist in order -- convergence status, formula complexity, iterations, scaling, model structure, algorithm -- covers the great majority of cases seen in practice.

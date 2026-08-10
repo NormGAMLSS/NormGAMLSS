@@ -192,6 +192,7 @@
 <li class="toctree-l1"><a class="reference internal" href="deleting_model.html">Deleting Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_diagnostics.html">Model Diagnostics and Summary</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
 <ul class="nav bd-sidenav">
@@ -405,7 +406,9 @@ document.write(`
 <p><strong>Examples:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Save the fitted model</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+
+<span class="c1"># Save the fitted model</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="s2">&quot;../../results/my_gamlss_model.rds&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -439,11 +442,6 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>R[write to console]: In addition: 
-R[write to console]: There were 18 warnings (use warnings() to see them)
-R[write to console]: 
-</pre></div>
-</div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Model &#39;model_shash&#39; loaded from ../../results/my_gamlss_model.rds
 </pre></div>
 </div>
@@ -458,7 +456,7 @@ R[write to console]:
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Loaded model Z-scores: [ 0.1753375   2.79544315 -1.54835733  0.68782133  1.11010133]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Loaded model Z-scores: [ 0.1881208   2.93811346 -1.34080186  0.82120307  1.18504441]
 </pre></div>
 </div>
 </div>
