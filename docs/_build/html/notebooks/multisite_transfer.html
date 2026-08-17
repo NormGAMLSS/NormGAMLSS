@@ -400,7 +400,8 @@ document.write(`
                    <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                    <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span>
                    <span class="n">sampling_strategy</span><span class="o">=</span><span class="s1">&#39;stratified_age&#39;</span><span class="p">,</span> <span class="n">sampling_params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                   <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                   <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treat_missing_as_healthy</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                   <span class="n">pin_unadjusted_params</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences. <strong>Supports multiple sampling strategies to ensure representative coverage across age ranges.</strong> Automatically saves adjustment models with descriptive filenames.</p>
@@ -438,9 +439,10 @@ document.write(`
             If None, attempts to use column specified by <code class="docutils literal notranslate"><span class="pre">affected_col_name</span></code> from df2. <br>
             If neither exists, assumes all subjects are healthy. <br>
             <strong>Supported formats:</strong> <br>
-                - None or ‘None’ → healthy <br>
+                - The literal string ‘None’ → always healthy (this notebook’s convention) <br>
                 - Binary: 0 → healthy, 1 → affected <br>
-                - String: ‘healthy’ (case-insensitive) → healthy, but not ‘not healthy’</p>
+                - String: ‘healthy’ (case-insensitive) → healthy, but not ‘not healthy’ <br>
+                - Genuinely missing (NaN) → <strong>raises</strong> by default; see treat_missing_as_healthy below</p>
 <p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
             Name of the column in df2 to use for identifying healthy subjects. <br>
             Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None.</p>
@@ -474,6 +476,14 @@ document.write(`
             If set, the listed columns are added as fixed-effect terms in the refit formula and a per-subject adjustment is computed instead (<code class="docutils literal notranslate"><span class="pre">adjust_predictions_covariate()</span></code> is used). <br>
             <strong>Examples:</strong> <br>
                 - <code class="docutils literal notranslate"><span class="pre">['field_strength']</span></code> — adjust for scanner field strength differences across sites</p>
+<p>        <strong>treat_missing_as_healthy</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+                Whether subjects with genuinely missing (NaN) affected status are counted as healthy. <br>
+                Default raises a ValueError naming how many are missing. Has no effect on the literal <br>
+                string ‘None’, which is always healthy regardless of this flag.</p>
+<p>        <strong>pin_unadjusted_params</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
+                Whether parameters left out of params_to_adjust are held fixed at the main model’s <br>
+                predictions during the refit, instead of being refit as free constants. Default keeps <br>
+                the free refit (a warning names which parameters this applies to).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results</strong> : <em><strong>dict</strong></em> <br>
             Dictionary with each new site as key containing: <br>
@@ -487,7 +497,13 @@ document.write(`
             - <strong>‘sampling_params’</strong>: <em>dict</em> - Parameters used for sampling <br>
             - <strong>‘params_to_adjust’</strong>: <em>list or None</em> - Distribution parameters that were adjusted <br>
             - <strong>‘gam_refit_model_path’</strong>: <em>str</em> or <em>None</em> - Path to saved adjustment model <br>
-                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{sample_size_label}.rds</span></code></p>
+                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{sample_size_label}.rds</span></code> <br>
+            - <strong>‘train_set_positions’</strong>: <em>ndarray</em> - Positions of the calibration subjects within <br>
+                ‘z_scores’ (train_set_index above is a row LABEL; z_scores is POSITIONAL - use this, <br>
+                not train_set_index, to mask z_scores) <br>
+            - <strong>‘z_scores_heldout’</strong>: <em>ndarray</em> - z_scores with calibration subjects already removed <br>
+            - <strong>‘n_requested’</strong> / <strong>‘n_realised’</strong>: <em>int</em> - Calibration size asked for vs. returned <br>
+            - <strong>‘converged’</strong>: <em>bool</em> - Whether the adjustment refit converged</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>File Structure Created:</strong></span></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>save_folder/
 ├── adjustment_models/                    # Auto-created subfolder
