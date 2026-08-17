@@ -42,7 +42,16 @@ def _resolve_n_samples(data, sample_size):
     if sample_size <= 0:
         raise ValueError("sample_size must be positive.")
     if 0 < sample_size < 1:
-        return int(len(data) * sample_size)
+        # FIX (T10): the fraction branch had no floor. int(40 * 0.01) == 0, and the
+        # samplers then failed downstream with an unhelpful ZeroDivisionError or
+        # returned an empty frame. Fail here, where the cause is visible.
+        n = int(len(data) * sample_size)
+        if n < 1:
+            raise ValueError(
+                f"sample_size={sample_size} of {len(data)} rows resolves to {n} "
+                f"samples. Increase sample_size or pass an absolute count."
+            )
+        return n
     if isinstance(sample_size, float) and not sample_size.is_integer():
         raise ValueError("sample_size >= 1 must be an integer (or int-valued float).")
     n = int(sample_size)
@@ -50,20 +59,35 @@ def _resolve_n_samples(data, sample_size):
         raise ValueError(f"sample_size ({n}) exceeds available data ({len(data)}).")
     return n
 
-def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
+def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
+                             treat_missing_as_healthy=False):
     """
     Filter data to include only healthy subjects based on various affected status formats.
-    
+
     Supports:
-    - None or 'None' values (considered healthy)
-    - Binary masking: 0 (healthy), 1 (affected)  
+    - Binary masking: 0 (healthy), 1 (affected)
     - String matching: case-insensitive 'healthy' in string (but not 'not healthy')
-    
+
+    'None' sentinel vs. genuinely missing status
+    ----------------------------------------------
+    These are two different things, previously conflated:
+      - The literal STRING 'None' is this library's documented sentinel meaning
+        "this subject is healthy" (e.g. `df[df['affected']=='None']`). It is
+        always treated as healthy - unconditionally, unchanged from the original
+        behavior. It is a valid value, not missing data.
+      - NaN (a genuinely missing entry) is UNKNOWN status, not healthy status.
+        Including it silently contaminates the calibration sample used to
+        estimate the site adjustment, so it is rejected unless
+        treat_missing_as_healthy=True.
+
     Parameters:
     - data (pandas.DataFrame): The data to filter
     - affected (array-like, optional): Array indicating affected status. If None, tries to find column in data.
     - affected_col_name (str): Name of the column to look for if affected is None (default is 'affected')
-    
+    - treat_missing_as_healthy (bool): If True, rows with genuinely missing (NaN)
+        status are counted as healthy. Default False, which raises instead. Has no
+        effect on the literal string 'None', which is always treated as healthy.
+
     Returns:
     - pandas.DataFrame: Filtered data containing only healthy subjects
     """
@@ -73,8 +97,15 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
             print(f"No 'affected' array provided. Using '{affected_col_name}' column from data.")
             affected = data[affected_col_name].values
         else:
-            print(f"Warning: No 'affected' array provided and no '{affected_col_name}' column found in data.")
-            print("Assuming all subjects are healthy.")
+            # FIX (T08): a print cannot be filtered, escalated, or recovered from a
+            # cleared notebook. Every patient becomes calibration-eligible here, so
+            # this needs to be a real warning.
+            warnings.warn(
+                f"No 'affected' array provided and no '{affected_col_name}' column "
+                f"found. Treating all {len(data)} subjects as healthy - patients may "
+                f"enter the calibration sample.",
+                RuntimeWarning, stacklevel=2
+            )
             return data.copy()
     
     if len(affected) != len(data):
@@ -86,9 +117,27 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
     # Initialize healthy mask as all False
     healthy_mask = pd.Series(False, index=data.index)
     
-    # Case 1: None or 'None' values are considered healthy
-    none_mask = affected_series.isna() | (affected_series == 'None')
-    
+    # Case 1a: the literal string 'None' - this library's documented healthy
+    # sentinel (see e.g. the tutorial's df[df['affected']=='None'] convention).
+    # This is a valid, intentional value, not missing data. Always healthy.
+    explicit_none_mask = (affected_series == 'None')
+
+    # Case 1b: genuinely missing status (NaN). Unknown status is not healthy
+    # status - contaminates the calibration sample if silently included, so it
+    # is rejected by default rather than assumed. FIX (T08) target: this half
+    # only. The 'None' sentinel above was incorrectly swept into the same gate
+    # in an earlier version of this fix and has been split back out.
+    missing_mask = affected_series.isna()
+    n_missing = int(missing_mask.sum())
+    if n_missing and not treat_missing_as_healthy:
+        raise ValueError(
+            f"{n_missing} of {len(data)} subjects have missing (NaN) affected "
+            f"status. Missing status is not healthy status. Pass "
+            f"treat_missing_as_healthy=True to include them as controls. (The "
+            f"literal string 'None' is unaffected by this check - it is always "
+            f"treated as healthy.)"
+        )
+
     # Case 2: Binary masking - 0 is healthy, 1 (or any non-zero) is affected
     # Check if the data is numeric and contains only 0s and 1s
     if pd.api.types.is_numeric_dtype(affected_series):
@@ -97,6 +146,15 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
         if set(unique_vals).issubset({0, 1, 0.0, 1.0}):
             binary_mask = (affected_series == 0) | (affected_series == 0.0)
             healthy_mask = healthy_mask | binary_mask
+        else:
+            # FIX (T09): non-binary numeric codes (e.g. diagnosis 0/1/2) skipped both
+            # this branch and the string branch, leaving an all-False mask and a
+            # downstream "No healthy subjects" error that named nothing useful.
+            raise ValueError(
+                f"Numeric 'affected' must be binary (0 = healthy, 1 = affected). "
+                f"Observed values: {sorted(unique_vals.tolist())}. Recode before "
+                f"calling, or pass a string/boolean status column instead."
+            )
     
     # Case 3: String matching - case-insensitive 'healthy' but not 'not healthy'
     if affected_series.dtype == object or pd.api.types.is_string_dtype(affected_series):
@@ -114,7 +172,9 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected'):
                     healthy_mask[idx] = True
     
     # Combine all masks
-    healthy_mask = healthy_mask | none_mask
+    healthy_mask = healthy_mask | explicit_none_mask   # always - documented sentinel
+    if treat_missing_as_healthy:
+        healthy_mask = healthy_mask | missing_mask     # opt-in - genuine NaN only
     
     filtered_data = data[healthy_mask].copy()
     n_healthy = len(filtered_data)
@@ -176,11 +236,14 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     Adjust predictions using a GAM refit model already loaded in R environment.
     
     The adjustment method depends on the link function used for each parameter:
-    - Identity: additive adjustment (μ_adj = μ_pred + β₀)
-    - Log: multiplicative adjustment (μ_adj = μ_pred × exp(β₀))
-    - Logit: odds-ratio adjustment
-    - Inverse: reciprocal space adjustment
-    - Sqrt: square-root space adjustment
+    - Identity: additive           mu_adj = mu_pred + b0
+    - Log:      multiplicative     mu_adj = mu_pred * exp(b0)
+    - Logit:    on the logit scale mu_adj = plogis(logit(mu_pred) + b0)
+    - Inverse:  on the 1/mu scale  mu_adj = mu_pred / (1 + b0 * mu_pred)
+    - Sqrt:     on the sqrt scale  mu_adj = (sqrt(mu_pred) + b0)^2
+
+    Each is the inverse of the offset term built by create_offset_term() for the
+    same link, so the adjustment undoes exactly what the refit fitted.
     
     Parameters:
     - predictions (pandas.DataFrame): DataFrame with original predictions on response scale
@@ -256,8 +319,28 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
             
             
         elif link == "logit":
-            # Inverse: 1/μ = β₀ + 1/μ_pred → μ = μ_pred / (1 + β₀ × μ_pred)
-            # If 1 + intercept * pred_values approaches zero the result blows up.
+            # FIX (T03): this branch previously computed the INVERSE-link algebra
+            # mu_pred / (1 + b0 * mu_pred). create_offset_term() builds
+            # offset(log(p / (1 - p))) for a logit link, so the refit is on the logit
+            # scale and the correct inverse is plogis(logit(p) + b0).
+            # Measured on the old code: pred 0.4, b0 0.5 -> 0.3333 instead of 0.5236.
+            if np.any((pred_values <= 0) | (pred_values >= 1)):
+                raise ValueError(
+                    f"logit-link adjustment for '{param}' requires predictions "
+                    f"strictly inside (0, 1); got range "
+                    f"[{np.nanmin(pred_values)}, {np.nanmax(pred_values)}]."
+                )
+            logit_pred = np.log(pred_values / (1 - pred_values))
+            adjusted = 1.0 / (1.0 + np.exp(-(logit_pred + intercept)))
+            if param in ('sigma', 'tau'):
+                adjusted = np.maximum(adjusted, 1e-6)
+            adjusted_predictions[f'{param}_pred'] = adjusted
+
+        elif link == "inverse":
+            # FIX (T04): there was no inverse branch at all - a genuine inverse link
+            # fell through to "Unsupported link function" while its correct
+            # implementation sat above it, mislabelled as logit.
+            # Inverse: 1/mu = b0 + 1/mu_pred  ->  mu = mu_pred / (1 + b0 * mu_pred)
             denominator = 1 + intercept * pred_values
             n_unstable = int(np.sum(np.abs(denominator) < 1e-6))
             if n_unstable > 0:
@@ -267,10 +350,13 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
                     f"Results for these observations are unreliable.",
                     RuntimeWarning, stacklevel=2
                 )
-            adjusted = np.where(
-                np.abs(denominator) < 1e-6,
-                np.nan,
-                pred_values / denominator
+            # np.divide(..., where=) avoids evaluating the quotient for masked
+            # elements at all, rather than computing then discarding it.
+            safe = np.abs(denominator) >= 1e-6
+            adjusted = np.divide(
+                pred_values, denominator,
+                out=np.full_like(np.asarray(pred_values, dtype=float), np.nan),
+                where=safe
             )
             if param in ('sigma', 'tau'):
                 adjusted = np.where(
@@ -370,13 +456,37 @@ def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
         for coef_name, coef_val in coef_dict.items():
             if coef_name == '(Intercept)':
                 continue
-            for col in cov_cols_sorted:
-                if coef_name.startswith(col):
+            matched = False
+            for col in cov_cols_sorted:          # longest name first
+                # FIX (T01): the exact-match case must be tested BEFORE startswith.
+                # For a continuous covariate R names the coefficient exactly the
+                # column name, so the old startswith branch produced level_val = ''
+                # and an all-False mask - the covariate contributed exactly zero to
+                # every adjustment, with no error and no warning.
+                if coef_name == col:
+                    per_subject_lp += (covariate_data[col].astype(float).values
+                                       * coef_val)
+                    matched = True
+                    break
+                if coef_name.startswith(col):    # factor dummy: col + level
                     level_val = coef_name[len(col):]
                     mask = (covariate_data[col].astype(str).str.strip()
                             == level_val.strip())
+                    if not mask.any():
+                        raise ValueError(
+                            f"Coefficient '{coef_name}' matched column '{col}' but "
+                            f"level '{level_val}' matches no rows. Levels present: "
+                            f"{sorted(covariate_data[col].astype(str).unique())}"
+                        )
                     per_subject_lp += mask.values.astype(float) * coef_val
+                    matched = True
                     break
+            if not matched:
+                raise ValueError(
+                    f"Coefficient '{coef_name}' matched no covariate column. "
+                    f"Columns available: {list(covariate_data.columns)}. Only "
+                    f"additive main effects of plain columns are supported."
+                )
  
         # Apply adjustment based on link function
         if link == 'log':
@@ -444,39 +554,107 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
     - numpy.ndarray: Z-scores for the test data
     """
     func_name = 'p' + func_name
-    param_names = adjusted_predictions.columns
-    
+
+    # FIX (T18): previously `param_names = adjusted_predictions.columns`, which
+    # treated ANY column as a distribution parameter. Attaching a covariate column
+    # to the predictions frame turned it into a phantom parameter and the call died
+    # inside rpy2 with an opaque conversion error. Select on the suffix explicitly.
+    param_names = [c for c in adjusted_predictions.columns if c.endswith('_pred')]
+    if not param_names:
+        raise ValueError(
+            f"No '{{param}}_pred' columns found in adjusted_predictions. "
+            f"Columns: {list(adjusted_predictions.columns)}"
+        )
+
     test_data_name = "newdata"
-    with localconverter(robjects.default_converter + pandas2ri.converter):
-        r_test_data = robjects.conversion.py2rpy(test_data)
-        robjects.globalenv[test_data_name] = r_test_data
+    pushed = []
+    try:
+        with localconverter(robjects.default_converter + pandas2ri.converter):
+            r_test_data = robjects.conversion.py2rpy(test_data)
+            robjects.globalenv[test_data_name] = r_test_data
+            pushed.append(test_data_name)
 
-        # Set parameters in R environment
-        for param in param_names:
-            param_pred = adjusted_predictions[param].values
-            robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
-        
-        param_names_clean = [name.replace('_pred', '') for name in param_names]
-        param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
+            # Set parameters in R environment
+            for param in param_names:
+                param_pred = adjusted_predictions[param].values
+                robjects.globalenv[f'{param}'] = robjects.FloatVector(param_pred)
+                pushed.append(param)
 
-        r_code = f"""
-        m_quantiles <- {func_name}({test_data_name}${y_val}, {param_inputs})
-        
-        # Bound quantiles to avoid infinite z-scores
-        m_quantiles_bounded <- pmax(pmin(m_quantiles, 0.999999), 0.000001)
-        
-        z_scores <- qnorm(m_quantiles_bounded, mean = 0, sd = 1)
-        z_scores
-        """
-        
-        z_scores = robjects.r(r_code)
+            param_names_clean = [name[:-len('_pred')] for name in param_names]
+            param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
 
-    # Clean up R environment
-    robjects.r(f'rm({test_data_name})')
-    for param in param_names:
-        robjects.r(f'rm({param})')
+            r_code = f"""
+            m_quantiles <- {func_name}({test_data_name}${y_val}, {param_inputs})
 
-    return np.array(z_scores)
+            # Bound quantiles to avoid infinite z-scores.
+            # NOTE: this censors |z| at 4.753424; a subject cannot score beyond it.
+            m_quantiles_bounded <- pmax(pmin(m_quantiles, 0.999999), 0.000001)
+
+            z_scores <- qnorm(m_quantiles_bounded, mean = 0, sd = 1)
+            z_scores
+            """
+
+            z_scores = robjects.r(r_code)
+            z_scores = np.array(z_scores)
+    finally:
+        # FIX (T16): cleanup was unconditional before, so any failure in the R call
+        # left `newdata` and the parameter vectors in globalenv for the next site.
+        for nm in pushed:
+            robjects.r(f"if (exists('{nm}')) rm({nm})")
+        robjects.r("if (exists('m_quantiles')) rm(m_quantiles)")
+        robjects.r("if (exists('m_quantiles_bounded')) rm(m_quantiles_bounded)")
+        robjects.r("if (exists('z_scores')) rm(z_scores)")
+
+    return z_scores
+
+
+class SiteTransferResult(tuple):
+    """Return value of site_transfer().
+
+    Behaves exactly like the original 5-tuple
+        (predictions_df, adjusted_predictions, z_scores,
+         train_set_index, gam_refit_model_path)
+    so existing unpacking keeps working, and carries the information that could
+    not previously be recovered from the return values:
+
+    train_set_positions : ndarray
+        Positions of the calibration subjects within z_scores / predictions_df.
+        train_set_index holds df2 LABELS while z_scores is a bare POSITIONAL array
+        over site_data; masking z_scores with the labels selects the wrong subjects
+        whenever those label values happen to fall inside [0, n_site).
+    z_scores_heldout : ndarray
+        z_scores with the calibration subjects removed. Use this for any
+        out-of-sample figure or statistic.
+    site_index : pandas.Index
+        Index of site_data, so a caller can map between the two spaces.
+    n_requested, n_realised : int
+        Calibration sample size asked for, and actually returned by the sampler.
+    converged : bool or None
+        Whether the adjustment refit converged.
+    """
+
+    def __new__(cls, predictions_df, adjusted_predictions, z_scores,
+                train_set_index, gam_refit_model_path, *,
+                train_set_positions=None, site_index=None,
+                n_requested=None, n_realised=None, converged=None):
+        obj = super().__new__(cls, (predictions_df, adjusted_predictions, z_scores,
+                                    train_set_index, gam_refit_model_path))
+        obj.predictions_df       = predictions_df
+        obj.adjusted_predictions = adjusted_predictions
+        obj.z_scores             = z_scores
+        obj.train_set_index      = train_set_index
+        obj.gam_refit_model_path = gam_refit_model_path
+        obj.train_set_positions  = train_set_positions
+        obj.site_index           = site_index
+        obj.n_requested          = n_requested
+        obj.n_realised           = n_realised
+        obj.converged            = converged
+        if z_scores is not None and train_set_positions is not None:
+            obj.z_scores_heldout = np.delete(
+                np.asarray(z_scores), np.asarray(train_set_positions, dtype=int))
+        else:
+            obj.z_scores_heldout = None
+        return obj
 
 
 # ============================================================================
@@ -493,7 +671,9 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                   affected=None, affected_col_name='affected',
                   sampling_strategy='stratified_age', sampling_params=None,
                   params_to_adjust=None,
-                  adjustment_covariates=None):
+                  adjustment_covariates=None,
+                  treat_missing_as_healthy=False,
+                  pin_unadjusted_params=False):
     """
     Perform site transfer for a single new site.
 
@@ -544,7 +724,9 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         When set:
             Refit formula: y ~ field_strength + offset(link(mu_pred))
             (or whichever columns are listed)
-            adjust_predictions_covariate() is called (per-subject R predict).
+            adjust_predictions_covariate() is called. NOTE: it does NOT use
+            predict.gamlss(); it extracts coefficients with coef() and builds the
+            per-subject linear predictor in Python (see its own docstring).
             The covariate columns are automatically included in the calibration
             data and in the newdata passed to predict().
 
@@ -555,8 +737,17 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
 
     Returns
     -------
-    (predictions_df, adjusted_predictions, z_scores,
-     train_set_index, gam_refit_model_path)
+    SiteTransferResult - unpacks exactly like the original 5-tuple
+        (predictions_df, adjusted_predictions, z_scores,
+         train_set_index, gam_refit_model_path)
+    and additionally exposes, as attributes:
+        .train_set_positions  positions of the calibration subjects within
+                              z_scores / predictions_df (train_set_index holds
+                              df2 LABELS; z_scores is POSITIONAL over site_data)
+        .z_scores_heldout     z_scores with the calibration subjects removed
+        .site_index           index of site_data, for mapping between the spaces
+        .n_requested / .n_realised   calibration size asked for vs returned
+        .converged            whether the adjustment refit converged
     """
  
     # ── Default sampling params (unchanged) ─────────────────────────────────
@@ -584,19 +775,71 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     main_model = Gamlss.load_model(main_model_path)
  
     columns   = x_vals + [y_val]
-    site_data = df2[df2['site'] == new_site]
- 
-    # Filter healthy subjects (unchanged)
+    site_mask = (df2['site'] == new_site)
+    site_data = df2[site_mask].copy()
+    if len(site_data) == 0:
+        raise ValueError(f"No rows in df2 for site '{new_site}'.")
+
+    # FIX (T07): `affected` is documented as covering all of df2, but site_data is a
+    # subset, so _filter_healthy_subjects raised a length mismatch on every
+    # multi-site call that passed the array explicitly. Subset it alongside the data.
+    if affected is not None:
+        affected = np.asarray(affected)
+        if len(affected) == len(df2):
+            affected = pd.Series(affected, index=df2.index)[site_mask].values
+        elif len(affected) != len(site_data):
+            raise ValueError(
+                f"'affected' has length {len(affected)}, which matches neither df2 "
+                f"({len(df2)}) nor the '{new_site}' subset ({len(site_data)})."
+            )
+
+    # FIX (T14/T15): record each row's POSITION within site_data before sampling.
+    # z_scores and predictions_df are positional over site_data while
+    # train_set_index holds df2 labels, and the two cannot be bridged from the
+    # return values alone. A column survives any index reset a sampler performs.
+    #
+    # NOTE: the name must NOT start with '_'. stratified_multifeature_sampling
+    # drops every underscore-prefixed column as a helper on the way out, which
+    # silently ate an earlier '_pos_tmp' and produced a KeyError here.
+    _POS = 'sitepos_tmp'
+    if _POS in site_data.columns:
+        raise ValueError(
+            f"df2 already contains a column named '{_POS}', which site_transfer "
+            f"uses internally for positional bookkeeping. Rename it."
+        )
+    site_data[_POS] = np.arange(len(site_data))
+
+    # Filter healthy subjects
     healthy_samples = _filter_healthy_subjects(
-        site_data, affected=affected, affected_col_name=affected_col_name
+        site_data, affected=affected, affected_col_name=affected_col_name,
+        treat_missing_as_healthy=treat_missing_as_healthy
     )
- 
-    # Apply sampling strategy (unchanged)
+
+    # Apply sampling strategy
     site_sub_data = _apply_sampling_strategy(
         healthy_samples, sample_size, sampling_strategy, sampling_params
     )
     train_set_index = list(site_sub_data.index)
-    site_sub_data   = site_sub_data.reset_index(drop=True)
+    if _POS not in site_sub_data.columns:
+        raise RuntimeError(
+            f"sampling strategy '{sampling_strategy}' dropped the internal "
+            f"'{_POS}' column, so calibration positions cannot be recovered."
+        )
+    train_set_positions = site_sub_data[_POS].to_numpy()
+    site_sub_data       = site_sub_data.drop(columns=[_POS]).reset_index(drop=True)
+
+    # FIX (T12): stratified samplers can return a different count than requested
+    # (max(1, ...) per stratum is a floor, and the top-up only adds). Surface it
+    # rather than leaving the realised n only in a print.
+    n_requested = _resolve_n_samples(healthy_samples, sample_size)
+    n_realised  = len(site_sub_data)
+    if n_realised != n_requested:
+        warnings.warn(
+            f"site_transfer [{new_site}]: requested {n_requested} calibration "
+            f"subjects, strategy '{sampling_strategy}' returned {n_realised}. Use "
+            f"the realised count on any sample-size axis.",
+            RuntimeWarning
+        )
  
     # Print sampling summary (unchanged)
     print(f"Site: {new_site} | Strategy: {sampling_strategy}")
@@ -613,7 +856,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     # ── Prepare data with proxy site label (unchanged) ───────────────────────
     site_data1      = site_data.copy()
-    site_data1      = site_data1.loc[:, columns]
+    site_data1      = site_data1.loc[:, columns]   # drops _pos_tmp by construction
     site_data1['site'] = selected_site
  
     # ── Full-site predictions from main model (unchanged) ────────────────────
@@ -628,6 +871,30 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     site_sub_data1          = site_sub_data.loc[:, calib_cols].copy()
     site_sub_data1['site']  = selected_site
+
+    # FIX (T02): a factor level present when scoring but absent from the calibration
+    # fit gets no coefficient, so adjust_predictions_covariate silently gives those
+    # subjects the REFERENCE level's adjustment. The check has to live here - the
+    # prediction-side function never sees the calibration frame, and the reference
+    # level is by definition the one with no coefficient.
+    if adjustment_covariates:
+        for _c in adjustment_covariates:
+            if not str(_c).isidentifier():
+                raise ValueError(
+                    f"adjustment_covariates must be plain column names; got '{_c}'. "
+                    f"Interactions and I() terms are not supported by the "
+                    f"coefficient parser in adjust_predictions_covariate()."
+                )
+            _calib = set(site_sub_data1[_c].astype(str).str.strip().unique())
+            _all   = set(site_data[_c].astype(str).str.strip().unique())
+            _unseen = _all - _calib
+            if _unseen:
+                raise ValueError(
+                    f"Covariate '{_c}': levels {sorted(_unseen)} appear in the "
+                    f"'{new_site}' data but not in the calibration sample, so they "
+                    f"have no coefficient and would silently receive the reference "
+                    f"level's adjustment. Calibration levels: {sorted(_calib)}."
+                )
  
     new_site_subpred = main_model.predict_all(site_sub_data1, train_data=main_traindata)
  
@@ -655,6 +922,18 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     print(f"Creating adjustment model: {gam_refit_name}")
     print(f"  Adjusting parameters: {params_to_adjust}")
+
+    _unadjusted = [p_ for p_ in param_names if p_ not in params_to_adjust]
+    if _unadjusted and not pin_unadjusted_params:
+        warnings.warn(
+            f"site_transfer [{new_site}]: {_unadjusted} are not in params_to_adjust "
+            f"and will be refit as free constants on the {len(site_sub_data1)} "
+            f"calibration subjects (gamlss defaults them to ~1), discarding the main "
+            f"model's per-subject predictions for them during the fit. The returned "
+            f"values for these parameters are unaffected. Pass "
+            f"pin_unadjusted_params=True to hold them at the main model's values.",
+            RuntimeWarning
+        )
  
     # Covariate terms prepended to the formula, if any
     cov_str = (' + '.join(adjustment_covariates) + ' + ') if adjustment_covariates else ''
@@ -668,11 +947,22 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         r_code = f"model <- gamlss(y ~ {cov_str}1,\n"
  
     for param in param_names[1:]:   # sigma, nu, tau
+        _link = find_link(main_model.model_name, param)
+        _off  = create_offset_term(param, _link, suffix='_pred_temp')
         if param in params_to_adjust:
-            r_code += (
-                f"{param}.formula = ~ {cov_str}"
-                f"{create_offset_term(param, find_link(main_model.model_name, param), suffix='_pred_temp')},\n"
-            )
+            r_code += f"{param}.formula = ~ {cov_str}{_off},\n"
+        elif pin_unadjusted_params:
+            # FIX (T05), OPT-IN. A parameter omitted from params_to_adjust gets no
+            # .formula, so gamlss defaults it to ~1 and fits a free constant on the
+            # calibration subjects, discarding the main model's per-subject values.
+            # '-1 +' suppresses the intercept so the offset alone determines the
+            # parameter, pinning it at the main model's predictions.
+            #
+            # Default is False deliberately. In a SHASH simulation at n=48 the pinned
+            # fit was MORE biased than the free one (-0.063 vs -0.026 on a true 0.600)
+            # with 7/20 replicates failing to converge, so this is not established as
+            # an improvement. Enable only after checking it on your own data.
+            r_code += f"{param}.formula = ~ -1 + {_off},\n"
  
     r_code = r_code.rstrip('\n')
     family  = robjects.r(f"{main_model.model_name}$family")[0]
@@ -680,11 +970,36 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     # ── Fit the refit model (unchanged) ──────────────────────────────────────
     gamlss_model_refit = Gamlss(gam_refit_name, x_vals, y_val)
-    gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
+    try:
+        gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
+    finally:
+        # FIX (T16): cleanup used to be unconditional, so a failed fit left the
+        # {param}_pred_temp vectors in globalenv for the next site to trip over.
+        # predict_all() also leaves m_predicted behind on every call (root cause is
+        # in gamlss_main.predict_all); swept here so it does not accumulate.
+        for _p in param_names:
+            robjects.r(f"if (exists('{_p}_pred_temp')) rm({_p}_pred_temp)")
+        robjects.r("if (exists('m_predicted')) rm(m_predicted)")
+
+    # FIX (T06): the adjustment intercept was used regardless of whether the refit
+    # converged. This must run BEFORE `del gamlss_model_refit`, which removes the R
+    # object (Gamlss.__del__ rm()s any object still carrying its ownership tag).
+    converged = None
+    try:
+        converged = bool(robjects.r(f'{gam_refit_name}$converged')[0])
+    except Exception:
+        pass
+    if converged is False:
+        warnings.warn(
+            f"site_transfer [{new_site}]: adjustment model did not converge in "
+            f"{iterations} RS cycles (n={len(site_sub_data1)}, "
+            f"params={params_to_adjust}). Adjustment intercepts are unreliable; "
+            f"raise `iterations` or exclude this cell.",
+            RuntimeWarning
+        )
  
     # ── Clean up R temp variables (unchanged) ────────────────────────────────
-    for param in param_names:
-        robjects.r(f'rm({param}_pred_temp)')
+    # (temp globals are now removed in the finally block above)
  
     # ── Apply adjustments (covariate-aware version when set) ────────────────
     if adjustment_covariates:
@@ -728,9 +1043,21 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         print(f"✓ Adjustment model saved: {gam_refit_model_path}")
  
     del gamlss_model_refit
- 
-    return (predictions_df, adjusted_predictions, z_scores,
-            train_set_index, gam_refit_model_path)
+
+    # FIX (T14/T15): still a 5-tuple, so every existing
+    #     a, b, c, train_set_index, path = site_transfer(...)
+    # keeps working unchanged. The extra information is exposed as attributes:
+    #     res.train_set_positions -> positions into z_scores / predictions_df
+    #     res.z_scores_heldout    -> z_scores with calibration subjects removed
+    return SiteTransferResult(
+        predictions_df, adjusted_predictions, z_scores,
+        train_set_index, gam_refit_model_path,
+        train_set_positions=train_set_positions,
+        site_index=site_data.index,
+        n_requested=n_requested,
+        n_realised=n_realised,
+        converged=converged,
+    )
 
 
 # ============================================================================
@@ -741,6 +1068,7 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
                        sample_sizes, y_val, x_vals, iterations=100, save_folder=None, 
                        file_name=None, affected=None, affected_col_name='affected',
                        sampling_strategy='stratified_age', sampling_params=None, params_to_adjust=None,
+                       treat_missing_as_healthy=False, pin_unadjusted_params=False,
                        adjustment_covariates=None):
     """
     Perform site transfer for multiple new sites with configurable sampling.
@@ -817,21 +1145,34 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
         print(f"{'='*70}")
         
         
-        predictions_df, adjusted_predictions, z_scores, train_set_index, model_path = site_transfer(
+        _res = site_transfer(
             main_model_path, main_traindata, df2, new_site, selected_site,
             sample_size, y_val, x_vals, iterations, save_folder=models_folder,
             affected=affected, affected_col_name=affected_col_name,
             sampling_strategy=sampling_strategy, sampling_params=sampling_params,
+            treat_missing_as_healthy=treat_missing_as_healthy,
+            pin_unadjusted_params=pin_unadjusted_params,
             params_to_adjust=params_to_adjust,
             adjustment_covariates=adjustment_covariates,   # ← add this line
         )
 
+
+        (predictions_df, adjusted_predictions, z_scores,
+         train_set_index, model_path) = _res
 
         results[new_site] = {
             "unadjusted_predictions": predictions_df,
             "adjusted_predictions": adjusted_predictions,
             "z_scores": z_scores,
             "train_set_index": train_set_index,
+            # FIX (T14/T15): positions into z_scores, and the held-out array, so a
+            # caller never has to reconstruct the mapping from df2 labels.
+            "train_set_positions": _res.train_set_positions,
+            "z_scores_heldout": _res.z_scores_heldout,
+            "site_index": _res.site_index,
+            "n_requested": _res.n_requested,
+            "n_realised": _res.n_realised,
+            "converged": _res.converged,
             "selected_site": selected_site,
             "sample_size": sample_size,
             "sampling_strategy": sampling_strategy,
@@ -1241,7 +1582,8 @@ def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_
     
     data = data.copy()
     num_samples = _resolve_n_samples(data, sample_size)
-    
+    data['_pos_sampler_tmp'] = np.arange(len(data))   # positional bookkeeping (T17)
+
     # Adjust number of bins if we don't have enough samples
     n_bins = min(n_bins, num_samples, len(data))
     
@@ -1270,18 +1612,24 @@ def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_
             sampled = bin_data.sample(n=n_from_bin, random_state=random_state + int(bin_idx))
             sampled_dfs.append(sampled)
     
-    result = pd.concat(sampled_dfs).drop(columns=['_age_bin_temp'])
-    
-    # If we still don't have enough samples (edge case), fill from remaining data
+    result = pd.concat(sampled_dfs)
+
+    # If we still don't have enough samples (edge case), fill from remaining data.
+    # FIX (T17): `~data.index.isin(result.index)` is LABEL based, so with a
+    # duplicated index it evicts every row sharing a label with a selected row and
+    # starves the top-up. Measured before the fix: requesting 130 of 200 returned 84.
+    # Track positions instead.
     if len(result) < num_samples:
         remaining_needed = num_samples - len(result)
-        available = data[~data.index.isin(result.index)].drop(columns=['_age_bin_temp'])
+        avail_mask = np.ones(len(data), dtype=bool)
+        avail_mask[result['_pos_sampler_tmp'].to_numpy()] = False
+        available = data.iloc[avail_mask]
         if len(available) > 0:
-            additional = available.sample(n=min(remaining_needed, len(available)), 
-                                         random_state=random_state)
+            additional = available.sample(n=min(remaining_needed, len(available)),
+                                          random_state=random_state)
             result = pd.concat([result, additional])
-    
-    return result
+
+    return result.drop(columns=['_age_bin_temp', '_pos_sampler_tmp'])
 
 
 def uniform_age_sampling(data, sample_size, age_col='age', jitter_range=2, random_state=42):
@@ -1304,7 +1652,10 @@ def uniform_age_sampling(data, sample_size, age_col='age', jitter_range=2, rando
     num_samples = _resolve_n_samples(data, sample_size)
     
     # Sort by age
-    data_sorted = data.sort_values(age_col).reset_index(drop=True)
+    # FIX (T13): reset_index(drop=True) returned labels 0..n-1, which site_transfer
+    # then saved as train_set_index - labels that look valid in the caller's frame
+    # but point at the wrong rows. .iloc below is positional either way.
+    data_sorted = data.sort_values(age_col)
     
     # Create evenly spaced indices
     indices = np.linspace(0, len(data_sorted) - 1, num_samples).astype(int)
@@ -1357,6 +1708,7 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
     
     data_copy = data.copy()
     num_samples = _resolve_n_samples(data, sample_size)
+    data_copy['_pos_sampler_tmp'] = np.arange(len(data_copy))   # positional (T17)
 
     # Create stratification variable
     strat_parts = []
@@ -1384,7 +1736,12 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
             # Use categorical variables directly
             strat_parts.append(data_copy[col].astype(str))
     
-    data_copy['_strat_group'] = '_'.join([s for s in strat_parts[0]])
+    # FIX (T11): was `'_'.join([s for s in strat_parts[0]])`, which joined EVERY
+    # row's value of the first stratifier into one giant string and assigned that
+    # same constant to every row - so the first column contributed nothing. With
+    # the default stratify_cols=['age','sex'] this collapsed 10 strata to 2 and
+    # stratified on sex alone. Measured: num_samples=1 returned 2 rows, not 10.
+    data_copy['_strat_group'] = strat_parts[0]
     for i in range(1, len(strat_parts)):
         data_copy['_strat_group'] = data_copy['_strat_group'] + '_' + strat_parts[i]
     
@@ -1402,13 +1759,16 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
     
     result = pd.concat(sampled_dfs) if sampled_dfs else data_copy.iloc[:0].copy()
     
-    # If we didn't get enough samples, add more from largest groups
+    # If we didn't get enough samples, add more from largest groups.
+    # FIX (T17): label-based isin starves the top-up on a duplicated index.
     if len(result) < num_samples:
         remaining = num_samples - len(result)
-        available = data_copy[~data_copy.index.isin(result.index)]
+        avail_mask = np.ones(len(data_copy), dtype=bool)
+        avail_mask[result['_pos_sampler_tmp'].to_numpy()] = False
+        available = data_copy.iloc[avail_mask]
         if len(available) > 0:
-            additional = available.sample(n=min(remaining, len(available)), 
-                                         random_state=random_state)
+            additional = available.sample(n=min(remaining, len(available)),
+                                          random_state=random_state)
             result = pd.concat([result, additional])
     
     # Remove helper columns
@@ -1444,11 +1804,16 @@ def _apply_sampling_strategy(data, sample_size, strategy, sampling_params):
     - sample_size (float or int): Fraction of data if 0 < sample_size < 1,
         or absolute number of samples if sample_size >= 1.
     - strategy (str): Sampling strategy name
-    - sampling_params (dict): Parameters for the sampling strategy
+    - sampling_params (dict or None): Parameters for the sampling strategy
     
     Returns:
     - pandas.DataFrame: Sampled data
     """
+    # FIX (T19): `**None` is a TypeError. site_transfer and multisite_transfer
+    # normalise this upstream, so it only bit direct calls to the helper.
+    if sampling_params is None:
+        sampling_params = {}
+
     if strategy == 'random':
         return random_sampling(data, sample_size, **sampling_params)
     elif strategy == 'stratified_age':
@@ -1460,4 +1825,3 @@ def _apply_sampling_strategy(data, sample_size, strategy, sampling_params):
     else:
         raise ValueError(f"Unknown sampling strategy: {strategy}. "
                         f"Choose from: 'random', 'stratified_age', 'uniform_age', 'stratified_multi'")
-
