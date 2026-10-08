@@ -10,7 +10,7 @@ Unlike generic GAMLSS wrappers, this package is **purpose-built for normative mo
 - **Evaluating models** using predictive, calibration, and deviation-based metrics  
 - **Transferring trained models to unseen sites or cohorts** without refitting  
 
-Importantly, **model transfer for GAMLSS-based normative models**—a key requirement in multi-site neuroimaging and clinical studies—has **not previously been supported in standard GAMLSS workflows**. This package introduces explicit support for such transfer, enabling reuse of large reference models while preserving their normative structure.
+Importantly, **model transfer for GAMLSS-based normative models**—a key requirement in multi-site neuroimaging and clinical studies—**extends the offset-based recalibration outlined by Dinga et al. (2021)**, which was demonstrated in R for a single distribution family with only the location and scale adjusted. This package brings transfer to Python and generalises it to any GAMLSS family and link function, to all four distributional parameters (or any subset of them) and to site-level covariates such as field strength, enabling reuse of large reference models while preserving their normative structure.
 
 The framework captures age-dependent, nonlinear, and heteroscedastic population trajectories via smooth, covariate-dependent distributional parameters, while integrating seamlessly with modern Python-based machine-learning, neuroimaging, and data-science pipelines.
 

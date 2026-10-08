@@ -672,6 +672,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                   sampling_strategy='stratified_age', sampling_params=None,
                   params_to_adjust=None,
                   adjustment_covariates=None,
+                  covariate_params=None,
                   treat_missing_as_healthy=False,
                   pin_unadjusted_params=False):
     """
@@ -722,18 +723,54 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             adjust_predictions() is called (scalar intercept).
 
         When set:
-            Refit formula: y ~ field_strength + offset(link(mu_pred))
-            (or whichever columns are listed)
+            The listed columns are added as fixed effects to the formula of
+            every parameter named in `covariate_params` (all adjusted
+            parameters by default). With the default:
+                y             ~ field_strength + offset(link(mu_pred))
+                sigma.formula = ~ field_strength + offset(link(sigma_pred))
+                nu.formula    = ~ field_strength + offset(link(nu_pred))
+                tau.formula   = ~ field_strength + offset(link(tau_pred))
             adjust_predictions_covariate() is called. NOTE: it does NOT use
             predict.gamlss(); it extracts coefficients with coef() and builds the
-            per-subject linear predictor in Python (see its own docstring).
+            per-subject linear predictor in Python (see its own docstring). For
+            any parameter NOT in covariate_params the linear predictor reduces
+            to the intercept, because coef() returns no covariate terms for it.
             The covariate columns are automatically included in the calibration
-            data and in the newdata passed to predict().
+            data used to fit the refit.
 
         Typical use case: pass ['field_strength'] when the calibration pool
         contains subjects scanned at different field strengths and the proxy
         site has a specific field strength (e.g. 3T-only proxy + mixed 1.5T/3T
         calibration subjects).
+    covariate_params : list of str or None, optional
+        Which distribution parameters receive the `adjustment_covariates` terms
+        in their refit formula. Ignored when adjustment_covariates is None.
+
+        When None (default):
+            All adjusted parameters get the covariates, i.e. it behaves as
+            covariate_params = params_to_adjust.
+
+        When set:
+            Only the listed parameters get covariate terms; the rest keep an
+            offset-only formula and therefore receive a plain intercept
+            adjustment. Pass ['mu'] to put the covariate on the location
+            parameter alone:
+                y             ~ field_strength + offset(link(mu_pred))
+                sigma.formula = ~ offset(link(sigma_pred))
+                nu.formula    = ~ offset(link(nu_pred))
+                tau.formula   = ~ offset(link(tau_pred))
+
+        Must be a subset of params_to_adjust: a parameter that is not being
+        adjusted either gets no formula at all or (with
+        pin_unadjusted_params=True) is deliberately pinned to the main model's
+        predictions, so a covariate term on it would be silently discarded.
+        Passing one raises rather than being ignored.
+
+        Note for the scoring-side helpers (z_score_transfer, centiles_transfer,
+        get_transfer_predictions, get_transfer_predictions_and_zscores): they do
+        NOT need this argument. They read coefficients back per parameter with
+        coef(), so which parameters carry covariate terms is recovered from the
+        saved model itself. Only `adjustment_covariates` has to match there.
 
     Returns
     -------
@@ -769,6 +806,23 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             raise ValueError(
                 f"adjustment_covariates columns not found in df2: {missing}. "
                 f"Available: {list(df2.columns)}"
+            )
+
+    # ── Validate covariate_params (shape only; membership checked once the
+    #    model's parameter list is known, further down) ───────────────────────
+    if covariate_params is not None:
+        if isinstance(covariate_params, str):
+            raise TypeError(
+                f"covariate_params must be a list of parameter names, not a bare "
+                f"string. Did you mean ['{covariate_params}']?"
+            )
+        covariate_params = list(covariate_params)
+        if not adjustment_covariates:
+            warnings.warn(
+                f"site_transfer [{new_site}]: covariate_params={covariate_params} "
+                f"was passed but adjustment_covariates is None, so there are no "
+                f"covariate terms to place. covariate_params is ignored.",
+                RuntimeWarning
             )
  
     # ── Load main model (unchanged) ──────────────────────────────────────────
@@ -852,6 +906,8 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
               f"[{site_sub_data[age_col].min():.1f}, {site_sub_data[age_col].max():.1f}]")
     if adjustment_covariates:
         print(f"  Adjustment covariates:           {adjustment_covariates}")
+        print(f"  Covariates applied to params:    "
+              f"{covariate_params if covariate_params is not None else 'all adjusted'}")
     print()
  
     # ── Prepare data with proxy site label (unchanged) ───────────────────────
@@ -909,6 +965,34 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             raise ValueError(
                 f"Parameter '{p}' not available in model. Available: {param_names}"
             )
+
+    # ── Resolve covariate_params ─────────────────────────────────────────────
+    # Default: every adjusted parameter carries the covariate terms. A parameter
+    # outside params_to_adjust either gets no .formula at all or is pinned by
+    # pin_unadjusted_params, so a covariate term on it would be discarded
+    # without trace - reject instead of silently dropping it.
+    if adjustment_covariates:
+        if covariate_params is None:
+            covariate_params = list(params_to_adjust)
+        else:
+            _bad = [p for p in covariate_params if p not in param_names]
+            if _bad:
+                raise ValueError(
+                    f"covariate_params entries not available in model: {_bad}. "
+                    f"Available: {param_names}"
+                )
+            _not_adjusted = [p for p in covariate_params
+                             if p not in params_to_adjust]
+            if _not_adjusted:
+                raise ValueError(
+                    f"covariate_params {_not_adjusted} are not in params_to_adjust "
+                    f"({list(params_to_adjust)}). A parameter that is not being "
+                    f"adjusted gets no covariate coefficient applied, so the term "
+                    f"would be silently discarded. Add them to params_to_adjust or "
+                    f"drop them from covariate_params."
+                )
+    else:
+        covariate_params = []
  
     # ── Push calibration predictions as R temp variables (unchanged) ─────────
     for param in param_names:
@@ -922,6 +1006,8 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     print(f"Creating adjustment model: {gam_refit_name}")
     print(f"  Adjusting parameters: {params_to_adjust}")
+    if adjustment_covariates:
+        print(f"  Covariate terms on:   {covariate_params}")
 
     _unadjusted = [p_ for p_ in param_names if p_ not in params_to_adjust]
     if _unadjusted and not pin_unadjusted_params:
@@ -935,22 +1021,35 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             RuntimeWarning
         )
  
-    # Covariate terms prepended to the formula, if any
-    cov_str = (' + '.join(adjustment_covariates) + ' + ') if adjustment_covariates else ''
- 
+    # Covariate terms are added per parameter, controlled by covariate_params
+    # (resolved above; defaults to every adjusted parameter, empty when
+    # adjustment_covariates is None). FIX (T20): cov_str used to be spliced
+    # unconditionally into every parameter's formula with no way to restrict it,
+    # so e.g. field_strength always picked up its own fitted coefficient in
+    # sigma.formula and was applied as a per-subject sigma adjustment via
+    # adjust_predictions_covariate's coefficient loop - silently, since that
+    # function just consumes whatever coef() returns per parameter.
+    _cov_terms = ' + '.join(adjustment_covariates) if adjustment_covariates else ''
+
+    def _cov_str(param):
+        """Covariate prefix for this parameter's formula ('' if it gets none)."""
+        return f"{_cov_terms} + " if (_cov_terms and param in covariate_params) else ''
+
     if 'mu' in params_to_adjust:
         r_code = (
-            f"model <- gamlss(y ~ {cov_str}"
+            f"model <- gamlss(y ~ {_cov_str('mu')}"
             f"{create_offset_term('mu', find_link(main_model.model_name, 'mu'), suffix='_pred_temp')},\n"
         )
     else:
-        r_code = f"model <- gamlss(y ~ {cov_str}1,\n"
- 
+        # mu is not being adjusted, so it cannot be in covariate_params either
+        # (rejected above) - the base formula is a bare intercept.
+        r_code = f"model <- gamlss(y ~ 1,\n"
+
     for param in param_names[1:]:   # sigma, nu, tau
         _link = find_link(main_model.model_name, param)
         _off  = create_offset_term(param, _link, suffix='_pred_temp')
         if param in params_to_adjust:
-            r_code += f"{param}.formula = ~ {cov_str}{_off},\n"
+            r_code += f"{param}.formula = ~ {_cov_str(param)}{_off},\n"
         elif pin_unadjusted_params:
             # FIX (T05), OPT-IN. A parameter omitted from params_to_adjust gets no
             # .formula, so gamlss defaults it to ~1 and fits a free constant on the
@@ -1069,7 +1168,7 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
                        file_name=None, affected=None, affected_col_name='affected',
                        sampling_strategy='stratified_age', sampling_params=None, params_to_adjust=None,
                        treat_missing_as_healthy=False, pin_unadjusted_params=False,
-                       adjustment_covariates=None):
+                       adjustment_covariates=None, covariate_params=None):
     """
     Perform site transfer for multiple new sites with configurable sampling.
     
@@ -1094,6 +1193,11 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - params_to_adjust (list, optional): List of parameters to fit and adjust.
         If None (default), fits and adjusts all available parameters.
     - adjustment_covariates (list of str or None, optional): Covariates to include in GAM refit.
+    - covariate_params (list of str or None, optional): Which distribution
+        parameters receive the covariate terms. If None (default), all adjusted
+        parameters do. Pass ['mu'] for the location parameter only. Must be a
+        subset of params_to_adjust. Ignored when adjustment_covariates is None.
+        See site_transfer for details.
 
     Returns:
     - dict: Dictionary with results for each new site
@@ -1153,7 +1257,8 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             treat_missing_as_healthy=treat_missing_as_healthy,
             pin_unadjusted_params=pin_unadjusted_params,
             params_to_adjust=params_to_adjust,
-            adjustment_covariates=adjustment_covariates,   # ← add this line
+            adjustment_covariates=adjustment_covariates,
+            covariate_params=covariate_params,
         )
 
 
@@ -1178,6 +1283,10 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             "sampling_strategy": sampling_strategy,
             "sampling_params": sampling_params,
             "params_to_adjust": params_to_adjust,
+            # Recorded so the scoring-side helpers can be called with the same
+            # adjustment_covariates the refit was fitted with.
+            "adjustment_covariates": adjustment_covariates,
+            "covariate_params": covariate_params,
             "gam_refit_model_path": model_path
         }
     

@@ -66,11 +66,14 @@ grdevices.dev_off()
 
 **Q: How do I handle new sites?**
 
-A: Use the site transfer functionality:
+A: Use the site transfer function in `site_transfer_utils` (it is a module-level function, not a method of `Gamlss`):
 ```python
-# Built into your package
-model.site_transfer(new_site_data)
+from gamlss_python.site_transfer_utils import site_transfer
+
+result = site_transfer(main_model_path, main_traindata, new_data, new_site,
+                       selected_site, sample_size=20, y_val=y_val, x_vals=x_vals)
 ```
+See the function's docstring for the sampling strategy, `params_to_adjust` and `adjustment_covariates` options.
 
 ## Model Selection
 
