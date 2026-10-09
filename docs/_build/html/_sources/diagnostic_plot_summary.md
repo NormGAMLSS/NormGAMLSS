@@ -95,6 +95,9 @@ When running diagnostic plots, GAMLSS provides summary statistics for the quanti
 
 ### Coefficient of Kurtosis
 **Ideal value**: ≈ 3 (normal distribution)
+
+*Note:* this is R's plain kurtosis. The `Kurtosis` metric from `evaluate()` is *excess*
+kurtosis (kurtosis − 3), so its target is ≈ 0.
 **Interpretation**:
 - Values > 3: Heavy-tailed (more extreme values)
 - Values < 3: Light-tailed (fewer extreme values)

@@ -490,8 +490,9 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
     if use_multiprocessing:
         logging.info(f"Using {num_cores} cores for multiprocessing")
 
-    # Extract func_name if evaluation is requested
-    if eval_data is not None:
+    # Extract func_name if evaluation is requested (a func_name passed in is
+    # respected, as in run_multiple_formula_models / run_models_with_permutation)
+    if eval_data is not None and func_name is None:
         func_name = extract_func_name_from_model(create_model_func)
         logging.info(f"Detected distribution family: {func_name}")
 
@@ -602,13 +603,19 @@ def extract_func_name_from_model(create_model_func):
         # Get the source code of the create_model_func
         source = inspect.getsource(create_model_func)
         
-        # Use regex to find family = SOMETHING()
-        pattern = r'family\s*=\s*([A-Z]+)\s*\(\)'
+        # Use regex to find family = NAME( ... ). Family names can contain lower
+        # case and digits (SHASHo, SHASHo2, BCCGo, exGAUS) and may take arguments,
+        # e.g. SHASH(mu.link = "identity"); the old [A-Z]+\(\) pattern missed all
+        # of these and silently fell back to SHASH.
+        pattern = r'family\s*=\s*([A-Za-z][A-Za-z0-9._]*)\s*\('
         match = re.search(pattern, source)
-        
+
         if match:
             return match.group(1)
         else:
+            logging.warning("Could not detect the distribution family from "
+                            "create_model_func; falling back to 'SHASH'. Pass "
+                            "func_name explicitly if the model uses another family.")
             return 'SHASH'  # Default fallback
             
     except Exception as e:

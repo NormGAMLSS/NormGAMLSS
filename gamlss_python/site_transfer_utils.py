@@ -11,6 +11,8 @@ import os
 import pickle
 from tqdm import tqdm
 import warnings
+import re
+import functools
 
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
 
@@ -23,10 +25,8 @@ grdevices = importr('grDevices')
 rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 # Import from other modules (adjust path as needed)
-from gamlss_python.gamlss_main import Gamlss
+from gamlss_python.gamlss_main import Gamlss, _is_healthy_label, _check_unclear_healthy_labels
 
-# Set R library path
-os.environ["R_LIBS_USER"] = "/usr/local/lib/R/site-library"
 
 
 # ============================================================================
@@ -66,7 +66,10 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
 
     Supports:
     - Binary masking: 0 (healthy), 1 (affected)
-    - String matching: case-insensitive 'healthy' in string (but not 'not healthy')
+    - Healthy labels: the whole string is one of HEALTHY_LABELS in gamlss_main,
+      any case ('healthy', 'healthy control(s)', 'control(s)'). Other labels that
+      mention 'healthy' or 'control' (e.g. 'healthy subject', 'unhealthy') raise
+      a ValueError asking to rename them
 
     'None' sentinel vs. genuinely missing status
     ----------------------------------------------
@@ -156,20 +159,14 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
                 f"calling, or pass a string/boolean status column instead."
             )
     
-    # Case 3: String matching - case-insensitive 'healthy' but not 'not healthy'
+    # Case 3: String labels - the whole label must be one of HEALTHY_LABELS;
+    # labels that only look like one (e.g. 'healthy subject') raise an error
     if affected_series.dtype == object or pd.api.types.is_string_dtype(affected_series):
+        _check_unclear_healthy_labels(affected_series)
         string_mask = affected_series.notna()
         for idx in affected_series[string_mask].index:
-            val = str(affected_series[idx]).lower().strip()
-            # Check if 'healthy' is in the string but 'not' is not before 'healthy'
-            if 'healthy' in val:
-                # Find position of 'healthy'
-                healthy_pos = val.find('healthy')
-                # Check if 'not' appears before 'healthy'
-                not_pos = val.find('not')
-                # Only mark as healthy if 'not' doesn't appear before 'healthy'
-                if not_pos == -1 or not_pos > healthy_pos:
-                    healthy_mask[idx] = True
+            if _is_healthy_label(affected_series[idx]):
+                healthy_mask[idx] = True
     
     # Combine all masks
     healthy_mask = healthy_mask | explicit_none_mask   # always - documented sentinel
@@ -210,6 +207,22 @@ def create_offset_term(param, link, suffix="_pred"):
         raise ValueError(f"Unsupported link function: {link}")
 
 
+def apply_link(value, link):
+    """Apply the link function (response scale -> linear-predictor scale)."""
+    if link == "identity":
+        return value
+    elif link == "log":
+        return np.log(value)
+    elif link == "logit":
+        return np.log(value / (1 - value))
+    elif link == "inverse":
+        return 1 / value
+    elif link == "sqrt":
+        return np.sqrt(value)
+    else:
+        raise ValueError(f"Unsupported link function: {link}")
+
+
 def apply_inverse_link(value, link):
     """Apply inverse link function."""
     if link == "identity":
@@ -231,6 +244,51 @@ def get_coef(model_name, param):
     return robjects.r[model_name].rx2(f'{param}.coefficients')[0]
 
 
+def _adjusted_params_in_refit(gam_refit_name):
+    """
+    Return the parameters that site_transfer() actually adjusted in this
+    refit model, read from the model itself.
+
+    A parameter was adjusted when its refit formula contains the offset of the
+    main model's prediction AND has an estimated intercept. The other two
+    shapes site_transfer() writes are not adjustments:
+      - left out of params_to_adjust: no formula given, so gamlss fits a free
+        constant (~1, no offset) on the calibration subjects;
+      - pinned (pin_unadjusted_params=True): ~ -1 + offset(...), no coefficient.
+    Treating either as an adjustment applies a meaningless value (a free
+    constant is the calibration sample's own level, not a shift).
+    """
+    flags = robjects.r(f"""
+        sapply({gam_refit_name}$parameters, function(p) {{
+            f <- paste(deparse(formula({gam_refit_name}, what = p)), collapse = " ")
+            grepl("offset(", f, fixed = TRUE) && length(coef({gam_refit_name}, what = p)) > 0
+        }})
+    """)
+    params = list(robjects.r(f"{gam_refit_name}$parameters"))
+    return [p for p, f in zip(params, flags) if bool(f)]
+
+
+def _resolve_params_to_adjust(gam_refit_name, params_to_adjust):
+    """
+    None -> the parameters the refit model actually adjusted. An explicit list
+    is checked against the same set, so a parameter that was refit as a free
+    constant (or pinned) is never applied as if it were an adjustment.
+    """
+    adjusted = _adjusted_params_in_refit(gam_refit_name)
+    if params_to_adjust is None:
+        return adjusted
+    not_adjusted = [p for p in params_to_adjust if p not in adjusted]
+    if not_adjusted:
+        raise ValueError(
+            f"params_to_adjust={list(params_to_adjust)} includes {not_adjusted}, "
+            f"which the adjustment model '{gam_refit_name}' did not adjust (they "
+            f"were refit as free constants or pinned). Parameters it adjusted: "
+            f"{adjusted}. Pass the same params_to_adjust used in site_transfer, "
+            f"or leave it as None to read it from the model."
+        )
+    return list(params_to_adjust)
+
+
 def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     """
     Adjust predictions using a GAM refit model already loaded in R environment.
@@ -248,8 +306,10 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     Parameters:
     - predictions (pandas.DataFrame): DataFrame with original predictions on response scale
     - gam_refit_name (str): Name of the GAM refit model in R environment
-    - params_to_adjust (list, optional): List of parameters to adjust. 
-        If None, adjusts all available parameters.
+    - params_to_adjust (list, optional): List of parameters to adjust.
+        If None, adjusts the parameters the refit model actually adjusted
+        (read from the model, see _adjusted_params_in_refit). An explicit list
+        must be a subset of those.
     
     Returns:
     - pandas.DataFrame: Adjusted predictions on response scale
@@ -261,16 +321,31 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     available_params = robjects.r(f"{gam_refit_name}$parameters")
     param_names = list(available_params)
     
-    # If None, adjust all parameters (default behavior)
-    if params_to_adjust is None:
-        params_to_adjust = param_names
+    # None -> the parameters the refit actually adjusted. It used to mean "every
+    # parameter in the refit", which applied a free-constant (params_to_adjust
+    # subset) refit's raw sigma/nu/tau as if it were an adjustment, and crashed
+    # on pinned parameters (they have no coefficient).
+    params_to_adjust = _resolve_params_to_adjust(gam_refit_name, params_to_adjust)
 
-    for param in params_to_adjust:  # Changed from param_names to params_to_adjust
+    for param in params_to_adjust:
         if param not in param_names:
             print(f"Warning: {param} not in model parameters, skipping")
             continue
 
         link = find_link(gam_refit_name, param)
+
+        # A refit fitted with adjustment_covariates has covariate coefficients
+        # next to the intercept. Using the intercept alone gives every subject
+        # the reference level's adjustment, silently - refuse instead.
+        _coef_names = list(robjects.r(f'names(coef({gam_refit_name}, what="{param}"))'))
+        _extra = [c for c in _coef_names if c != '(Intercept)']
+        if _extra:
+            raise ValueError(
+                f"The adjustment model '{gam_refit_name}' was fitted with covariate "
+                f"terms for '{param}' ({_extra}). Pass the same adjustment_covariates "
+                f"used in site_transfer (per-subject adjustment); the scalar intercept "
+                f"alone would give every subject the reference level's adjustment."
+            )
         intercept = get_coef(gam_refit_name, param)
         
         # Get the predicted values (on response scale)
@@ -395,10 +470,6 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     return adjusted_predictions
 
 
-# ============================================================================
-# NEW FUNCTION — add to site_transfer_utils.py below adjust_predictions()
-# ============================================================================
- 
 def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
                                   params_to_adjust=None):
     """
@@ -419,14 +490,17 @@ def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
     For inverse:    mu_adj = 1 / (1/mu_pred + lp)
  
     where lp = beta_0 + beta_1 * covariate_i per subject.
+
+    params_to_adjust: None -> the parameters the refit actually adjusted (read
+    from the model); an explicit list must be a subset of those.
     """
     adjusted_predictions = predictions.copy()
  
     available_params = robjects.r(f"{gam_refit_name}$parameters")
     param_names = list(available_params)
  
-    if params_to_adjust is None:
-        params_to_adjust = param_names
+    # None -> parameters the refit actually adjusted (see adjust_predictions).
+    params_to_adjust = _resolve_params_to_adjust(gam_refit_name, params_to_adjust)
  
     # Sort column names longest-first so longer names are matched before
     # shorter prefix names when parsing R coefficient names.
@@ -452,6 +526,27 @@ def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
         # e.g. "field_strength3 Tesla MRI" for col="field_strength", level="3 Tesla MRI"
         per_subject_lp = np.full(len(covariate_data),
                                  coef_dict.get('(Intercept)', 0.0))
+
+        # Every value of a factor covariate must be a level the refit knows.
+        # gamlss stores the full level set (reference level included) in
+        # {param}.xlevels, so this catches misspelt or unseen values - including
+        # a misspelt reference level, which would otherwise silently receive the
+        # reference adjustment. A known level that is simply absent from these
+        # rows is fine (e.g. a single-level centile grid, or a 1.5T-only subset).
+        _xlev = robjects.r(f'{gam_refit_name}${param}.xlevels')
+        _xlev_names = list(_xlev.names) if _xlev.names is not robjects.NULL else []
+        for _col, _levels in zip(_xlev_names, _xlev):
+            if _col in covariate_data.columns:
+                _allowed = {str(v).strip() for v in _levels}
+                _seen = set(covariate_data[_col].astype(str).str.strip().unique())
+                _unknown = _seen - _allowed
+                if _unknown:
+                    raise ValueError(
+                        f"Covariate '{_col}' has values {sorted(_unknown)} that the "
+                        f"adjustment model '{gam_refit_name}' was not fitted with "
+                        f"(known levels: {sorted(_allowed)}); they have no coefficient "
+                        f"and would silently receive the reference level's adjustment."
+                    )
  
         for coef_name, coef_val in coef_dict.items():
             if coef_name == '(Intercept)':
@@ -472,12 +567,8 @@ def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
                     level_val = coef_name[len(col):]
                     mask = (covariate_data[col].astype(str).str.strip()
                             == level_val.strip())
-                    if not mask.any():
-                        raise ValueError(
-                            f"Coefficient '{coef_name}' matched column '{col}' but "
-                            f"level '{level_val}' matches no rows. Levels present: "
-                            f"{sorted(covariate_data[col].astype(str).unique())}"
-                        )
+                    # No rows at this level is legitimate here (validated against
+                    # {param}.xlevels above); the term then adds 0 to every row.
                     per_subject_lp += mask.values.astype(float) * coef_val
                     matched = True
                     break
@@ -661,11 +752,49 @@ class SiteTransferResult(tuple):
 # Main Site Transfer Function
 # ============================================================================
 
+def _model_name_in_rds(file_path):
+    """R object name Gamlss.load_model() will bind this .rds file to (same rule)."""
+    if not file_path.endswith('.rds'):
+        file_path += '.rds'
+    call = robjects.r(
+        f'paste(deparse(readRDS("{file_path}")$call), collapse=" ")')[0]
+    match = re.search(r'data\s*=\s*(\w+)_traindata', call)
+    return match.group(1) if match else "unknown_model"
+
+
+def _preserve_loaded_main_model(func):
+    """
+    site_transfer() loads the main model with Gamlss.load_model(), which binds
+    it to a fixed R name taken from the file. That overwrote any model the
+    caller already had loaded (or fitted) under that name, and the internal
+    instance's cleanup then removed it from R, leaving the caller's Gamlss
+    object pointing at nothing ("object ... not found").
+
+    This keeps a copy of any existing R object with that name and puts it back
+    afterwards - also when the transfer raises - so the session is left as it
+    was found. If nothing was loaded under that name, nothing changes.
+    """
+    @functools.wraps(func)
+    def wrapper(main_model_path, *args, **kwargs):
+        name = _model_name_in_rds(main_model_path)
+        keep = f".gamlss_py_keep_{name}"
+        existed = bool(robjects.r(f"exists('{name}')")[0])
+        if existed:
+            robjects.r(f"{keep} <- {name}")
+        try:
+            return func(main_model_path, *args, **kwargs)
+        finally:
+            if existed:
+                robjects.r(f"{name} <- {keep}; rm({keep})")
+    return wrapper
+
+
 # ============================================================================
 # Per-site worker used internally by multisite_transfer(). Can also be
 # called directly for a single-site transfer.
 # ============================================================================
  
+@_preserve_loaded_main_model
 def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                   sample_size, y_val, x_vals, iterations=100, save_folder=None,
                   affected=None, affected_col_name='affected',
@@ -1424,8 +1553,9 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - train_data (pandas.DataFrame): DataFrame with training data
     - centiles (list): List of centiles to calculate (default=[3,10,25,50,75,90,97])
     - func_name (str): Distribution type (default='SHASH')
-    - params_to_adjust (list, optional): Which parameters were adjusted
-        If None (default), adjusts all available parameters.
+    - params_to_adjust (list, optional): Which parameters were adjusted.
+        If None (default), read from the adjustment model (the parameters
+        site_transfer actually adjusted).
     - adjustment_covariates : list of str or None, optional
         See z_score_transfer for description.
 
@@ -1517,8 +1647,9 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data,
     - test_data (pandas.DataFrame): DataFrame with test data
     - train_data (pandas.DataFrame): DataFrame with training data
     - func_name (str): Distribution type (default='SHASH')
-    - params_to_adjust (list, optional): Which parameters were adjusted
-        If None (default), adjusts all available parameters.
+    - params_to_adjust (list, optional): Which parameters were adjusted.
+        If None (default), read from the adjustment model (the parameters
+        site_transfer actually adjusted).
     - adjustment_covariates : list of str or None, optional
         Column names in test_data used as covariates in the adj model.
         Example: ['field_strength']
@@ -1577,8 +1708,9 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
     - test_data (pandas.DataFrame): Test data
     - train_data (pandas.DataFrame): Training data
     - transform (bool): Whether to apply transformations
-    - params_to_adjust (list, optional): Which parameters were adjusted
-        If None (default), adjusts all available parameters.
+    - params_to_adjust (list, optional): Which parameters were adjusted.
+        If None (default), read from the adjustment model (the parameters
+        site_transfer actually adjusted).
     - adjustment_covariates : list of str or None, optional
         Column names in test_data used as covariates in the adj model.
         Example: ['field_strength']
@@ -1597,8 +1729,12 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
     gam_refit_name  = gam_refit_model.model_name
  
     try:
+        # The adjustment is defined on the response scale, so always predict
+        # there, adjust, and only then move to the link scale if asked. (Passing
+        # transform through used to feed link-scale values into the response-
+        # scale adjustment, e.g. log(sigma) * exp(b0) instead of log(sigma*exp(b0)).)
         predictions = main_model.predict_all(test_data, train_data,
-                                              transform=transform)
+                                              transform=True)
  
         if adjustment_covariates:
             covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
@@ -1609,6 +1745,13 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
             adjusted = adjust_predictions(
                 predictions, gam_refit_name, params_to_adjust=params_to_adjust
             )
+
+        if not transform:
+            for col in adjusted.columns:
+                if col.endswith('_pred'):
+                    param = col[:-len('_pred')]
+                    adjusted[col] = apply_link(
+                        adjusted[col].values, find_link(main_model.model_name, param))
  
         return adjusted
     finally:
@@ -1627,8 +1770,9 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
     - train_data (pandas.DataFrame): Training data
     - func_name (str): Distribution type (for z-scores)
     - transform (bool): Whether to apply transformations
-    - params_to_adjust (list, optional): Which parameters were adjusted
-        If None (default), adjusts all available parameters.
+    - params_to_adjust (list, optional): Which parameters were adjusted.
+        If None (default), read from the adjustment model (the parameters
+        site_transfer actually adjusted).
     - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model.
         Example: ['field_strength']
         When None (default): uses scalar adjust_predictions (original behaviour).
@@ -1646,8 +1790,10 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
     gam_refit_name  = gam_refit_model.model_name
  
     try:
+        # Adjust and score on the response scale (see get_transfer_predictions);
+        # only the returned predictions follow `transform`.
         predictions = main_model.predict_all(test_data, train_data,
-                                              transform=transform)
+                                              transform=True)
  
         if adjustment_covariates:
             covariate_data = test_data[adjustment_covariates].reset_index(drop=True)
@@ -1662,6 +1808,15 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
         z_scores = calculate_z_score_transfer(
             adjusted, test_data, main_model.y_val, func_name
         )
+
+        if not transform:
+            adjusted = adjusted.copy()
+            for col in adjusted.columns:
+                if col.endswith('_pred'):
+                    param = col[:-len('_pred')]
+                    adjusted[col] = apply_link(
+                        adjusted[col].values, find_link(main_model.model_name, param))
+
         return adjusted, z_scores
     finally:
         del gam_refit_model

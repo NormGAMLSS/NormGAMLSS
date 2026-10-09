@@ -83,11 +83,13 @@ cd GAMLSS-python
 
 #### 2. Install the package
 ```bash
-pip install -e .
+pip install -e . --no-deps
 ```
 
+`--no-deps` keeps pip from changing the package versions already in your environment.
+
 **Prerequisites:**
-- Python 3.8+ with `rpy2` already installed
+- Python 3.10 (the tested version) with `rpy2` 3.5.x already installed
 - R 4.1.2+ installed on your system
 - R `gamlss` package installed
 
@@ -118,8 +120,8 @@ model = Gamlss(
 model.fit(
   r_code="""
   model <- gamlss(
-    y ~ pb(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
-    sigma.formula = ~ pb(age) + re(random=~1|as.factor(site)),
+    y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)),
+    sigma.formula = ~ pvc(age) + re(random=~1|as.factor(site)),
     nu.formula = ~ 1,
     tau.formula = ~ 1,
     family = SHASH(),
@@ -141,7 +143,7 @@ model.save_model("model.rds")
 loaded_model = Gamlss.load_model("model.rds")
 ```
 
-For more detailed usage and examples, please refer to the [Notion GAMLSS Documentation](https://www.notion.so/Documentation-of-GAMLSS-python-package-e0f3230be6f745c1940da228af859977/) and examples in the file quick_module_use.ipynb
+For more detailed usage and examples, please refer to the [documentation](https://nsharma3150.github.io/GAMLSS-python/intro.html). The project website is [NormGAMLSS](https://nsharma3150.github.io/normgamlss-site/).
 
 ## Features
 - Fit GAMLSS models using various distributions and link functions

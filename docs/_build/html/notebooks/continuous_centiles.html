@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -415,8 +416,9 @@ document.write(`
             Dictionary mapping column name to display label for x-axis</p>
 <p>        <strong>y_axis</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Name of y-axis variable (defaults to model’s y_val)</p>
-<p>        <strong>affected</strong> : <em><strong>numpy.ndarray</strong></em>, <em>optional</em> <br>
-            Array indicating affected status</p>
+<p>        <strong>affected</strong> : <em><strong>array-like or pandas.Series</strong></em>, <em>optional</em> <br>
+            Array indicating affected status <br>
+            <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, NaN and the healthy labels (<code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control(s)'</span></code>, <code class="docutils literal notranslate"><span class="pre">'control(s)'</span></code>, any case) are drawn as Controls; every other label is drawn as its own group. Labels that mention ‘healthy’ or ‘control’ but are not on this list (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>, <code class="docutils literal notranslate"><span class="pre">'unhealthy'</span></code>) raise an error asking you to rename them.</p>
 <p>        <strong>additional_global_vars</strong> : <em><strong>list</strong></em>, <em>optional</em> <br>
             Column names for global stats calculation</p>
 <p>        <strong>figsize</strong> : <em><strong>tuple</strong></em>, <em>optional</em> <br>
@@ -459,7 +461,7 @@ document.write(`
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>site: user provided = ESZYC
 </pre></div>
 </div>
-<img alt="../_images/deb8610191ae116fe35d6908e0cf916dce12da48d65fc92cf2432d907efc9fe8.png" src="../_images/deb8610191ae116fe35d6908e0cf916dce12da48d65fc92cf2432d907efc9fe8.png" style="width: 1396px; height: 1528px;" />
+<img alt="../_images/c9f90be02c2bb8692e84e3aec853dec6277fb2d8f26ea382d35383f8ee78b8db.png" src="../_images/c9f90be02c2bb8692e84e3aec853dec6277fb2d8f26ea382d35383f8ee78b8db.png" style="width: 1396px; height: 1528px;" />
 </div>
 </div>
 <div class="cell config_scroll_outputs docutils container">
@@ -484,7 +486,7 @@ Affected distribution after filtering:
 (array([&#39;Dementia&#39;, &#39;MDD&#39;, &#39;None&#39;, &#39;Schizo&#39;], dtype=object), array([ 3,  4, 47,  4]))
 </pre></div>
 </div>
-<img alt="../_images/659dda9704b4c12b27a4c37829b7561faf3df97edf3802f6f7f793a761dea5df.png" src="../_images/659dda9704b4c12b27a4c37829b7561faf3df97edf3802f6f7f793a761dea5df.png" style="width: 1396px; height: 1528px;" />
+<img alt="../_images/5a3a19d4d2632a0414930928d5c80dcd0352bd65379d2ce47704e7c1bd32bf8b.png" src="../_images/5a3a19d4d2632a0414930928d5c80dcd0352bd65379d2ce47704e7c1bd32bf8b.png" style="width: 1396px; height: 1528px;" />
 </div>
 </div>
 </section>

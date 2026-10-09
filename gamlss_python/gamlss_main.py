@@ -302,6 +302,69 @@ def _ensure_pvc_fixed_df_prediction_patch():
     _ensure_pvc_fixed_df_prediction_patch._installed = True
 
 
+# Status strings that mean "healthy control". The WHOLE label must be one of
+# these (ignoring case, surrounding spaces and '_'), so 'Healthy', 'HEALTHY' and
+# 'healthy_control' match, while 'unhealthy', 'non-healthy' or 'not healthy' do
+# not (a substring test let all of those through).
+HEALTHY_LABELS = ('healthy', 'healthy control', 'healthy controls', 'control', 'controls')
+
+
+def _is_healthy_label(value):
+    """True if a status value is a string in HEALTHY_LABELS (whole label, any case)."""
+    if not isinstance(value, str):
+        return False
+    return ' '.join(value.replace('_', ' ').lower().split()) in HEALTHY_LABELS
+
+
+def _check_unclear_healthy_labels(values):
+    """
+    Raise a ValueError if any status label mentions 'healthy' or 'control' but
+    is not in HEALTHY_LABELS (e.g. 'healthy subject', 'HealthyControl',
+    'unhealthy'). Such rows would otherwise be left out of the healthy group
+    without notice, so the user has to rename them first.
+    """
+    unclear = {}
+    for v in values:
+        if isinstance(v, str) and not _is_healthy_label(v):
+            words = ' '.join(v.replace('_', ' ').lower().split())
+            if 'healthy' in words or 'control' in words:
+                unclear[v] = unclear.get(v, 0) + 1
+    if unclear:
+        found = ', '.join(f"'{k}' ({n} row{'s' if n != 1 else ''})" for k, n in unclear.items())
+        raise ValueError(
+            f"Unclear affected-status label(s): {found}. They mention 'healthy' or "
+            f"'control' but are not an accepted healthy label, so it is not clear "
+            f"whether these subjects are healthy. Rename them before calling: "
+            f"healthy subjects to 'None' or one of {list(HEALTHY_LABELS)} (any case; "
+            f"'_' counts as a space), and affected subjects to a condition name that "
+            f"does not contain 'healthy' or 'control' (e.g. 'MDD', 'patient')."
+        )
+
+
+def _controls_as_none(affected):
+    """
+    For the plotting methods only: map every label that means "healthy
+    control" to the string 'None', the label the plots draw as Controls.
+
+    Controls are NaN/None, the string 'None', and the labels in HEALTHY_LABELS
+    (e.g. 'healthy', 'Healthy Control') - the same string rule
+    _filter_healthy_subjects uses.
+    Every other label is kept as its own group. Labels that mention 'healthy'
+    or 'control' but are not in HEALTHY_LABELS raise a ValueError. Returns the
+    same kind of container it was given (a Series keeps its index).
+    """
+    _check_unclear_healthy_labels(np.asarray(affected, dtype=object).ravel())
+    def is_control(v):
+        if v is None or (isinstance(v, float) and np.isnan(v)) or v is pd.NA:
+            return True
+        return str(v).lower().strip() == 'none' or _is_healthy_label(v)
+
+    if isinstance(affected, pd.Series):
+        return affected.astype(object).map(lambda v: 'None' if is_control(v) else v)
+    arr = np.asarray(affected, dtype=object)
+    return np.array(['None' if is_control(v) else v for v in arr], dtype=object)
+
+
 class Gamlss:
     def __init__(self, model_name, x_vals, y_val):
         """
@@ -578,7 +641,8 @@ class Gamlss:
                     use_transfer=False, gam_refit_path=None,
                     plot_scatter=True, show_calibration_band=False,
                     panels='both',
-                    point_color=None, save_pdf=False, ax=None):
+                    point_color=None, save_pdf=False, ax=None,
+                    params_to_adjust=None, adjustment_covariates=None):
         """
         Plot z-scores with reference lines at +/-1.96 and 0. By default,
         produces two independent figures: z-scores against x_var, and
@@ -638,6 +702,13 @@ class Gamlss:
             combined subplot grid) -- each keeps its own natural size
             exactly as it would alone, and they're simply displayed one
             after another.
+        - params_to_adjust (list of str or None, optional): Parameters the transfer
+            adjusted. Only used if use_transfer=True. If None (default), read from
+            the adjustment model itself; if given, must match site_transfer's.
+        - adjustment_covariates (list of str or None, optional): Covariate columns the
+            transfer was fitted with (site_transfer's adjustment_covariates). Only
+            used if use_transfer=True; required when the adjustment model has
+            covariate terms (an error is raised otherwise).
 
         Returns:
         - (fig, ax): the matplotlib Figure(s) and Axes used. When panels
@@ -667,7 +738,9 @@ class Gamlss:
         if use_transfer:
             from gamlss_python.site_transfer_utils import z_score_transfer
             z_scores = z_score_transfer(
-                self, gam_refit_path, test_data, train_data, func_name
+                self, gam_refit_path, test_data, train_data, func_name,
+                params_to_adjust=params_to_adjust,
+                adjustment_covariates=adjustment_covariates
             )
         else:
             z_scores = self.z_score(test_data, train_data, func_name=func_name)
@@ -679,6 +752,7 @@ class Gamlss:
         # panels -- so the scatter panel's colors and the distribution
         # panel's violins always agree on who belongs to which group.
         if affected is not None:
+            affected = _controls_as_none(affected)   # 'healthy' labels -> Controls
             affected_arr = pd.Series(np.asarray(affected))
             unaffected_mask = (affected_arr.isna() | (affected_arr == 'None')).to_numpy()
             base_label = 'Controls'
@@ -850,7 +924,10 @@ class Gamlss:
         Supports:
         - None or 'None' values (considered healthy)
         - Binary masking: 0 (healthy), 1 (affected)  
-        - String matching: case-insensitive 'healthy' in string (but not 'not healthy')
+        - Healthy labels: the whole string is one of HEALTHY_LABELS, any case
+          ('healthy', 'healthy control(s)', 'control(s)'). Other labels that
+          mention 'healthy' or 'control' (e.g. 'healthy subject', 'unhealthy')
+          raise a ValueError asking to rename them
         
         Parameters:
         - data (pandas.DataFrame): The data to filter
@@ -891,20 +968,14 @@ class Gamlss:
                 binary_mask = (affected_series == 0) | (affected_series == 0.0)
                 healthy_mask = healthy_mask | binary_mask
         
-        # Case 3: String matching - case-insensitive 'healthy' but not 'not healthy'
+        # Case 3: String labels - the whole label must be one of HEALTHY_LABELS;
+        # labels that only look like one (e.g. 'healthy subject') raise an error
         if affected_series.dtype == object or pd.api.types.is_string_dtype(affected_series):
+            _check_unclear_healthy_labels(affected_series)
             string_mask = affected_series.notna()
             for idx in affected_series[string_mask].index:
-                val = str(affected_series[idx]).lower().strip()
-                # Check if 'healthy' is in the string but 'not' is not before 'healthy'
-                if 'healthy' in val:
-                    # Find position of 'healthy'
-                    healthy_pos = val.find('healthy')
-                    # Check if 'not' appears before 'healthy'
-                    not_pos = val.find('not')
-                    # Only mark as healthy if 'not' doesn't appear before 'healthy'
-                    if not_pos == -1 or not_pos > healthy_pos:
-                        healthy_mask[idx] = True
+                if _is_healthy_label(affected_series[idx]):
+                    healthy_mask[idx] = True
         
         # Combine all masks
         healthy_mask = healthy_mask | none_mask
@@ -923,7 +994,8 @@ class Gamlss:
 
 
     def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None,
-                affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
+                affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
+                params_to_adjust=None):
         """
         Calculate the six GAMLSS evaluation metrics for model assessment.
         
@@ -936,7 +1008,10 @@ class Gamlss:
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
         - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
-        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only needed if use_transfer=True and the transfer model was fitted with covariates. If None, assumes no covariates were used in the transfer model (default is None).
+        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only used if use_transfer=True. Required when the transfer model was fitted with covariates: leaving it out then raises an error (default is None).
+        - params_to_adjust (list of str or None, optional): Parameters the transfer
+            adjusted. Only used if use_transfer=True. If None (default), read from
+            the adjustment model itself; if given, must match site_transfer's.
         Returns:
         - pandas.DataFrame: DataFrame containing the six evaluation metrics
         """
@@ -962,7 +1037,8 @@ class Gamlss:
         if use_transfer:
             from gamlss_python.site_transfer_utils import get_transfer_predictions_and_zscores
             predictions, z_scores = get_transfer_predictions_and_zscores(
-                self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True, adjustment_covariates=adjustment_covariates
+                self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True,
+                params_to_adjust=params_to_adjust, adjustment_covariates=adjustment_covariates
             )
         else:
             predictions = self.predict_all(filtered_test_data, train_data, transform=True)
@@ -1072,7 +1148,8 @@ class Gamlss:
 
 
     def evaluate_ml(self, test_data, train_data, transform=True, verbose=False, affected=None,
-                    affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
+                    affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
+                    params_to_adjust=None):
         """
         Calculate machine learning evaluation metrics for model assessment.
         
@@ -1085,7 +1162,10 @@ class Gamlss:
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
         - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
-        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only needed if use_transfer=True and the transfer model was fitted with covariates. If None, assumes no covariates were used in the transfer model (default is None).
+        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only used if use_transfer=True. Required when the transfer model was fitted with covariates: leaving it out then raises an error (default is None).
+        - params_to_adjust (list of str or None, optional): Parameters the transfer
+            adjusted. Only used if use_transfer=True. If None (default), read from
+            the adjustment model itself; if given, must match site_transfer's.
         Returns:
         - pandas.DataFrame: DataFrame containing the ML evaluation metrics
         """
@@ -1106,7 +1186,8 @@ class Gamlss:
         if use_transfer:
             from gamlss_python.site_transfer_utils import get_transfer_predictions
             predictions = get_transfer_predictions(
-                self, gam_refit_path, filtered_test_data, train_data, transform=transform, adjustment_covariates=adjustment_covariates
+                self, gam_refit_path, filtered_test_data, train_data, transform=transform,
+                params_to_adjust=params_to_adjust, adjustment_covariates=adjustment_covariates
             )
         else:
             predictions = self.predict_all(filtered_test_data, train_data, transform=transform, verbose=verbose)
@@ -1190,7 +1271,8 @@ class Gamlss:
 
     def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
                         transform=True, verbose=False, affected=None, affected_col_name='affected',
-                        use_transfer=False, gam_refit_path=None, adjustment_covariates=None):
+                        use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
+                        params_to_adjust=None):
         """
         Calculate comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics.
         
@@ -1205,7 +1287,10 @@ class Gamlss:
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
         - use_transfer (bool): If True, use site transfer adjustments for predictions and z-scores. Requires gam_refit_path to be provided.
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required when use_transfer=True. Should be obtained from multisite_transfer() results.
-        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only needed if use_transfer=True and the transfer model was fitted with covariates. If None, assumes no covariates were used in the transfer model (default is None).
+        - adjustment_covariates (list of str or None, optional): Column names in test_data used as covariates in the adj model. Only used if use_transfer=True. Required when the transfer model was fitted with covariates: leaving it out then raises an error (default is None).
+        - params_to_adjust (list of str or None, optional): Parameters the transfer
+            adjusted. Only used if use_transfer=True. If None (default), read from
+            the adjustment model itself; if given, must match site_transfer's.
         Returns:
         - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
         """
@@ -1230,7 +1315,8 @@ class Gamlss:
                 affected_col_name=affected_col_name,
                 use_transfer=use_transfer, 
                 gam_refit_path=gam_refit_path,
-                adjustment_covariates=adjustment_covariates
+                adjustment_covariates=adjustment_covariates,
+                params_to_adjust=params_to_adjust
             )
             
             if verbose:
@@ -1262,7 +1348,8 @@ class Gamlss:
                 affected_col_name=affected_col_name,
                 use_transfer=use_transfer, 
                 gam_refit_path=gam_refit_path,
-                adjustment_covariates=adjustment_covariates
+                adjustment_covariates=adjustment_covariates,
+                params_to_adjust=params_to_adjust
             )
             
         
@@ -1374,7 +1461,8 @@ class Gamlss:
 
 
     def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None,
-                            use_transfer=False, gam_refit_path=None):
+                            use_transfer=False, gam_refit_path=None, params_to_adjust=None,
+                            adjustment_covariates=None):
         """
         Calculate the centile position (percentile) of observed values.
         
@@ -1391,6 +1479,13 @@ class Gamlss:
         - None: Automatically select based on input (default)
         - use_transfer (bool): If True, use site transfer adjustments for percentile calculation (default is False)
         - gam_refit_path (str, optional): Path to saved adjustment model (.rds file). Required if use_transfer=True.
+        - params_to_adjust (list of str or None, optional): Parameters the transfer
+            adjusted. Only used if use_transfer=True. If None (default), read from
+            the adjustment model itself; if given, must match site_transfer's.
+        - adjustment_covariates (list of str or None, optional): Covariate columns the
+            transfer was fitted with (site_transfer's adjustment_covariates). Only
+            used if use_transfer=True; required when the adjustment model has
+            covariate terms (an error is raised otherwise).
         
         Returns:
         - numpy.ndarray: Centile positions (0-100) for each observed value.
@@ -1414,7 +1509,9 @@ class Gamlss:
         if use_transfer:
             from gamlss_python.site_transfer_utils import get_transfer_predictions
             predictions = get_transfer_predictions(
-                self, gam_refit_path, test_data, train_data, transform=True
+                self, gam_refit_path, test_data, train_data, transform=True,
+                params_to_adjust=params_to_adjust,
+                adjustment_covariates=adjustment_covariates
             )
         else:
             predictions = self.predict_all(test_data, train_data, transform=True)
@@ -1865,7 +1962,8 @@ class Gamlss:
                     correction_col_name='site', figsize=(8, 5), save_image=None, file_name=None, 
                     dpi=300, font_size=[15, 13, 13, 11],
                     use_transfer=False, gam_refit_path=None,
-                    centile_color=None, save_pdf=False, ax=None):  
+                    centile_color=None, save_pdf=False, ax=None,
+                    params_to_adjust=None, adjustment_covariates=None):
 
         """ 
         Plot centiles against age with centile lines and optional outlier identification.
@@ -1905,6 +2003,17 @@ class Gamlss:
             into it instead of creating its own figure, and skips
             plt.show()/save_image (you control display and saving). If None
             (default), behavior is unchanged from before.
+        - params_to_adjust (list of str or None, optional): Parameters the transfer
+            adjusted. Only used if use_transfer=True. If None (default), read from
+            the adjustment model itself; if given, must match site_transfer's.
+        - adjustment_covariates (list of str or None, optional): Covariate columns the
+            transfer was fitted with (site_transfer's adjustment_covariates). Only
+            used if use_transfer=True; required when the adjustment model has
+            covariate terms (an error is raised otherwise).
+            The centile curves are drawn at one value of each covariate: the value
+            in additional_global_vars if given there (e.g. {'field_strength': '3T'}),
+            otherwise the mode (categorical) or mean (continuous) of test_data. A
+            covariate listed in variables_to_split gets one plot per value instead.
 
         Returns:
         - If exactly one plot was produced: (fig, ax) -- the matplotlib
@@ -1959,6 +2068,25 @@ class Gamlss:
                     else:
                         global_stats[var] = test_data[var].mean()
                         print(f"{var}: mean = {global_stats[var]:.3f}")
+
+        # Transfer covariates are not model x_vals, but the per-subject adjustment
+        # reads them from each grid row, so they must be held at one stated value
+        # (otherwise every grid row inherits test_data's first row's value).
+        transfer_covariates = list(adjustment_covariates) if (use_transfer and adjustment_covariates) else []
+        for var in transfer_covariates:
+            if var in split_vars or var in global_stats:
+                continue
+            if var not in test_data.columns:
+                raise ValueError(f"adjustment_covariates column '{var}' not found in test_data.")
+            if additional_global_vars and var in additional_global_vars:
+                global_stats[var] = additional_global_vars[var]
+                print(f"{var} (transfer covariate): user specified = {global_stats[var]}")
+            elif is_categorical(test_data[var]):
+                global_stats[var] = test_data[var].mode().iloc[0]
+                print(f"{var} (transfer covariate): mode = {global_stats[var]}")
+            else:
+                global_stats[var] = test_data[var].mean()
+                print(f"{var} (transfer covariate): mean = {global_stats[var]:.3f}")
 
         def get_grid_data(test_data, fixed_values=None):
             x_col = list(x_axis.keys())[0]
@@ -2021,7 +2149,9 @@ class Gamlss:
             if use_transfer:
                 from gamlss_python.site_transfer_utils import centiles_transfer
                 centile_values = centiles_transfer(
-                    self, gam_refit_path, grid_data, train_data, centiles, func_name
+                    self, gam_refit_path, grid_data, train_data, centiles, func_name,
+                    params_to_adjust=params_to_adjust,
+                    adjustment_covariates=adjustment_covariates
                 )
             else:
                 centile_values = self.centiles(grid_data, train_data, centiles, func_name)
@@ -2152,7 +2282,7 @@ class Gamlss:
                     print(f"{var}: {val}")
 
             # Print ALL fixed variables (from self.x_vals except x-axis and split variables)
-            for var in self.x_vals:
+            for var in list(self.x_vals) + transfer_covariates:
                 if var != x_col and (not combination or var not in combination):
                     if var in global_stats:
                         print(f"{var}: {global_stats[var]}")
@@ -2178,6 +2308,7 @@ class Gamlss:
         if affected is not None:
             if len(test_data) != len(affected):
                 raise ValueError("Length mismatch: 'affected' array length must match test_data length")
+            affected = _controls_as_none(affected)   # 'healthy' labels -> Controls
 
         # Compute the affected-group color/marker assignment ONCE from the
         # full affected array, so every combination figure (when
@@ -2309,8 +2440,12 @@ class Gamlss:
             filtered_test_data = filtered_test_data[filtered_test_data[col] == val]
 
         if affected is not None:
+            # Accept a numpy array / list as documented, not only a Series: the
+            # code below indexes it by test_data's row labels.
+            if not isinstance(affected, pd.Series):
+                affected = pd.Series(np.asarray(affected, dtype=object), index=test_data.index)
             print("Affected distribution after filtering:")
-            affected = affected.fillna("None")
+            affected = _controls_as_none(affected.fillna("None"))   # 'healthy' labels -> Controls
             print(np.unique(affected[filtered_test_data.index], return_counts=True))
 
 
@@ -2415,9 +2550,14 @@ class Gamlss:
                 for range_idx, range_tuple in enumerate(ranges):
                     if range_tuple:
                         range_min, range_max = range_tuple
+                        # Half-open bins, except the last one also includes its
+                        # upper edge - otherwise the subject(s) at the maximum
+                        # value fall in no bin and disappear from the plot.
+                        is_last_range = (range_idx == len(ranges) - 1)
                         range_data = subset_data[
                             (subset_data[cont_var] >= range_min) & 
-                            (subset_data[cont_var] < range_max)
+                            ((subset_data[cont_var] <= range_max) if is_last_range
+                             else (subset_data[cont_var] < range_max))
                         ]
                         
                         # print(f"\nDEBUG - Range {range_min:.2f} to {range_max:.2f}:")
@@ -3015,6 +3155,14 @@ def permutation_test(m_target_func, m_base_func, data, target_var, n_permutation
     
     # Fit the original base model
     m_base = m_base_func(data)
+
+    # Record the real fits' criteria NOW. The permuted fits below usually reuse
+    # the same model_name, so they overwrite these R objects; reading AIC/BIC
+    # after the loop (as before) returned the LAST PERMUTED fit's values.
+    aic_target_real = stats.AIC(robjects.r[m_target.model_name])[0]
+    aic_base_real = stats.AIC(robjects.r[m_base.model_name])[0]
+    bic_target_real = stats.BIC(robjects.r[m_target.model_name])[0]
+    bic_base_real = stats.BIC(robjects.r[m_base.model_name])[0]
     
     # Perform permutations
     for i in range(n_permutations):
@@ -3039,17 +3187,20 @@ def permutation_test(m_target_func, m_base_func, data, target_var, n_permutation
             robjects.r[m_base_permuted.model_name].rx2('converged')[0]
         ]
     
-    # Calculate the real differences in AIC and BIC
-    real_diff_aic = stats.AIC(robjects.r[m_target.model_name])[0] - stats.AIC(robjects.r[m_base.model_name])[0]
-    real_diff_bic = stats.BIC(robjects.r[m_target.model_name])[0] - stats.BIC(robjects.r[m_base.model_name])[0]
+    # Calculate the real differences in AIC and BIC (target - base: negative
+    # means the target model is better)
+    real_diff_aic = aic_target_real - aic_base_real
+    real_diff_bic = bic_target_real - bic_base_real
     
     # Calculate the permutation differences in AIC and BIC
     permutation_diff_aic = permutation_results['AIC_target'] - permutation_results['AIC_base']
     permutation_diff_bic = permutation_results['BIC_target'] - permutation_results['BIC_base']
     
-    # Calculate the p-values: In a non-parametric fashion
-    p_value_aic = np.mean(permutation_diff_aic >= real_diff_aic)
-    p_value_bic = np.mean(permutation_diff_bic >= real_diff_bic)
+    # Calculate the p-values: In a non-parametric fashion. With diff = target -
+    # base, "at least as good for the target" is a diff <= the real one (the
+    # earlier >= gave p ~ 1 for a real effect).
+    p_value_aic = np.mean(permutation_diff_aic <= real_diff_aic)
+    p_value_bic = np.mean(permutation_diff_bic <= real_diff_bic)
     
     # Calculate the convergence rates
     convergence_rate_target = np.mean(permutation_results['Converged_target'])
@@ -3058,8 +3209,8 @@ def permutation_test(m_target_func, m_base_func, data, target_var, n_permutation
     # Create a summary DataFrame
     summary_df = pd.DataFrame({
         'Model': ['Target', 'Base'],
-        'AIC': [stats.AIC(robjects.r[m_target.model_name])[0], stats.AIC(robjects.r[m_base.model_name])[0]],
-        'BIC': [stats.BIC(robjects.r[m_target.model_name])[0], stats.BIC(robjects.r[m_base.model_name])[0]],
+        'AIC': [aic_target_real, aic_base_real],
+        'BIC': [bic_target_real, bic_base_real],
         'P-value (AIC)': [p_value_aic, np.nan],
         'P-value (BIC)': [p_value_bic, np.nan],
         'Convergence Rate': [convergence_rate_target, convergence_rate_base]

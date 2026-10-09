@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -400,8 +401,8 @@ document.write(`
                    <span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                    <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span>
                    <span class="n">sampling_strategy</span><span class="o">=</span><span class="s1">&#39;stratified_age&#39;</span><span class="p">,</span> <span class="n">sampling_params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                   <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treat_missing_as_healthy</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                   <span class="n">pin_unadjusted_params</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                   <span class="n">treat_missing_as_healthy</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">pin_unadjusted_params</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                   <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">covariate_params</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Transfers a GAMLSS model trained on one site to multiple new sites with site-specific adjustments. Uses healthy samples from new sites to fit adjustment models that account for site differences. <strong>Supports multiple sampling strategies to ensure representative coverage across age ranges.</strong> Automatically saves adjustment models with descriptive filenames.</p>
@@ -441,7 +442,7 @@ document.write(`
             <strong>Supported formats:</strong> <br>
                 - The literal string ‘None’ → always healthy (this notebook’s convention) <br>
                 - Binary: 0 → healthy, 1 → affected <br>
-                - String: ‘healthy’ (case-insensitive) → healthy, but not ‘not healthy’ <br>
+                - String: <code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control(s)'</span></code> or <code class="docutils literal notranslate"><span class="pre">'control(s)'</span></code> as the whole label (any case) → healthy; other labels that mention ‘healthy’ or ‘control’ (e.g. ‘healthy subject’, ‘unhealthy’) → error asking you to rename them; any other string → affected <br>
                 - Genuinely missing (NaN) → <strong>raises</strong> by default; see treat_missing_as_healthy below</p>
 <p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
             Name of the column in df2 to use for identifying healthy subjects. <br>
@@ -476,6 +477,10 @@ document.write(`
             If set, the listed columns are added as fixed-effect terms in the refit formula and a per-subject adjustment is computed instead (<code class="docutils literal notranslate"><span class="pre">adjust_predictions_covariate()</span></code> is used). <br>
             <strong>Examples:</strong> <br>
                 - <code class="docutils literal notranslate"><span class="pre">['field_strength']</span></code> — adjust for scanner field strength differences across sites</p>
+<p>        <strong>covariate_params</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Which distribution parameters receive the <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code> terms in the refit. Ignored when <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code> is None. <br>
+            If None (default), every adjusted parameter does. Pass e.g. <code class="docutils literal notranslate"><span class="pre">['mu']</span></code> to put the covariate on the location only (the other adjusted parameters then get a plain intercept adjustment). <br>
+            Must be a subset of <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>; a bare string raises an error (use <code class="docutils literal notranslate"><span class="pre">['mu']</span></code>, not <code class="docutils literal notranslate"><span class="pre">'mu'</span></code>).</p>
 <p>        <strong>treat_missing_as_healthy</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
                 Whether subjects with genuinely missing (NaN) affected status are counted as healthy. <br>
                 Default raises a ValueError naming how many are missing. Has no effect on the literal <br>
@@ -503,7 +508,9 @@ document.write(`
                 not train_set_index, to mask z_scores) <br>
             - <strong>‘z_scores_heldout’</strong>: <em>ndarray</em> - z_scores with calibration subjects already removed <br>
             - <strong>‘n_requested’</strong> / <strong>‘n_realised’</strong>: <em>int</em> - Calibration size asked for vs. returned <br>
-            - <strong>‘converged’</strong>: <em>bool</em> - Whether the adjustment refit converged</p>
+            - <strong>‘converged’</strong>: <em>bool</em> - Whether the adjustment refit converged <br>
+        - <strong>‘site_index’</strong>: <em>pandas.Index</em> - Index of the site’s rows in df2, to map between z_scores positions and df2 labels <br>
+        - <strong>‘adjustment_covariates’</strong> / <strong>‘covariate_params’</strong>: <em>list or None</em> - As passed, so the scoring methods can be called with the same covariates</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>File Structure Created:</strong></span></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>save_folder/
 ├── adjustment_models/                    # Auto-created subfolder
@@ -734,7 +741,7 @@ Test Data Generated:
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Number of unique sites in the training set: 5
 Number of unique sites in the test set: 4
-Test sites not present in the training set: [&#39;KEMUB&#39;, &#39;ZSCPY&#39;, &#39;OTLIE&#39;, &#39;HLMEG&#39;]
+Test sites not present in the training set: [&#39;HLMEG&#39;, &#39;KEMUB&#39;, &#39;OTLIE&#39;, &#39;ZSCPY&#39;]
 Number of extra sites: 4
 </pre></div>
 </div>
@@ -765,17 +772,17 @@ Number of extra sites: 4
   <tbody>
     <tr>
       <th>0</th>
+      <td>HLMEG</td>
+      <td>250</td>
+      <td>206</td>
+      <td>Len: 44, ['Schizo', 'MDD', 'Dementia']</td>
+    </tr>
+    <tr>
+      <th>1</th>
       <td>KEMUB</td>
       <td>250</td>
       <td>197</td>
       <td>Len: 53, ['Schizo', 'Dementia', 'MDD']</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>ZSCPY</td>
-      <td>250</td>
-      <td>199</td>
-      <td>Len: 51, ['Dementia', 'Schizo', 'MDD']</td>
     </tr>
     <tr>
       <th>2</th>
@@ -786,10 +793,10 @@ Number of extra sites: 4
     </tr>
     <tr>
       <th>3</th>
-      <td>HLMEG</td>
+      <td>ZSCPY</td>
       <td>250</td>
-      <td>206</td>
-      <td>Len: 44, ['Schizo', 'MDD', 'Dementia']</td>
+      <td>199</td>
+      <td>Len: 51, ['Dementia', 'Schizo', 'MDD']</td>
     </tr>
   </tbody>
 </table>
@@ -1095,20 +1102,23 @@ Uniform age sampling         39/199 (19.6%)     14/73      25/125       0/1     
 <p>We will be using this model as our base model, utilized to be finetuned our data from new sites to be transferred</p>
 <div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Define variables</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">80</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SECTION 3: FITTING MAIN GAMLSS MODEL&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">80</span><span class="p">)</span>
+
 <span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
 <span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">]</span>
-<span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-<span class="n">columns</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">y_val</span><span class="p">])</span>
-
-<span class="c1"># Prepare training data</span>
+<span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span> <span class="o">+</span> <span class="p">[</span><span class="n">y_val</span><span class="p">]</span>
 <span class="n">train_data1</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
 
-<span class="c1"># Create and fit main model</span>
-<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;main_model&#39;</span>
+<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;main_model_nonlinear&#39;</span>
 <span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Fitting main GAMLSS model...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">⚙️  Fitting GAMLSS model with non-linear age effects...&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   Formula: y ~ pvc(age, by=sex) + random(site)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   Distribution: SHASH&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   Method: RS(100)&quot;</span><span class="p">)</span>
+
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
     <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
 <span class="s2">    model &lt;- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|site),</span>
@@ -1122,15 +1132,21 @@ Uniform age sampling         39/199 (19.6%)     14/73      25/125       0/1     
     <span class="n">data</span><span class="o">=</span><span class="n">train_data1</span>
 <span class="p">)</span>
 
-<span class="c1"># Save main model</span>
-<span class="n">main_model_path</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_main_model.rds&quot;</span>
+<span class="n">main_model_path</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_main_model_nonlinear.rds&quot;</span>
 <span class="n">gamlss_model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✓ Main model saved to: </span><span class="si">{</span><span class="n">main_model_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">✓ Main model saved to: </span><span class="si">{</span><span class="n">main_model_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Fitting main GAMLSS model...
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>================================================================================
+SECTION 3: FITTING MAIN GAMLSS MODEL
+================================================================================
+
+⚙️  Fitting GAMLSS model with non-linear age effects...
+   Formula: y ~ pvc(age, by=sex) + random(site)
+   Distribution: SHASH
+   Method: RS(100)
 GAMLSS-RS iteration 1: Global Deviance = 4300.439 
 GAMLSS-RS iteration 2: Global Deviance = 4209.972 
 GAMLSS-RS iteration 3: Global Deviance = 4142.562 
@@ -1231,64 +1247,9 @@ GAMLSS-RS iteration 97: Global Deviance = 3765.285
 GAMLSS-RS iteration 98: Global Deviance = 3765.041 
 GAMLSS-RS iteration 99: Global Deviance = 3764.8 
 GAMLSS-RS iteration 100: Global Deviance = 3764.565 
-Model saved to ../../results/site_transfer_main_model.rds
-✓ Main model saved to: ../../results/site_transfer_main_model.rds
-</pre></div>
-</div>
-</div>
-</div>
-<div class="cell config_scroll_outputs docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">80</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SECTION 3: FITTING MAIN GAMLSS MODEL&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span><span class="o">*</span><span class="mi">80</span><span class="p">)</span>
+Model saved to ../../results/site_transfer_main_model_nonlinear.rds
 
-<span class="n">y_val</span> <span class="o">=</span> <span class="s1">&#39;y_thickness1&#39;</span>
-<span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">]</span>
-<span class="n">columns</span> <span class="o">=</span> <span class="n">x_vals</span> <span class="o">+</span> <span class="p">[</span><span class="n">y_val</span><span class="p">]</span>
-<span class="n">train_data1</span> <span class="o">=</span> <span class="n">train_data</span><span class="o">.</span><span class="n">loc</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
-
-<span class="n">model_name</span> <span class="o">=</span> <span class="s1">&#39;main_model_nonlinear&#39;</span>
-<span class="n">gamlss_model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">⚙️  Fitting GAMLSS model with non-linear age effects...&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   Formula: y ~ pvc(age, by=sex) + random(site)&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   Distribution: SHASH&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   Method: RS(100)&quot;</span><span class="p">)</span>
-
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
-    <span class="n">r_code</span><span class="o">=</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    model &lt;- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|site),</span>
-<span class="s2">        sigma.formula = ~ pvc(age) + re(random=~1|site),</span>
-<span class="s2">        nu.formula = ~ 1,</span>
-<span class="s2">        tau.formula = ~ 1,</span>
-<span class="s2">        family = SHASH(),</span>
-<span class="s2">        method = RS(100)</span>
-<span class="s2">    )</span>
-<span class="s2">    &quot;&quot;&quot;</span><span class="p">,</span>
-    <span class="n">data</span><span class="o">=</span><span class="n">train_data1</span>
-<span class="p">)</span>
-
-<span class="n">main_model_path</span> <span class="o">=</span> <span class="s2">&quot;../../results/site_transfer_main_model_nonlinear.rds&quot;</span>
-<span class="n">gamlss_model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">✓ Main model saved to: </span><span class="si">{</span><span class="n">main_model_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-</div>
-<div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>================================================================================
-SECTION 3: FITTING MAIN GAMLSS MODEL
-================================================================================
-
-⚙️  Fitting GAMLSS model with non-linear age effects...
-   Formula: y ~ pvc(age, by=sex) + random(site)
-   Distribution: SHASH
-   Method: RS(100)
-GAMLSS-RS iteration 1: Global Deviance = 4300.439 
-GAMLSS-RS iteration 2: Global Deviance = 4209.972 
-GAMLSS-RS iteration 3: Global Deviance = 4142.562 
-GAMLSS-RS iteration 4: Global Deviance = 4090.598 
-GAMLSS-RS iteration 5: Global Deviance = 4048.285 
+✓ Main model saved to: ../../results/site_transfer_main_model_nonlinear.rds
 </pre></div>
 </div>
 </div>
@@ -1382,96 +1343,6 @@ Site: ZSCPY | Strategy: stratified_age
   Training samples for adjustment: 39
   Age range in sample:             [20.0, 61.0]
 
-2026-08-10 00:42:51,474 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:51,475 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:42:51,480 - WARNING - R[write to console]: 1: 
-2026-08-10 00:42:51,484 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:51,486 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,488 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:51,491 - WARNING - R[write to console]: 2: 
-2026-08-10 00:42:51,493 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:51,495 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,497 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:51,498 - WARNING - R[write to console]: 3: 
-2026-08-10 00:42:51,500 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:51,502 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,504 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:51,506 - WARNING - R[write to console]: 4: 
-2026-08-10 00:42:51,508 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:42:51,510 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,513 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:51,515 - WARNING - R[write to console]: 5: 
-2026-08-10 00:42:51,517 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:42:51,520 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,521 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:51,523 - WARNING - R[write to console]: 6: 
-2026-08-10 00:42:51,524 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:42:51,526 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,528 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:51,704 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:51,705 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:42:51,711 - WARNING - R[write to console]: 1: 
-2026-08-10 00:42:51,713 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:51,716 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,717 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:51,719 - WARNING - R[write to console]: 2: 
-2026-08-10 00:42:51,721 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:51,723 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,724 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:51,726 - WARNING - R[write to console]: 3: 
-2026-08-10 00:42:51,728 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:51,730 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,732 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:51,733 - WARNING - R[write to console]: 4: 
-2026-08-10 00:42:51,735 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:42:51,737 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,740 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:51,742 - WARNING - R[write to console]: 5: 
-2026-08-10 00:42:51,744 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:42:51,745 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,747 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:51,749 - WARNING - R[write to console]: 6: 
-2026-08-10 00:42:51,750 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:42:51,752 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:51,754 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 Creating adjustment model: gam_refit_ZSCPY_20
   Adjusting parameters: [&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]
 GAMLSS-RS iteration 1: Global Deviance = 131.674 
@@ -1524,17 +1395,17 @@ GAMLSS-RS iteration 47: Global Deviance = 119.3557
 GAMLSS-RS iteration 48: Global Deviance = 119.3092 
 GAMLSS-RS iteration 49: Global Deviance = 119.2919 
 GAMLSS-RS iteration 50: Global Deviance = 119.2497 
-2026-08-10 00:42:52,217 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:52,218 - WARNING - R[write to console]: Warning message:
-
-2026-08-10 00:42:52,225 - WARNING - R[write to console]: In RS(50) :
-2026-08-10 00:42:52,228 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+2026-10-09 14:25:40,531 - WARNING - R[write to console]: In RS(50) :
+2026-10-09 14:25:40,532 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds
 ✓ Adjustment model saved: ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:  25%|██▌       | 1/4 [00:03&lt;00:09,  3.16s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/lifespan/code/gamlss_python/site_transfer_utils.py:1218: RuntimeWarning: site_transfer [ZSCPY]: adjustment model did not converge in 50 RS cycles (n=39, params=[&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]). Adjustment intercepts are unreliable; raise `iterations` or exclude this cell.
+  warnings.warn(
+
+Processing sites:  25%|██▌       | 1/4 [00:02&lt;00:07,  2.34s/it]
 </pre></div>
 </div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
@@ -1548,96 +1419,6 @@ Site: KEMUB | Strategy: stratified_age
   Healthy samples:                 197
   Training samples for adjustment: 39
   Age range in sample:             [20.0, 53.0]
-
-2026-08-10 00:42:54,620 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:54,621 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:42:54,626 - WARNING - R[write to console]: 1: 
-2026-08-10 00:42:54,629 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:54,631 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,634 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:54,636 - WARNING - R[write to console]: 2: 
-2026-08-10 00:42:54,638 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:54,639 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,641 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:54,643 - WARNING - R[write to console]: 3: 
-2026-08-10 00:42:54,644 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:54,646 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,647 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:54,649 - WARNING - R[write to console]: 4: 
-2026-08-10 00:42:54,650 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:42:54,652 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,653 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:54,655 - WARNING - R[write to console]: 5: 
-2026-08-10 00:42:54,656 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:42:54,658 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,659 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:54,660 - WARNING - R[write to console]: 6: 
-2026-08-10 00:42:54,662 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:42:54,663 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,665 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:54,844 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:54,845 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:42:54,850 - WARNING - R[write to console]: 1: 
-2026-08-10 00:42:54,852 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:54,854 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,856 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:54,858 - WARNING - R[write to console]: 2: 
-2026-08-10 00:42:54,860 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:54,861 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,863 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:54,865 - WARNING - R[write to console]: 3: 
-2026-08-10 00:42:54,867 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:54,869 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,871 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:54,872 - WARNING - R[write to console]: 4: 
-2026-08-10 00:42:54,874 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:42:54,876 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,878 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:54,880 - WARNING - R[write to console]: 5: 
-2026-08-10 00:42:54,882 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:42:54,883 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,885 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:54,887 - WARNING - R[write to console]: 6: 
-2026-08-10 00:42:54,889 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:42:54,891 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:54,894 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
 
 Creating adjustment model: gam_refit_KEMUB_20
   Adjusting parameters: [&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]
@@ -1691,17 +1472,17 @@ GAMLSS-RS iteration 47: Global Deviance = 122.3177
 GAMLSS-RS iteration 48: Global Deviance = 122.2791 
 GAMLSS-RS iteration 49: Global Deviance = 122.2422 
 GAMLSS-RS iteration 50: Global Deviance = 122.2068 
-2026-08-10 00:42:55,393 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:55,393 - WARNING - R[write to console]: Warning message:
-
-2026-08-10 00:42:55,399 - WARNING - R[write to console]: In RS(50) :
-2026-08-10 00:42:55,401 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+2026-10-09 14:25:42,863 - WARNING - R[write to console]: In RS(50) :
+2026-10-09 14:25:42,864 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_KEMUB_20.rds
 ✓ Adjustment model saved: ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_KEMUB_20.rds
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:  50%|█████     | 2/4 [00:06&lt;00:06,  3.15s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/lifespan/code/gamlss_python/site_transfer_utils.py:1218: RuntimeWarning: site_transfer [KEMUB]: adjustment model did not converge in 50 RS cycles (n=39, params=[&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]). Adjustment intercepts are unreliable; raise `iterations` or exclude this cell.
+  warnings.warn(
+
+Processing sites:  50%|█████     | 2/4 [00:04&lt;00:04,  2.35s/it]
 </pre></div>
 </div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
@@ -1715,96 +1496,6 @@ Site: HLMEG | Strategy: stratified_age
   Healthy samples:                 206
   Training samples for adjustment: 41
   Age range in sample:             [22.0, 53.0]
-
-2026-08-10 00:42:57,777 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:57,778 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:42:57,782 - WARNING - R[write to console]: 1: 
-2026-08-10 00:42:57,784 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:57,786 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:57,787 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:57,789 - WARNING - R[write to console]: 2: 
-2026-08-10 00:42:57,790 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:57,792 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:57,793 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:57,795 - WARNING - R[write to console]: 3: 
-2026-08-10 00:42:57,796 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:57,798 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:57,800 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:57,801 - WARNING - R[write to console]: 4: 
-2026-08-10 00:42:57,803 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:42:57,804 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:57,805 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:57,807 - WARNING - R[write to console]: 5: 
-2026-08-10 00:42:57,808 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:42:57,809 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:57,811 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:57,812 - WARNING - R[write to console]: 6: 
-2026-08-10 00:42:57,813 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:42:57,815 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:57,816 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:57,998 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:57,999 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:42:58,004 - WARNING - R[write to console]: 1: 
-2026-08-10 00:42:58,006 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:58,009 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:58,011 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:58,013 - WARNING - R[write to console]: 2: 
-2026-08-10 00:42:58,014 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:58,016 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:58,018 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:58,019 - WARNING - R[write to console]: 3: 
-2026-08-10 00:42:58,021 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:42:58,023 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:58,025 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:42:58,026 - WARNING - R[write to console]: 4: 
-2026-08-10 00:42:58,028 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:42:58,030 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:58,031 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:58,033 - WARNING - R[write to console]: 5: 
-2026-08-10 00:42:58,034 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:42:58,035 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:58,037 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:42:58,039 - WARNING - R[write to console]: 6: 
-2026-08-10 00:42:58,040 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:42:58,041 - WARNING - R[write to console]: 
- 
-2026-08-10 00:42:58,043 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
 
 Creating adjustment model: gam_refit_HLMEG_20
   Adjusting parameters: [&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]
@@ -1858,17 +1549,17 @@ GAMLSS-RS iteration 47: Global Deviance = 131.265
 GAMLSS-RS iteration 48: Global Deviance = 131.224 
 GAMLSS-RS iteration 49: Global Deviance = 131.1855 
 GAMLSS-RS iteration 50: Global Deviance = 131.1483 
-2026-08-10 00:42:58,596 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:42:58,597 - WARNING - R[write to console]: Warning message:
-
-2026-08-10 00:42:58,602 - WARNING - R[write to console]: In RS(50) :
-2026-08-10 00:42:58,605 - WARNING - R[write to console]:  Algorithm RS has not yet converged
+2026-10-09 14:25:45,275 - WARNING - R[write to console]: In RS(50) :
+2026-10-09 14:25:45,276 - WARNING - R[write to console]:  Algorithm RS has not yet converged
 
 Model saved to ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_HLMEG_20.rds
 ✓ Adjustment model saved: ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_HLMEG_20.rds
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites:  75%|███████▌  | 3/4 [00:09&lt;00:03,  3.18s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/lifespan/code/gamlss_python/site_transfer_utils.py:1218: RuntimeWarning: site_transfer [HLMEG]: adjustment model did not converge in 50 RS cycles (n=41, params=[&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]). Adjustment intercepts are unreliable; raise `iterations` or exclude this cell.
+  warnings.warn(
+
+Processing sites:  75%|███████▌  | 3/4 [00:07&lt;00:02,  2.38s/it]
 </pre></div>
 </div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
@@ -1882,96 +1573,6 @@ Site: OTLIE | Strategy: stratified_age
   Healthy samples:                 198
   Training samples for adjustment: 39
   Age range in sample:             [19.0, 55.0]
-
-2026-08-10 00:43:00,984 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:00,985 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:00,990 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:00,993 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:00,995 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:00,997 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:00,999 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:01,001 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:01,003 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,005 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:01,007 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:01,008 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:01,010 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,012 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:01,013 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:01,015 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:01,017 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,018 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:01,020 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:01,021 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:01,023 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,025 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:01,027 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:01,028 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:01,030 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,031 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:01,204 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:01,205 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:01,211 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:01,214 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:01,216 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,219 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:01,221 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:01,223 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:01,225 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,226 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:01,229 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:01,231 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:01,234 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,236 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:01,238 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:01,240 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:01,242 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,244 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:01,246 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:01,247 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:01,249 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,251 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:01,252 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:01,254 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:01,256 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:01,258 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
 
 Creating adjustment model: gam_refit_OTLIE_20
   Adjusting parameters: [&#39;mu&#39;, &#39;sigma&#39;, &#39;nu&#39;, &#39;tau&#39;]
@@ -2019,7 +1620,8 @@ Model saved to ../../results/site_transfer_results_nonlinear/adjustment_models/g
 ✓ Adjustment model saved: ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_OTLIE_20.rds
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites: 100%|██████████| 4/4 [00:12&lt;00:00,  3.12s/it]
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Processing sites: 100%|██████████| 4/4 [00:09&lt;00:00,  2.28s/it]
+Processing sites: 100%|██████████| 4/4 [00:09&lt;00:00,  2.31s/it]
 </pre></div>
 </div>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
@@ -2245,11 +1847,66 @@ Prediction Adjustment:
    12,
    155,
    123],
+  &#39;train_set_positions&#39;: array([185, 161,  19, 160,  95, 132,  84, 169, 220, 126,  88, 158, 181,
+         231, 248,  32,  21, 136, 228, 197,  44, 221,  67, 207, 110, 227,
+         209,  86, 148, 249, 106,  90, 172, 223, 203,  79,  12, 155, 123]),
+  &#39;z_scores_heldout&#39;: array([-1.32012957, -0.96869531, -0.28661132, -0.05117619, -4.75342431,
+         -4.05190941,  0.556983  , -0.87654564, -0.94398943,  0.25286669,
+         -1.24936476,  3.55776876,  1.01986143,  0.00542236,  0.83398767,
+         -0.10509517, -4.75342431, -1.69496065,  0.82089856,  4.4477431 ,
+          0.43205343, -2.26874044, -1.96759049,  1.14482595,  0.03006647,
+         -4.75342431, -0.80849142,  1.14860016, -4.75342431,  0.3829373 ,
+         -0.18622258,  4.75342431, -4.75342431, -0.22525288, -4.43340467,
+         -0.12329187,  1.75871323, -0.9408914 , -1.31094064, -0.25309249,
+         -0.1112179 , -0.04903044, -0.80602429,  0.43215728,  2.21397472,
+         -4.75342431, -1.88665728, -4.75342431,  0.98241761, -1.14206433,
+         -0.95468702, -1.06730094,  0.56246029, -0.12104047,  1.95028714,
+         -0.98277341,  1.24306692, -2.38353824,  1.16089566,  1.32173452,
+          0.7658526 ,  0.60061708, -0.45336168,  4.75342431, -0.42288909,
+         -1.78494708,  0.54274543,  1.25625497,  0.9458951 ,  1.0677265 ,
+          1.99868377, -0.96456004,  1.01762693, -4.09397856,  4.47477502,
+          0.15607825, -0.79568597,  0.90986745, -4.12111204, -1.69232175,
+          0.73414882,  1.33765085, -4.14883749, -3.70649945,  0.53431164,
+          0.15392204, -1.39717682, -3.46819381,  1.37302638,  0.96614089,
+         -0.94220566,  0.84244902, -0.91887453,  0.29757454, -0.70565809,
+         -1.5790805 , -1.35481975, -0.66199694,  0.68985887,  4.75342431,
+         -2.67533301, -1.67976941, -1.14524372, -1.37377271, -1.12355074,
+          1.07744934, -0.36016545,  2.08756867,  1.09113217,  1.61258015,
+          0.040392  ,  2.06985588, -0.14104737,  4.75342431,  0.7525559 ,
+         -3.24090935, -2.87398148,  0.63861975,  3.69891078, -1.56851771,
+          1.00528794,  0.27052324, -0.97545483,  3.03547929,  0.43861176,
+         -0.80531208,  0.18016933,  0.47240403, -1.74991032,  1.01853868,
+          1.23468256, -1.61004784, -0.52751442, -1.14775818,  1.16394389,
+         -0.70010805, -0.01566465, -0.54821412, -1.76026519,  0.04264914,
+         -0.56578334,  0.11770829, -0.45670775, -2.00458836, -1.36020029,
+          0.50249114, -0.871608  ,  0.94402845,  0.16783749, -0.46885405,
+         -0.02481743, -4.02273764, -0.50202459, -0.43702504, -1.73007279,
+         -3.47751281, -0.3758873 ,  4.75342431,  0.04396666,  0.32157942,
+          0.42017673, -1.41347391, -0.68261656, -0.29678615,  0.03427142,
+         -0.72614819,  0.55258552, -0.92792111, -0.08647352, -0.98360409,
+          0.72106179, -0.21523697, -2.20110238,  0.0999379 ,  1.77656009,
+          1.90964327,  0.81721178, -0.54204439, -0.89014895, -0.86947634,
+         -1.14965642, -0.88928224,  0.44117495, -3.5542617 ,  0.77308391,
+          2.07118485,  0.87562332, -0.67525855,  1.04995667, -1.20092189,
+          0.88594078,  0.19610435,  0.48084795,  1.82301651, -1.92966559,
+          0.97361049,  1.32322713, -0.13377809, -3.5057084 ,  3.24398913,
+         -0.96838501,  0.52131164,  1.9920287 ,  0.39838419,  0.88895696,
+         -0.98608642,  1.8262633 ,  3.58640573,  0.5533627 ,  0.53927986,
+          0.18531383]),
+  &#39;site_index&#39;: Index([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,
+         ...
+         240, 241, 242, 243, 244, 245, 246, 247, 248, 249],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 39,
+  &#39;n_realised&#39;: 39,
+  &#39;converged&#39;: False,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds&#39;},
  &#39;KEMUB&#39;: {&#39;unadjusted_predictions&#39;:        mu_pred  sigma_pred   nu_pred  tau_pred
   1    23.395471    3.742811  2.914168   2.63606
@@ -2381,11 +2038,76 @@ Prediction Adjustment:
    289,
    437,
    463],
+  &#39;train_set_positions&#39;: array([ 34, 216, 194,  37,  55,  49,  65, 196, 225,  93,  19, 197, 165,
+         208, 141, 111,  35,  99, 246, 215, 152, 183, 226,  42,  92, 207,
+         224, 125, 163, 100, 190,  47, 231, 205, 189,  44,  39, 187, 213]),
+  &#39;z_scores_heldout&#39;: array([-1.53963134e+00,  1.20847559e+00, -1.08849638e+00,  2.41914720e+00,
+         -7.09083248e-01, -8.23812462e-01,  7.01993612e-01, -1.19317521e+00,
+          5.37469805e-01, -1.14351736e+00, -8.84738105e-01,  2.50405168e-01,
+         -6.98996608e-01,  4.75342431e+00, -1.52871317e+00, -2.98065227e+00,
+          4.57437471e-01, -1.46365852e+00, -3.63046135e-01, -3.07730243e-01,
+         -8.68462039e-01, -3.25838989e+00,  1.34394451e+00, -4.99772845e-01,
+         -1.24745910e+00, -1.40949191e+00,  2.83117953e+00, -2.65109032e-01,
+          4.75342431e+00, -1.55076333e+00, -2.11375211e+00, -1.52153739e+00,
+         -1.50747181e+00,  7.61650362e-01, -3.84556362e+00, -4.16127643e-01,
+         -1.16899335e+00,  4.75342431e+00,  4.65744759e-01, -1.96739755e-01,
+          5.61846828e-01,  1.27509224e+00, -2.57150263e-01, -1.12272559e+00,
+         -3.27630448e+00, -5.44748647e-01, -6.84515248e-01,  1.98601640e+00,
+          3.14768368e-01, -1.39594689e+00,  1.68641586e+00, -5.38597377e-01,
+         -2.17688833e-01,  3.08230579e+00, -1.48613119e+00,  6.90908915e-01,
+         -1.29074733e+00,  4.56379222e-01, -2.08478405e+00, -2.97529513e+00,
+          3.29136270e-01, -1.14770002e+00, -3.45667392e-01, -1.30880720e+00,
+          1.51018554e+00, -2.87761036e-01,  3.20441334e-01, -3.74061650e+00,
+         -6.49770097e-02,  2.02692897e-02,  2.72366125e+00,  4.75342431e+00,
+         -5.87083228e-01, -6.03947776e-01,  4.97891655e-01, -4.60100934e-01,
+          4.95865785e-02, -6.52481851e-01, -3.45271097e+00,  1.91548339e-01,
+         -2.14731567e+00,  1.85817295e+00,  1.10279852e+00,  4.75342431e+00,
+          6.96551826e-01, -8.33079997e-01, -5.05919697e-01, -1.27695901e+00,
+         -8.51428170e-01, -9.01169511e-01, -3.98560400e+00, -5.60724384e-01,
+         -1.02309550e+00, -1.67645416e-01, -3.46096904e-01, -3.11181021e+00,
+          6.64906864e-03,  6.14884077e-01,  1.15905296e+00,  1.05182960e+00,
+          1.99031733e+00, -1.10745124e+00, -2.97636493e+00, -1.62125673e+00,
+          6.66700084e-01,  6.58096476e-01, -4.43899285e-01,  4.75342431e+00,
+          1.13634995e+00,  8.05067835e-01,  1.40145300e+00,  5.47657030e-01,
+         -1.19959835e+00, -3.25915598e+00,  9.74692867e-02, -7.72247463e-01,
+          3.17646318e-01, -6.82660285e-01,  4.75342431e+00, -1.30351608e+00,
+         -1.39620948e+00, -3.67968626e-01,  1.05962185e+00, -9.54325548e-01,
+         -1.46844244e-02,  5.87560521e-01, -7.11236900e-01,  4.75342431e+00,
+          6.50703151e-01, -1.04528685e+00,  9.70728389e-01, -2.77185002e+00,
+         -1.32454749e+00,  4.75342431e+00, -8.47062858e-01, -1.34367532e+00,
+         -3.21563530e+00,  2.68094236e-01, -9.97523727e-01,  4.19958911e-01,
+         -2.52093219e+00,  1.23696899e+00,  2.19761316e+00, -7.36317650e-02,
+          3.61181003e-02,  6.15950648e-02, -1.21349553e+00, -5.39961663e-01,
+          6.25725186e-03, -5.30622955e-01,  6.36564268e-01,  4.75342431e+00,
+         -2.46587989e+00,  1.81188314e+00,  4.75342431e+00, -3.13587750e-01,
+          4.75342431e+00, -1.62764172e+00,  1.13143536e+00,  2.80972214e-01,
+          1.68452583e+00, -8.57050947e-01, -4.27134648e-01, -4.09966826e-01,
+          5.92887107e-01, -3.00922653e-01, -1.59521651e+00, -2.79259155e+00,
+         -1.08363013e-01, -2.76628860e+00,  4.75342431e+00,  3.48149319e-01,
+         -1.42171119e+00,  5.03827529e-01, -1.44485378e+00, -1.79510296e-01,
+          1.12693685e+00,  5.59484643e-02, -2.73958829e-01, -3.98712156e-01,
+          4.75342431e+00,  4.75342431e+00, -8.12481545e-01, -1.28181676e+00,
+         -9.03258935e-01,  1.49927903e-01, -8.11773064e-01, -5.79643131e-01,
+          6.04466648e-02,  2.69828402e-01,  1.73107538e-01,  1.60971248e-03,
+         -1.31872644e+00, -2.53660760e-01,  4.60680994e-01,  2.23378304e+00,
+         -1.92142295e+00, -1.54054363e-01, -1.82665458e+00,  3.69301488e+00,
+         -3.28652912e-01, -4.29549678e+00, -5.80015935e-01,  1.09864930e+00,
+          7.93441307e-02, -3.99059087e+00,  4.75342431e+00, -4.67859003e-01,
+          1.11097861e+00,  2.74982163e-01, -2.89973987e-01]),
+  &#39;site_index&#39;: Index([250, 251, 252, 253, 254, 255, 256, 257, 258, 259,
+         ...
+         490, 491, 492, 493, 494, 495, 496, 497, 498, 499],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 39,
+  &#39;n_realised&#39;: 39,
+  &#39;converged&#39;: False,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_KEMUB_20.rds&#39;},
  &#39;HLMEG&#39;: {&#39;unadjusted_predictions&#39;:        mu_pred  sigma_pred   nu_pred  tau_pred
   1    23.652367    3.754230  2.914168   2.63606
@@ -2506,11 +2228,66 @@ Prediction Adjustment:
    573,
    672,
    614],
+  &#39;train_set_positions&#39;: array([  9, 164,  96,  16, 190, 186,  85,  92,  25,  86, 153,  99, 116,
+         124, 220, 226,  42,  34,  51,  56, 136, 168, 194, 236,  65,   4,
+         175,  84,  31, 182, 240, 127,  90, 249, 123, 140, 232,  47,  73,
+         172, 114]),
+  &#39;z_scores_heldout&#39;: array([-0.04166117,  4.75342431,  0.91406289,  1.385516  , -1.23944745,
+          0.96909555, -2.08019838, -0.9766926 ,  1.00762617, -0.25765584,
+          1.41830278,  1.88016184, -0.2802392 , -0.47263379,  4.75342431,
+          0.40095663,  1.16019087,  0.05664981, -0.13678323, -1.71158935,
+         -0.83099227,  0.00909486, -0.60055907,  0.72493934, -0.09252037,
+          4.75342431, -1.0726943 ,  0.54192497, -0.19817197, -0.12864237,
+         -0.76059243,  0.95554487, -0.93582676,  0.45616517, -4.12580747,
+         -0.42829804, -0.14801862, -2.71570742,  4.75342431, -2.15530331,
+          4.75342431, -0.77584541,  0.14310877,  0.17237268, -0.35243742,
+          0.20312072,  0.3646335 , -0.29598378,  0.1812865 ,  0.4572844 ,
+         -0.58867251,  0.78590189,  0.76957011,  4.75342431,  1.24367511,
+         -0.85175435, -0.7498378 ,  0.78433684, -1.30992523, -0.49416763,
+         -0.75400772,  0.49312801, -0.23325803,  1.0073464 ,  1.09573603,
+         -0.88937041,  0.40978706,  4.75342431, -1.87549848, -1.25633652,
+          0.50796398, -1.28207884,  0.88601816,  0.49912753, -0.90718283,
+         -0.71569352,  1.8427587 , -3.26881002,  1.13245509, -1.76509622,
+          1.37197858, -1.56530352, -1.08776948, -1.52393885,  1.26654597,
+         -0.13004665,  0.85832144,  1.13483777, -1.26643765,  1.7830952 ,
+         -0.15855597, -0.5984692 , -0.02567522,  0.53587022,  4.75342431,
+         -0.60125347,  0.10828843,  3.93024851, -0.00530781, -1.55088586,
+          0.32131499, -2.04471137, -1.38860609,  0.98542643, -0.9181835 ,
+          1.09634425,  0.57685043,  0.33774326,  0.32677703,  0.20200309,
+          0.55442682,  0.30228566,  0.69036996,  0.14634366,  0.38709835,
+         -4.48977047,  0.1064415 , -1.47557727, -0.18244621, -0.06752045,
+         -0.6619697 , -1.48665782, -2.57875194,  0.72007132,  0.84541728,
+          4.02548948, -0.28160145,  0.44730102,  3.99213629, -1.206271  ,
+         -1.54648792,  0.91110657, -0.12214933, -0.11614902, -4.75342431,
+         -0.20917059,  1.01007584,  0.20695379, -0.7468782 , -1.84835505,
+         -0.47076388,  0.92400244, -4.75342431,  1.35072342,  1.06975618,
+          1.11292632, -0.69497192, -0.41397045, -1.30687232,  0.97235051,
+          0.75827022,  0.87733839, -3.8664793 ,  1.24052807, -0.04350847,
+         -0.55867522, -1.02555515, -0.0895343 , -1.69789759, -4.75342431,
+         -0.06073125, -1.04825415, -0.62971521, -0.64738236, -4.75342431,
+         -0.84751392,  0.55705464, -1.01769792, -1.9784505 ,  0.45920099,
+         -0.04871159,  1.78187269, -0.33221776,  4.75342431,  4.75342431,
+         -4.75342431,  0.49036732,  0.38257734, -0.76482145, -1.68425374,
+         -0.71012973, -4.75342431, -0.24039646,  0.67251497,  0.61385392,
+         -0.23896123,  0.72758022,  0.20577743,  1.36832135,  1.4569353 ,
+         -0.74987427,  0.02009626,  1.07823351, -2.68022419, -4.44869969,
+         -1.7597565 , -1.93167552,  4.75342431,  4.75342431, -0.13168704,
+         -0.36794364, -1.0660129 ,  0.57916724,  4.75342431,  0.39611662,
+         -0.3108062 , -0.00606746, -1.09692814,  0.58791543]),
+  &#39;site_index&#39;: Index([500, 501, 502, 503, 504, 505, 506, 507, 508, 509,
+         ...
+         740, 741, 742, 743, 744, 745, 746, 747, 748, 749],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 41,
+  &#39;n_realised&#39;: 41,
+  &#39;converged&#39;: False,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_HLMEG_20.rds&#39;},
  &#39;OTLIE&#39;: {&#39;unadjusted_predictions&#39;:        mu_pred  sigma_pred   nu_pred  tau_pred
   1    23.443389    3.745098  2.914168   2.63606
@@ -2642,11 +2419,76 @@ Prediction Adjustment:
    840,
    860,
    843],
+  &#39;train_set_positions&#39;: array([ 43, 163,   8, 223,  91,  76, 246, 175, 184, 181, 133,  68, 169,
+         204, 225,  32,  28, 160, 248, 232, 170, 195, 240,  45,  27, 237,
+         172, 122, 158, 119, 242,  53, 164, 151, 230,  59,  90, 110,  93]),
+  &#39;z_scores_heldout&#39;: array([ 1.90515289e+00, -2.79077665e+00, -1.43426281e+00,  1.72220485e+00,
+         -1.50448101e+00,  1.09420940e+00,  3.77490380e+00,  4.75342431e+00,
+          1.53714196e+00, -1.33158685e+00, -3.88460810e+00, -2.16352054e+00,
+          2.13650201e+00,  1.57755418e+00, -1.59412231e+00, -9.12800659e-01,
+         -2.08100959e+00,  2.41904314e-01,  3.00543864e+00,  1.86750418e+00,
+          5.46625111e-01, -7.27929396e-01, -1.58561293e-01,  1.52268827e+00,
+          3.92747923e+00, -1.80019339e+00,  1.32261910e+00, -2.71827817e+00,
+          2.07299214e+00, -4.20460877e-01, -2.08286300e+00, -8.54045698e-01,
+         -7.03588297e-01,  1.22839064e-01, -2.15302204e+00, -4.28441792e+00,
+          8.57453848e-01,  1.40751395e+00, -2.60859497e+00, -5.91133177e-01,
+         -2.09539208e+00, -3.99786619e+00, -3.46409615e+00,  5.54650852e-01,
+         -1.39216550e+00, -2.31936961e+00, -6.08379613e-02,  1.46065249e+00,
+          5.87888815e-01, -6.23403257e-01, -4.41385370e-01,  6.43502291e-01,
+          4.75342431e+00,  5.27216232e-04, -2.24922503e+00,  2.45402896e+00,
+         -2.30527870e+00,  2.64285949e-01,  5.75268294e-01, -4.60876221e-02,
+         -2.89148226e-01,  4.84680371e-02,  4.48728940e+00, -7.70987777e-01,
+          4.75342431e+00, -1.77925344e+00,  1.98109322e+00, -8.50496432e-01,
+          1.41386945e+00,  4.68212534e-01,  2.25098011e+00,  1.20936976e+00,
+          3.15772054e-01, -2.89776062e-01,  3.54907481e-01,  2.68260348e+00,
+          1.43211629e+00, -1.95515682e+00,  4.62623767e-01,  1.60405945e+00,
+         -2.68890586e+00, -1.61008433e+00,  2.29075713e+00, -3.29509348e+00,
+         -6.74896442e-02, -1.52535315e-01,  1.44520909e+00, -3.80768080e-01,
+          1.73926662e+00,  2.17838534e+00,  1.43338634e+00,  9.29388027e-01,
+         -2.03734888e+00, -3.81975465e+00,  1.09039812e+00, -1.22601424e+00,
+          4.75342431e+00, -1.96932098e+00,  2.09411335e+00, -3.39069624e-01,
+          2.19660130e+00, -7.82139964e-01,  2.27215307e+00, -1.52520172e+00,
+         -1.82816428e+00,  4.75342431e+00, -2.08473494e+00, -1.88581598e+00,
+         -1.98212131e+00,  2.46778866e+00, -1.13186307e+00,  1.93263989e+00,
+          1.76865643e-01, -9.62483989e-01, -1.48285420e+00, -8.81800111e-01,
+         -4.13114412e+00, -6.16791871e-01,  2.01468649e+00, -1.46408237e+00,
+         -3.10770318e+00, -1.12892235e+00,  7.95627902e-01,  5.87209317e-01,
+         -1.49312562e+00, -2.18893016e+00, -7.52054287e-01,  1.59613640e+00,
+         -1.00615536e+00,  4.45081672e+00,  4.67169655e-01,  2.27584041e+00,
+          4.75342431e+00, -1.98995222e+00, -5.55401516e-01, -2.15294013e+00,
+          7.27716703e-02,  2.00055485e-02,  4.00324224e+00, -6.30160441e-01,
+          1.72831341e+00, -1.75643393e+00,  1.45943183e+00, -3.51874509e+00,
+         -3.91609472e-01,  9.17435551e-01, -1.23922940e+00, -5.15070768e-01,
+          3.60888376e-01, -1.10872542e+00, -1.75816810e+00,  1.87233781e+00,
+          2.13752165e+00, -5.49257873e-01, -2.54393002e+00,  7.76345218e-01,
+         -1.12478212e+00,  9.98112929e-01,  2.76595786e-01,  7.52006124e-01,
+         -1.66419416e+00, -3.08209270e-01,  1.13450415e+00, -3.46712446e-01,
+         -8.85268157e-01, -1.06284789e+00, -9.46291173e-01, -3.39361570e+00,
+          2.68927872e+00,  3.95596670e+00, -7.22936207e-01,  1.30121469e+00,
+          2.58846558e+00,  1.72612239e+00,  1.82708461e+00,  3.31036969e-01,
+          9.25815216e-01, -7.89867121e-01, -7.97548934e-01,  6.70030963e-02,
+         -1.30373095e+00, -7.77469674e-01, -1.40745654e+00,  1.07985526e+00,
+         -2.55266065e-01, -1.54094663e+00,  2.91765217e+00, -1.98219470e+00,
+          1.90444360e+00,  8.59308931e-01, -3.98573055e+00, -1.29795697e+00,
+         -1.32165758e+00, -2.02537122e-01,  6.67652293e-01, -1.70751601e+00,
+         -1.23185625e+00, -1.95039670e+00,  1.84990986e+00,  5.22685022e-02,
+         -3.42425974e+00,  7.37508683e-02, -4.86990021e-01, -1.00517416e+00,
+         -1.77499227e+00,  2.17712305e+00, -2.60278870e-01,  4.61825127e+00,
+         -1.72715839e+00,  2.02184993e+00,  1.06354370e+00]),
+  &#39;site_index&#39;: Index([750, 751, 752, 753, 754, 755, 756, 757, 758, 759,
+         ...
+         990, 991, 992, 993, 994, 995, 996, 997, 998, 999],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 39,
+  &#39;n_realised&#39;: 39,
+  &#39;converged&#39;: True,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_OTLIE_20.rds&#39;}}
 </pre></div>
 </div>
@@ -2776,11 +2618,66 @@ Prediction Adjustment:
    12,
    155,
    123],
+  &#39;train_set_positions&#39;: array([185, 161,  19, 160,  95, 132,  84, 169, 220, 126,  88, 158, 181,
+         231, 248,  32,  21, 136, 228, 197,  44, 221,  67, 207, 110, 227,
+         209,  86, 148, 249, 106,  90, 172, 223, 203,  79,  12, 155, 123]),
+  &#39;z_scores_heldout&#39;: array([-1.32012957, -0.96869531, -0.28661132, -0.05117619, -4.75342431,
+         -4.05190941,  0.556983  , -0.87654564, -0.94398943,  0.25286669,
+         -1.24936476,  3.55776876,  1.01986143,  0.00542236,  0.83398767,
+         -0.10509517, -4.75342431, -1.69496065,  0.82089856,  4.4477431 ,
+          0.43205343, -2.26874044, -1.96759049,  1.14482595,  0.03006647,
+         -4.75342431, -0.80849142,  1.14860016, -4.75342431,  0.3829373 ,
+         -0.18622258,  4.75342431, -4.75342431, -0.22525288, -4.43340467,
+         -0.12329187,  1.75871323, -0.9408914 , -1.31094064, -0.25309249,
+         -0.1112179 , -0.04903044, -0.80602429,  0.43215728,  2.21397472,
+         -4.75342431, -1.88665728, -4.75342431,  0.98241761, -1.14206433,
+         -0.95468702, -1.06730094,  0.56246029, -0.12104047,  1.95028714,
+         -0.98277341,  1.24306692, -2.38353824,  1.16089566,  1.32173452,
+          0.7658526 ,  0.60061708, -0.45336168,  4.75342431, -0.42288909,
+         -1.78494708,  0.54274543,  1.25625497,  0.9458951 ,  1.0677265 ,
+          1.99868377, -0.96456004,  1.01762693, -4.09397856,  4.47477502,
+          0.15607825, -0.79568597,  0.90986745, -4.12111204, -1.69232175,
+          0.73414882,  1.33765085, -4.14883749, -3.70649945,  0.53431164,
+          0.15392204, -1.39717682, -3.46819381,  1.37302638,  0.96614089,
+         -0.94220566,  0.84244902, -0.91887453,  0.29757454, -0.70565809,
+         -1.5790805 , -1.35481975, -0.66199694,  0.68985887,  4.75342431,
+         -2.67533301, -1.67976941, -1.14524372, -1.37377271, -1.12355074,
+          1.07744934, -0.36016545,  2.08756867,  1.09113217,  1.61258015,
+          0.040392  ,  2.06985588, -0.14104737,  4.75342431,  0.7525559 ,
+         -3.24090935, -2.87398148,  0.63861975,  3.69891078, -1.56851771,
+          1.00528794,  0.27052324, -0.97545483,  3.03547929,  0.43861176,
+         -0.80531208,  0.18016933,  0.47240403, -1.74991032,  1.01853868,
+          1.23468256, -1.61004784, -0.52751442, -1.14775818,  1.16394389,
+         -0.70010805, -0.01566465, -0.54821412, -1.76026519,  0.04264914,
+         -0.56578334,  0.11770829, -0.45670775, -2.00458836, -1.36020029,
+          0.50249114, -0.871608  ,  0.94402845,  0.16783749, -0.46885405,
+         -0.02481743, -4.02273764, -0.50202459, -0.43702504, -1.73007279,
+         -3.47751281, -0.3758873 ,  4.75342431,  0.04396666,  0.32157942,
+          0.42017673, -1.41347391, -0.68261656, -0.29678615,  0.03427142,
+         -0.72614819,  0.55258552, -0.92792111, -0.08647352, -0.98360409,
+          0.72106179, -0.21523697, -2.20110238,  0.0999379 ,  1.77656009,
+          1.90964327,  0.81721178, -0.54204439, -0.89014895, -0.86947634,
+         -1.14965642, -0.88928224,  0.44117495, -3.5542617 ,  0.77308391,
+          2.07118485,  0.87562332, -0.67525855,  1.04995667, -1.20092189,
+          0.88594078,  0.19610435,  0.48084795,  1.82301651, -1.92966559,
+          0.97361049,  1.32322713, -0.13377809, -3.5057084 ,  3.24398913,
+         -0.96838501,  0.52131164,  1.9920287 ,  0.39838419,  0.88895696,
+         -0.98608642,  1.8262633 ,  3.58640573,  0.5533627 ,  0.53927986,
+          0.18531383]),
+  &#39;site_index&#39;: Index([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,
+         ...
+         240, 241, 242, 243, 244, 245, 246, 247, 248, 249],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 39,
+  &#39;n_realised&#39;: 39,
+  &#39;converged&#39;: False,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds&#39;},
  &#39;KEMUB&#39;: {&#39;unadjusted_predictions&#39;:        mu_pred  sigma_pred   nu_pred  tau_pred
   1    23.395471    3.742811  2.914168   2.63606
@@ -2912,11 +2809,76 @@ Prediction Adjustment:
    289,
    437,
    463],
+  &#39;train_set_positions&#39;: array([ 34, 216, 194,  37,  55,  49,  65, 196, 225,  93,  19, 197, 165,
+         208, 141, 111,  35,  99, 246, 215, 152, 183, 226,  42,  92, 207,
+         224, 125, 163, 100, 190,  47, 231, 205, 189,  44,  39, 187, 213]),
+  &#39;z_scores_heldout&#39;: array([-1.53963134e+00,  1.20847559e+00, -1.08849638e+00,  2.41914720e+00,
+         -7.09083248e-01, -8.23812462e-01,  7.01993612e-01, -1.19317521e+00,
+          5.37469805e-01, -1.14351736e+00, -8.84738105e-01,  2.50405168e-01,
+         -6.98996608e-01,  4.75342431e+00, -1.52871317e+00, -2.98065227e+00,
+          4.57437471e-01, -1.46365852e+00, -3.63046135e-01, -3.07730243e-01,
+         -8.68462039e-01, -3.25838989e+00,  1.34394451e+00, -4.99772845e-01,
+         -1.24745910e+00, -1.40949191e+00,  2.83117953e+00, -2.65109032e-01,
+          4.75342431e+00, -1.55076333e+00, -2.11375211e+00, -1.52153739e+00,
+         -1.50747181e+00,  7.61650362e-01, -3.84556362e+00, -4.16127643e-01,
+         -1.16899335e+00,  4.75342431e+00,  4.65744759e-01, -1.96739755e-01,
+          5.61846828e-01,  1.27509224e+00, -2.57150263e-01, -1.12272559e+00,
+         -3.27630448e+00, -5.44748647e-01, -6.84515248e-01,  1.98601640e+00,
+          3.14768368e-01, -1.39594689e+00,  1.68641586e+00, -5.38597377e-01,
+         -2.17688833e-01,  3.08230579e+00, -1.48613119e+00,  6.90908915e-01,
+         -1.29074733e+00,  4.56379222e-01, -2.08478405e+00, -2.97529513e+00,
+          3.29136270e-01, -1.14770002e+00, -3.45667392e-01, -1.30880720e+00,
+          1.51018554e+00, -2.87761036e-01,  3.20441334e-01, -3.74061650e+00,
+         -6.49770097e-02,  2.02692897e-02,  2.72366125e+00,  4.75342431e+00,
+         -5.87083228e-01, -6.03947776e-01,  4.97891655e-01, -4.60100934e-01,
+          4.95865785e-02, -6.52481851e-01, -3.45271097e+00,  1.91548339e-01,
+         -2.14731567e+00,  1.85817295e+00,  1.10279852e+00,  4.75342431e+00,
+          6.96551826e-01, -8.33079997e-01, -5.05919697e-01, -1.27695901e+00,
+         -8.51428170e-01, -9.01169511e-01, -3.98560400e+00, -5.60724384e-01,
+         -1.02309550e+00, -1.67645416e-01, -3.46096904e-01, -3.11181021e+00,
+          6.64906864e-03,  6.14884077e-01,  1.15905296e+00,  1.05182960e+00,
+          1.99031733e+00, -1.10745124e+00, -2.97636493e+00, -1.62125673e+00,
+          6.66700084e-01,  6.58096476e-01, -4.43899285e-01,  4.75342431e+00,
+          1.13634995e+00,  8.05067835e-01,  1.40145300e+00,  5.47657030e-01,
+         -1.19959835e+00, -3.25915598e+00,  9.74692867e-02, -7.72247463e-01,
+          3.17646318e-01, -6.82660285e-01,  4.75342431e+00, -1.30351608e+00,
+         -1.39620948e+00, -3.67968626e-01,  1.05962185e+00, -9.54325548e-01,
+         -1.46844244e-02,  5.87560521e-01, -7.11236900e-01,  4.75342431e+00,
+          6.50703151e-01, -1.04528685e+00,  9.70728389e-01, -2.77185002e+00,
+         -1.32454749e+00,  4.75342431e+00, -8.47062858e-01, -1.34367532e+00,
+         -3.21563530e+00,  2.68094236e-01, -9.97523727e-01,  4.19958911e-01,
+         -2.52093219e+00,  1.23696899e+00,  2.19761316e+00, -7.36317650e-02,
+          3.61181003e-02,  6.15950648e-02, -1.21349553e+00, -5.39961663e-01,
+          6.25725186e-03, -5.30622955e-01,  6.36564268e-01,  4.75342431e+00,
+         -2.46587989e+00,  1.81188314e+00,  4.75342431e+00, -3.13587750e-01,
+          4.75342431e+00, -1.62764172e+00,  1.13143536e+00,  2.80972214e-01,
+          1.68452583e+00, -8.57050947e-01, -4.27134648e-01, -4.09966826e-01,
+          5.92887107e-01, -3.00922653e-01, -1.59521651e+00, -2.79259155e+00,
+         -1.08363013e-01, -2.76628860e+00,  4.75342431e+00,  3.48149319e-01,
+         -1.42171119e+00,  5.03827529e-01, -1.44485378e+00, -1.79510296e-01,
+          1.12693685e+00,  5.59484643e-02, -2.73958829e-01, -3.98712156e-01,
+          4.75342431e+00,  4.75342431e+00, -8.12481545e-01, -1.28181676e+00,
+         -9.03258935e-01,  1.49927903e-01, -8.11773064e-01, -5.79643131e-01,
+          6.04466648e-02,  2.69828402e-01,  1.73107538e-01,  1.60971248e-03,
+         -1.31872644e+00, -2.53660760e-01,  4.60680994e-01,  2.23378304e+00,
+         -1.92142295e+00, -1.54054363e-01, -1.82665458e+00,  3.69301488e+00,
+         -3.28652912e-01, -4.29549678e+00, -5.80015935e-01,  1.09864930e+00,
+          7.93441307e-02, -3.99059087e+00,  4.75342431e+00, -4.67859003e-01,
+          1.11097861e+00,  2.74982163e-01, -2.89973987e-01]),
+  &#39;site_index&#39;: Index([250, 251, 252, 253, 254, 255, 256, 257, 258, 259,
+         ...
+         490, 491, 492, 493, 494, 495, 496, 497, 498, 499],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 39,
+  &#39;n_realised&#39;: 39,
+  &#39;converged&#39;: False,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_KEMUB_20.rds&#39;},
  &#39;HLMEG&#39;: {&#39;unadjusted_predictions&#39;:        mu_pred  sigma_pred   nu_pred  tau_pred
   1    23.652367    3.754230  2.914168   2.63606
@@ -3037,11 +2999,66 @@ Prediction Adjustment:
    573,
    672,
    614],
+  &#39;train_set_positions&#39;: array([  9, 164,  96,  16, 190, 186,  85,  92,  25,  86, 153,  99, 116,
+         124, 220, 226,  42,  34,  51,  56, 136, 168, 194, 236,  65,   4,
+         175,  84,  31, 182, 240, 127,  90, 249, 123, 140, 232,  47,  73,
+         172, 114]),
+  &#39;z_scores_heldout&#39;: array([-0.04166117,  4.75342431,  0.91406289,  1.385516  , -1.23944745,
+          0.96909555, -2.08019838, -0.9766926 ,  1.00762617, -0.25765584,
+          1.41830278,  1.88016184, -0.2802392 , -0.47263379,  4.75342431,
+          0.40095663,  1.16019087,  0.05664981, -0.13678323, -1.71158935,
+         -0.83099227,  0.00909486, -0.60055907,  0.72493934, -0.09252037,
+          4.75342431, -1.0726943 ,  0.54192497, -0.19817197, -0.12864237,
+         -0.76059243,  0.95554487, -0.93582676,  0.45616517, -4.12580747,
+         -0.42829804, -0.14801862, -2.71570742,  4.75342431, -2.15530331,
+          4.75342431, -0.77584541,  0.14310877,  0.17237268, -0.35243742,
+          0.20312072,  0.3646335 , -0.29598378,  0.1812865 ,  0.4572844 ,
+         -0.58867251,  0.78590189,  0.76957011,  4.75342431,  1.24367511,
+         -0.85175435, -0.7498378 ,  0.78433684, -1.30992523, -0.49416763,
+         -0.75400772,  0.49312801, -0.23325803,  1.0073464 ,  1.09573603,
+         -0.88937041,  0.40978706,  4.75342431, -1.87549848, -1.25633652,
+          0.50796398, -1.28207884,  0.88601816,  0.49912753, -0.90718283,
+         -0.71569352,  1.8427587 , -3.26881002,  1.13245509, -1.76509622,
+          1.37197858, -1.56530352, -1.08776948, -1.52393885,  1.26654597,
+         -0.13004665,  0.85832144,  1.13483777, -1.26643765,  1.7830952 ,
+         -0.15855597, -0.5984692 , -0.02567522,  0.53587022,  4.75342431,
+         -0.60125347,  0.10828843,  3.93024851, -0.00530781, -1.55088586,
+          0.32131499, -2.04471137, -1.38860609,  0.98542643, -0.9181835 ,
+          1.09634425,  0.57685043,  0.33774326,  0.32677703,  0.20200309,
+          0.55442682,  0.30228566,  0.69036996,  0.14634366,  0.38709835,
+         -4.48977047,  0.1064415 , -1.47557727, -0.18244621, -0.06752045,
+         -0.6619697 , -1.48665782, -2.57875194,  0.72007132,  0.84541728,
+          4.02548948, -0.28160145,  0.44730102,  3.99213629, -1.206271  ,
+         -1.54648792,  0.91110657, -0.12214933, -0.11614902, -4.75342431,
+         -0.20917059,  1.01007584,  0.20695379, -0.7468782 , -1.84835505,
+         -0.47076388,  0.92400244, -4.75342431,  1.35072342,  1.06975618,
+          1.11292632, -0.69497192, -0.41397045, -1.30687232,  0.97235051,
+          0.75827022,  0.87733839, -3.8664793 ,  1.24052807, -0.04350847,
+         -0.55867522, -1.02555515, -0.0895343 , -1.69789759, -4.75342431,
+         -0.06073125, -1.04825415, -0.62971521, -0.64738236, -4.75342431,
+         -0.84751392,  0.55705464, -1.01769792, -1.9784505 ,  0.45920099,
+         -0.04871159,  1.78187269, -0.33221776,  4.75342431,  4.75342431,
+         -4.75342431,  0.49036732,  0.38257734, -0.76482145, -1.68425374,
+         -0.71012973, -4.75342431, -0.24039646,  0.67251497,  0.61385392,
+         -0.23896123,  0.72758022,  0.20577743,  1.36832135,  1.4569353 ,
+         -0.74987427,  0.02009626,  1.07823351, -2.68022419, -4.44869969,
+         -1.7597565 , -1.93167552,  4.75342431,  4.75342431, -0.13168704,
+         -0.36794364, -1.0660129 ,  0.57916724,  4.75342431,  0.39611662,
+         -0.3108062 , -0.00606746, -1.09692814,  0.58791543]),
+  &#39;site_index&#39;: Index([500, 501, 502, 503, 504, 505, 506, 507, 508, 509,
+         ...
+         740, 741, 742, 743, 744, 745, 746, 747, 748, 749],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 41,
+  &#39;n_realised&#39;: 41,
+  &#39;converged&#39;: False,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_HLMEG_20.rds&#39;},
  &#39;OTLIE&#39;: {&#39;unadjusted_predictions&#39;:        mu_pred  sigma_pred   nu_pred  tau_pred
   1    23.443389    3.745098  2.914168   2.63606
@@ -3173,11 +3190,76 @@ Prediction Adjustment:
    840,
    860,
    843],
+  &#39;train_set_positions&#39;: array([ 43, 163,   8, 223,  91,  76, 246, 175, 184, 181, 133,  68, 169,
+         204, 225,  32,  28, 160, 248, 232, 170, 195, 240,  45,  27, 237,
+         172, 122, 158, 119, 242,  53, 164, 151, 230,  59,  90, 110,  93]),
+  &#39;z_scores_heldout&#39;: array([ 1.90515289e+00, -2.79077665e+00, -1.43426281e+00,  1.72220485e+00,
+         -1.50448101e+00,  1.09420940e+00,  3.77490380e+00,  4.75342431e+00,
+          1.53714196e+00, -1.33158685e+00, -3.88460810e+00, -2.16352054e+00,
+          2.13650201e+00,  1.57755418e+00, -1.59412231e+00, -9.12800659e-01,
+         -2.08100959e+00,  2.41904314e-01,  3.00543864e+00,  1.86750418e+00,
+          5.46625111e-01, -7.27929396e-01, -1.58561293e-01,  1.52268827e+00,
+          3.92747923e+00, -1.80019339e+00,  1.32261910e+00, -2.71827817e+00,
+          2.07299214e+00, -4.20460877e-01, -2.08286300e+00, -8.54045698e-01,
+         -7.03588297e-01,  1.22839064e-01, -2.15302204e+00, -4.28441792e+00,
+          8.57453848e-01,  1.40751395e+00, -2.60859497e+00, -5.91133177e-01,
+         -2.09539208e+00, -3.99786619e+00, -3.46409615e+00,  5.54650852e-01,
+         -1.39216550e+00, -2.31936961e+00, -6.08379613e-02,  1.46065249e+00,
+          5.87888815e-01, -6.23403257e-01, -4.41385370e-01,  6.43502291e-01,
+          4.75342431e+00,  5.27216232e-04, -2.24922503e+00,  2.45402896e+00,
+         -2.30527870e+00,  2.64285949e-01,  5.75268294e-01, -4.60876221e-02,
+         -2.89148226e-01,  4.84680371e-02,  4.48728940e+00, -7.70987777e-01,
+          4.75342431e+00, -1.77925344e+00,  1.98109322e+00, -8.50496432e-01,
+          1.41386945e+00,  4.68212534e-01,  2.25098011e+00,  1.20936976e+00,
+          3.15772054e-01, -2.89776062e-01,  3.54907481e-01,  2.68260348e+00,
+          1.43211629e+00, -1.95515682e+00,  4.62623767e-01,  1.60405945e+00,
+         -2.68890586e+00, -1.61008433e+00,  2.29075713e+00, -3.29509348e+00,
+         -6.74896442e-02, -1.52535315e-01,  1.44520909e+00, -3.80768080e-01,
+          1.73926662e+00,  2.17838534e+00,  1.43338634e+00,  9.29388027e-01,
+         -2.03734888e+00, -3.81975465e+00,  1.09039812e+00, -1.22601424e+00,
+          4.75342431e+00, -1.96932098e+00,  2.09411335e+00, -3.39069624e-01,
+          2.19660130e+00, -7.82139964e-01,  2.27215307e+00, -1.52520172e+00,
+         -1.82816428e+00,  4.75342431e+00, -2.08473494e+00, -1.88581598e+00,
+         -1.98212131e+00,  2.46778866e+00, -1.13186307e+00,  1.93263989e+00,
+          1.76865643e-01, -9.62483989e-01, -1.48285420e+00, -8.81800111e-01,
+         -4.13114412e+00, -6.16791871e-01,  2.01468649e+00, -1.46408237e+00,
+         -3.10770318e+00, -1.12892235e+00,  7.95627902e-01,  5.87209317e-01,
+         -1.49312562e+00, -2.18893016e+00, -7.52054287e-01,  1.59613640e+00,
+         -1.00615536e+00,  4.45081672e+00,  4.67169655e-01,  2.27584041e+00,
+          4.75342431e+00, -1.98995222e+00, -5.55401516e-01, -2.15294013e+00,
+          7.27716703e-02,  2.00055485e-02,  4.00324224e+00, -6.30160441e-01,
+          1.72831341e+00, -1.75643393e+00,  1.45943183e+00, -3.51874509e+00,
+         -3.91609472e-01,  9.17435551e-01, -1.23922940e+00, -5.15070768e-01,
+          3.60888376e-01, -1.10872542e+00, -1.75816810e+00,  1.87233781e+00,
+          2.13752165e+00, -5.49257873e-01, -2.54393002e+00,  7.76345218e-01,
+         -1.12478212e+00,  9.98112929e-01,  2.76595786e-01,  7.52006124e-01,
+         -1.66419416e+00, -3.08209270e-01,  1.13450415e+00, -3.46712446e-01,
+         -8.85268157e-01, -1.06284789e+00, -9.46291173e-01, -3.39361570e+00,
+          2.68927872e+00,  3.95596670e+00, -7.22936207e-01,  1.30121469e+00,
+          2.58846558e+00,  1.72612239e+00,  1.82708461e+00,  3.31036969e-01,
+          9.25815216e-01, -7.89867121e-01, -7.97548934e-01,  6.70030963e-02,
+         -1.30373095e+00, -7.77469674e-01, -1.40745654e+00,  1.07985526e+00,
+         -2.55266065e-01, -1.54094663e+00,  2.91765217e+00, -1.98219470e+00,
+          1.90444360e+00,  8.59308931e-01, -3.98573055e+00, -1.29795697e+00,
+         -1.32165758e+00, -2.02537122e-01,  6.67652293e-01, -1.70751601e+00,
+         -1.23185625e+00, -1.95039670e+00,  1.84990986e+00,  5.22685022e-02,
+         -3.42425974e+00,  7.37508683e-02, -4.86990021e-01, -1.00517416e+00,
+         -1.77499227e+00,  2.17712305e+00, -2.60278870e-01,  4.61825127e+00,
+         -1.72715839e+00,  2.02184993e+00,  1.06354370e+00]),
+  &#39;site_index&#39;: Index([750, 751, 752, 753, 754, 755, 756, 757, 758, 759,
+         ...
+         990, 991, 992, 993, 994, 995, 996, 997, 998, 999],
+        dtype=&#39;int64&#39;, length=250),
+  &#39;n_requested&#39;: 39,
+  &#39;n_realised&#39;: 39,
+  &#39;converged&#39;: True,
   &#39;selected_site&#39;: &#39;ESZYC&#39;,
   &#39;sample_size&#39;: 0.2,
   &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
   &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
   &#39;params_to_adjust&#39;: None,
+  &#39;adjustment_covariates&#39;: None,
+  &#39;covariate_params&#39;: None,
   &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_OTLIE_20.rds&#39;}}
 </pre></div>
 </div>
@@ -3193,7 +3275,7 @@ Prediction Adjustment:
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>dict_keys([&#39;unadjusted_predictions&#39;, &#39;adjusted_predictions&#39;, &#39;z_scores&#39;, &#39;train_set_index&#39;, &#39;selected_site&#39;, &#39;sample_size&#39;, &#39;sampling_strategy&#39;, &#39;sampling_params&#39;, &#39;params_to_adjust&#39;, &#39;gam_refit_model_path&#39;])
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>dict_keys([&#39;unadjusted_predictions&#39;, &#39;adjusted_predictions&#39;, &#39;z_scores&#39;, &#39;train_set_index&#39;, &#39;train_set_positions&#39;, &#39;z_scores_heldout&#39;, &#39;site_index&#39;, &#39;n_requested&#39;, &#39;n_realised&#39;, &#39;converged&#39;, &#39;selected_site&#39;, &#39;sample_size&#39;, &#39;sampling_strategy&#39;, &#39;sampling_params&#39;, &#39;params_to_adjust&#39;, &#39;adjustment_covariates&#39;, &#39;covariate_params&#39;, &#39;gam_refit_model_path&#39;])
 </pre></div>
 </div>
 </div>
@@ -3550,11 +3632,66 @@ Prediction Adjustment:
   12,
   155,
   123],
+ &#39;train_set_positions&#39;: array([185, 161,  19, 160,  95, 132,  84, 169, 220, 126,  88, 158, 181,
+        231, 248,  32,  21, 136, 228, 197,  44, 221,  67, 207, 110, 227,
+        209,  86, 148, 249, 106,  90, 172, 223, 203,  79,  12, 155, 123]),
+ &#39;z_scores_heldout&#39;: array([-1.32012957, -0.96869531, -0.28661132, -0.05117619, -4.75342431,
+        -4.05190941,  0.556983  , -0.87654564, -0.94398943,  0.25286669,
+        -1.24936476,  3.55776876,  1.01986143,  0.00542236,  0.83398767,
+        -0.10509517, -4.75342431, -1.69496065,  0.82089856,  4.4477431 ,
+         0.43205343, -2.26874044, -1.96759049,  1.14482595,  0.03006647,
+        -4.75342431, -0.80849142,  1.14860016, -4.75342431,  0.3829373 ,
+        -0.18622258,  4.75342431, -4.75342431, -0.22525288, -4.43340467,
+        -0.12329187,  1.75871323, -0.9408914 , -1.31094064, -0.25309249,
+        -0.1112179 , -0.04903044, -0.80602429,  0.43215728,  2.21397472,
+        -4.75342431, -1.88665728, -4.75342431,  0.98241761, -1.14206433,
+        -0.95468702, -1.06730094,  0.56246029, -0.12104047,  1.95028714,
+        -0.98277341,  1.24306692, -2.38353824,  1.16089566,  1.32173452,
+         0.7658526 ,  0.60061708, -0.45336168,  4.75342431, -0.42288909,
+        -1.78494708,  0.54274543,  1.25625497,  0.9458951 ,  1.0677265 ,
+         1.99868377, -0.96456004,  1.01762693, -4.09397856,  4.47477502,
+         0.15607825, -0.79568597,  0.90986745, -4.12111204, -1.69232175,
+         0.73414882,  1.33765085, -4.14883749, -3.70649945,  0.53431164,
+         0.15392204, -1.39717682, -3.46819381,  1.37302638,  0.96614089,
+        -0.94220566,  0.84244902, -0.91887453,  0.29757454, -0.70565809,
+        -1.5790805 , -1.35481975, -0.66199694,  0.68985887,  4.75342431,
+        -2.67533301, -1.67976941, -1.14524372, -1.37377271, -1.12355074,
+         1.07744934, -0.36016545,  2.08756867,  1.09113217,  1.61258015,
+         0.040392  ,  2.06985588, -0.14104737,  4.75342431,  0.7525559 ,
+        -3.24090935, -2.87398148,  0.63861975,  3.69891078, -1.56851771,
+         1.00528794,  0.27052324, -0.97545483,  3.03547929,  0.43861176,
+        -0.80531208,  0.18016933,  0.47240403, -1.74991032,  1.01853868,
+         1.23468256, -1.61004784, -0.52751442, -1.14775818,  1.16394389,
+        -0.70010805, -0.01566465, -0.54821412, -1.76026519,  0.04264914,
+        -0.56578334,  0.11770829, -0.45670775, -2.00458836, -1.36020029,
+         0.50249114, -0.871608  ,  0.94402845,  0.16783749, -0.46885405,
+        -0.02481743, -4.02273764, -0.50202459, -0.43702504, -1.73007279,
+        -3.47751281, -0.3758873 ,  4.75342431,  0.04396666,  0.32157942,
+         0.42017673, -1.41347391, -0.68261656, -0.29678615,  0.03427142,
+        -0.72614819,  0.55258552, -0.92792111, -0.08647352, -0.98360409,
+         0.72106179, -0.21523697, -2.20110238,  0.0999379 ,  1.77656009,
+         1.90964327,  0.81721178, -0.54204439, -0.89014895, -0.86947634,
+        -1.14965642, -0.88928224,  0.44117495, -3.5542617 ,  0.77308391,
+         2.07118485,  0.87562332, -0.67525855,  1.04995667, -1.20092189,
+         0.88594078,  0.19610435,  0.48084795,  1.82301651, -1.92966559,
+         0.97361049,  1.32322713, -0.13377809, -3.5057084 ,  3.24398913,
+        -0.96838501,  0.52131164,  1.9920287 ,  0.39838419,  0.88895696,
+        -0.98608642,  1.8262633 ,  3.58640573,  0.5533627 ,  0.53927986,
+         0.18531383]),
+ &#39;site_index&#39;: Index([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,
+        ...
+        240, 241, 242, 243, 244, 245, 246, 247, 248, 249],
+       dtype=&#39;int64&#39;, length=250),
+ &#39;n_requested&#39;: 39,
+ &#39;n_realised&#39;: 39,
+ &#39;converged&#39;: False,
  &#39;selected_site&#39;: &#39;ESZYC&#39;,
  &#39;sample_size&#39;: 0.2,
  &#39;sampling_strategy&#39;: &#39;stratified_age&#39;,
  &#39;sampling_params&#39;: {&#39;age_col&#39;: &#39;age&#39;, &#39;n_bins&#39;: 10, &#39;random_state&#39;: 42},
  &#39;params_to_adjust&#39;: None,
+ &#39;adjustment_covariates&#39;: None,
+ &#39;covariate_params&#39;: None,
  &#39;gam_refit_model_path&#39;: &#39;../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds&#39;}
 </pre></div>
 </div>
@@ -3785,51 +3922,6 @@ We need to change the site name of the <code class="docutils literal notranslate
   - Showing actual data points from &#39;ZSCPY&#39;
 sex: mode = 1
 site: mode = ESZYC
-2026-08-10 00:43:08,129 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:08,130 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:08,136 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:08,138 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:08,141 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:08,143 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:08,145 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:08,147 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:08,149 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:08,151 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:08,154 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:08,155 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:08,157 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:08,159 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:08,161 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:08,163 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:08,164 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:08,166 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:08,168 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:08,170 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:08,172 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:08,173 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:08,176 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:08,179 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:08,181 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:08,183 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 Figure saved to ../../results/site_transfer_results_nonlinear/centiles_ZSCPY_before.png
 </pre></div>
 </div>
@@ -3847,51 +3939,6 @@ Generating AFTER plot (with transfer adjustment)...
 sex: mode = 1
 site: mode = ESZYC
 Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds
-2026-08-10 00:43:09,433 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:09,434 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:09,439 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:09,442 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:09,444 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:09,445 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:09,447 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:09,449 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:09,451 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:09,452 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:09,454 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:09,456 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:09,459 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:09,461 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:09,462 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:09,464 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:09,465 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:09,467 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:09,469 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:09,470 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:09,471 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:09,473 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:09,475 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:09,477 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:09,478 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:09,480 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 Figure saved to ../../results/site_transfer_results_nonlinear/centiles_ZSCPY_after.png
 </pre></div>
 </div>
@@ -3902,10 +3949,6 @@ site: ESZYC
 
 Scatter data filtered by:
   No filtering applied (showing all scatter data)
-</pre></div>
-</div>
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(&lt;Figure size 1000x600 with 1 Axes&gt;,
- &lt;Axes: title={&#39;center&#39;: &#39;Centile Plot for y_thickness1  (Transfer Adjusted)&#39;}, xlabel=&#39;Age (years)&#39;, ylabel=&#39;y_thickness1&#39;&gt;)
 </pre></div>
 </div>
 </div>
@@ -3989,53 +4032,7 @@ Samples: 211
 [1/2] Generating z-score plot WITHOUT transfer adjustment...
       Using proxy site &#39;ESZYC&#39; for z-score calculation
       Data points from &#39;ZSCPY&#39;
-2026-08-10 00:43:11,749 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:11,750 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:11,756 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:11,759 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:11,762 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:11,764 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:11,767 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:11,769 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:11,771 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:11,774 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:11,777 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:11,779 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:11,781 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:11,783 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:11,785 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:11,787 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:11,789 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:11,791 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:11,793 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:11,796 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:11,798 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:11,799 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:11,803 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:11,805 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:11,807 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:11,809 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_before_scatter.png
+Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_before_scatter.png
 Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_before_distribution.png
 </pre></div>
 </div>
@@ -4045,62 +4042,12 @@ Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_befo
       Using transfer-adjusted model for &#39;ZSCPY&#39;
       Data points from &#39;ZSCPY&#39;
 Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds
-2026-08-10 00:43:13,066 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:13,067 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:13,072 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:13,075 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:13,078 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:13,080 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:13,083 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:13,085 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:13,087 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:13,089 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:13,091 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:13,093 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:13,095 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:13,096 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:13,098 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:13,100 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:13,102 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:13,103 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:13,106 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:13,107 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:13,109 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:13,111 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:13,113 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:13,114 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:13,116 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:13,118 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_after_scatter.png
 Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_after_distribution.png
 </pre></div>
 </div>
 <img alt="../_images/e1cbe2548015cf8332c3bd0ef7354799f77b54d5258377020648111af5212544.png" src="../_images/e1cbe2548015cf8332c3bd0ef7354799f77b54d5258377020648111af5212544.png" style="width: 781px; height: 482px;" />
 <img alt="../_images/8a01fe21eb90b1417ebb4009bda1484f95d8b7786fe8b4f193fa0abaf644dd32.png" src="../_images/8a01fe21eb90b1417ebb4009bda1484f95d8b7786fe8b4f193fa0abaf644dd32.png" style="width: 553px; height: 481px;" />
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((&lt;Figure size 800x500 with 1 Axes&gt;, &lt;Figure size 570x500 with 1 Axes&gt;),
- (&lt;Axes: title={&#39;center&#39;: &#39;Z-scores vs. Age (years) (Transfer Adjusted)&#39;}, xlabel=&#39;Age (years)&#39;, ylabel=&#39;Z-score&#39;&gt;,
-  &lt;Axes: title={&#39;center&#39;: &#39;Distribution by Group&#39;}, ylabel=&#39;Z-score&#39;&gt;))
-</pre></div>
-</div>
 </div>
 </div>
 <div class="cell config_scroll_outputs docutils container">
@@ -4156,51 +4103,6 @@ Figure saved to ../../results/site_transfer_results_nonlinear/zscores_ZSCPY_afte
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
 QUANTITATIVE VALIDATION
 ======================================================================
-2026-08-10 00:43:15,455 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:15,456 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:15,462 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:15,464 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:15,466 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,468 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:15,470 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:15,472 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:15,473 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,475 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:15,477 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:15,479 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:15,482 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,483 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:15,486 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:15,487 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:15,489 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,492 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:15,494 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:15,495 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:15,497 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,498 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:15,500 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:15,502 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:15,503 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,504 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 
 Healthy subjects (affected=&#39;None&#39;): 160
 
@@ -4227,10 +4129,6 @@ Improvement: 95.9% reduction in false positives
 <div class="cell config_scroll_outputs docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">### Step 8: Compare Evaluation Metrics Before and After Transfer</span>
-
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;GAMLSS-SPECIFIC METRICS&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;=&#39;</span><span class="o">*</span><span class="mi">70</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
 
 <span class="c1"># Prepare data - filter to holdout</span>
 <span class="n">test_site_df_full</span> <span class="o">=</span> <span class="n">test_data1</span><span class="p">[</span><span class="n">test_data1</span><span class="p">[</span><span class="s1">&#39;site&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="n">exp_site</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -4343,11 +4241,7 @@ Improvement: 95.9% reduction in false positives
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>======================================================================
-GAMLSS-SPECIFIC METRICS
-======================================================================
-
-Target site: ZSCPY
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Target site: ZSCPY
 Proxy site: ESZYC
 Holdout samples: 211
 
@@ -4358,147 +4252,11 @@ GAMLSS-SPECIFIC METRICS
 [1/2] Calculating GAMLSS metrics WITHOUT transfer...
       Using baseline model with proxy site &#39;ESZYC&#39;
 Using 160 healthy subjects out of 211 total subjects for evaluation
-2026-08-10 00:43:15,792 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:15,793 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:15,797 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:15,799 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:15,802 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,803 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:15,805 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:15,807 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:15,809 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,810 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:15,812 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:15,814 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:15,815 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,817 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:15,818 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:15,820 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:15,822 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,823 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:15,825 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:15,826 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:15,828 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,829 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:15,831 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:15,832 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:15,834 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:15,835 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 00:43:16,010 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:16,011 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:16,016 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:16,019 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:16,022 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,024 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:16,027 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:16,029 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:16,030 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,032 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:16,035 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:16,037 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:16,040 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,041 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:16,043 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:16,045 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:16,047 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,048 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:16,050 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:16,052 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:16,054 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,057 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:16,059 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:16,060 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:16,062 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,063 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 
 [2/2] Calculating GAMLSS metrics WITH transfer...
       Using transfer-adjusted model for &#39;ZSCPY&#39;
 Using 160 healthy subjects out of 211 total subjects for evaluation
 Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds
-2026-08-10 00:43:16,280 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:16,281 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:16,286 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:16,288 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:16,291 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,293 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:16,295 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:16,296 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:16,298 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,299 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:16,301 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:16,302 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:16,304 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,305 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:16,307 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:16,308 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:16,310 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,311 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:16,312 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:16,314 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:16,315 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,317 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:16,318 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:16,320 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:16,321 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:16,323 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 
 ======================================================================
 GAMLSS METRICS COMPARISON
@@ -4618,102 +4376,10 @@ MACHINE LEARNING METRICS
 
 [1/2] Calculating ML metrics WITHOUT transfer...
 Using 160 healthy subjects out of 211 total subjects for evaluation
-2026-08-10 00:43:17,604 - WARNING - R[write to console]: In addition: 
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 00:43:17,606 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:17,610 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:17,613 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:17,615 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,617 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:17,619 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:17,620 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:17,620 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,621 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:17,621 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:17,622 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:17,623 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,623 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:17,624 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:17,624 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:17,625 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,625 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:17,626 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:17,626 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:17,627 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,629 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:17,635 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:17,636 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:17,637 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,638 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 
 [2/2] Calculating ML metrics WITH transfer...
 Using 160 healthy subjects out of 211 total subjects for evaluation
 Model &#39;gam_refit_ZSCPY_20&#39; loaded from ../../results/site_transfer_results_nonlinear/adjustment_models/gam_refit_ZSCPY_20.rds
-2026-08-10 00:43:17,824 - WARNING - R[write to console]: In addition: 
-2026-08-10 00:43:17,825 - WARNING - R[write to console]: Warning messages:
-
-2026-08-10 00:43:17,830 - WARNING - R[write to console]: 1: 
-2026-08-10 00:43:17,833 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:17,835 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,838 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:17,841 - WARNING - R[write to console]: 2: 
-2026-08-10 00:43:17,843 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:17,845 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,847 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:17,849 - WARNING - R[write to console]: 3: 
-2026-08-10 00:43:17,850 - WARNING - R[write to console]: In model.matrix.default(~fac - 1, contrast = &quot;&quot;) :
-2026-08-10 00:43:17,852 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,854 - WARNING - R[write to console]:  non-list contrasts argument ignored
-
-2026-08-10 00:43:17,855 - WARNING - R[write to console]: 4: 
-2026-08-10 00:43:17,857 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;sigma&quot;,  :
-2026-08-10 00:43:17,859 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,861 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:17,863 - WARNING - R[write to console]: 5: 
-2026-08-10 00:43:17,865 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;nu&quot;,  :
-2026-08-10 00:43:17,867 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,869 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
-2026-08-10 00:43:17,871 - WARNING - R[write to console]: 6: 
-2026-08-10 00:43:17,872 - WARNING - R[write to console]: In predict.gamlss(object, newdata = newdata, data = DatA, what = &quot;tau&quot;,  :
-2026-08-10 00:43:17,874 - WARNING - R[write to console]: 
- 
-2026-08-10 00:43:17,877 - WARNING - R[write to console]:  There is a discrepancy  between the original and the re-fit 
- used to achieve &#39;safe&#39; predictions 
- 
-
 
 ======================================================================
 ML METRICS COMPARISON

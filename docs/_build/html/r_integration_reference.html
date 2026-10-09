@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link rel="stylesheet" type="text/css" href="_static/custom.css?v=04637fd3" />
@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="notebooks/multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -447,8 +448,8 @@ document.write(`
 </section>
 <section id="accessing-model-parameters">
 <h2>Accessing Model Parameters<a class="headerlink" href="#accessing-model-parameters" title="Link to this heading">#</a></h2>
-<p><strong>Get all available model components:</strong></p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">keys</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="o">.</span><span class="n">names</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">])</span>
+<p><strong>Get all available model components</strong> (<code class="docutils literal notranslate"><span class="pre">model_name</span></code> is the name you gave <code class="docutils literal notranslate"><span class="pre">Gamlss(model_name,</span> <span class="pre">...)</span></code>):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">keys</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="o">.</span><span class="n">names</span><span class="p">(</span><span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -465,19 +466,19 @@ document.write(`
 </ul>
 <p><strong>Extract specific parameters:</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Information criteria</span>
-<span class="n">aic</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;aic&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">bic</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;sbc&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">aic</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;aic&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">bic</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;sbc&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
 <span class="c1"># Coefficients</span>
-<span class="n">mu_coef</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;mu.coefficients&#39;</span><span class="p">)</span>
-<span class="n">sigma_coef</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;sigma.coefficients&#39;</span><span class="p">)</span>
+<span class="n">mu_coef</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;mu.coefficients&#39;</span><span class="p">)</span>
+<span class="n">sigma_coef</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;sigma.coefficients&#39;</span><span class="p">)</span>
 
 <span class="c1"># Model fit statistics</span>
-<span class="n">global_deviance</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;G.deviance&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">degrees_freedom</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;df.fit&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">global_deviance</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;G.deviance&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">degrees_freedom</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;df.fit&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
 <span class="c1"># Convergence check</span>
-<span class="n">converged</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="s1">&#39;model_name&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;converged&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">converged</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">[</span><span class="n">model_name</span><span class="p">]</span><span class="o">.</span><span class="n">rx2</span><span class="p">(</span><span class="s1">&#39;converged&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 </pre></div>
 </div>
 </section>
@@ -522,9 +523,9 @@ document.write(`
 <span class="n">grdevices</span><span class="o">.</span><span class="n">png</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="s2">&quot;diagnostic_plot.png&quot;</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">800</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">600</span><span class="p">,</span> <span class="n">res</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>
 
 <span class="c1"># R plotting commands</span>
-<span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;&#39;&#39;</span>
+<span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;&#39;&#39;</span>
 <span class="s1"># Your R plotting code here</span>
-<span class="s1">plot(model_name)</span>
+<span class="s1">plot(</span><span class="si">{</span><span class="n">model_name</span><span class="si">}</span><span class="s1">)</span>
 <span class="s1">&#39;&#39;&#39;</span><span class="p">)</span>
 
 <span class="c1"># Close device and display</span>
@@ -595,8 +596,9 @@ document.write(`
 </div>
 <p><strong>Issue</strong>: Memory issues with large models
 <strong>Solution</strong>: Explicit cleanup</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Clear R workspace periodically</span>
-<span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;rm(list=ls())&#39;</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Remove R objects you no longer need (rm(list=ls()) would also delete</span>
+<span class="c1"># every fitted/loaded model that your Gamlss objects point to)</span>
+<span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;rm(my_large_object)&#39;</span><span class="p">)</span>
 <span class="c1"># Force garbage collection</span>
 <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;gc()&#39;</span><span class="p">)</span>
 </pre></div>

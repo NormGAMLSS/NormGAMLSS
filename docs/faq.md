@@ -13,25 +13,24 @@ random = ~ 1|site
 re(random=~1|as.factor(site))
 ```
 
-**Q: Should I include main effects with interactions?**
+**Q: Do I need `+ as.factor(sex)` next to `pvc(age, by = as.factor(sex))`?**
 
-A: Yes, generally recommended:
+A: No. With a factor `by=`, `pvc()` already fits each sex its own complete curve,
+including its own level, so the extra main effect gives the same fit with one more
+degree of freedom. It is harmless but not required:
 ```python
-# Recommended
-y ~ pvc(age, by = as.factor(sex)) + as.factor(sex)
-
-# Less flexible  
-y ~ pvc(age, by = as.factor(sex))
+y ~ pvc(age, by = as.factor(sex))                    # enough
+y ~ pvc(age, by = as.factor(sex)) + as.factor(sex)   # same fit, 1 extra df
 ```
 
 **Q: What's the difference between `pb()` and `pvc()`, and which should I use?**
 
-A: Use `pvc()` for everything -- this package's formulas use it exclusively
-now, even for plain smooths with no `by=`. GAMLSS had two known quirks
-around factor-varying smooths (`pb()` silently ignoring `by=` instead of
-splitting by group, and `pvc(..., by=..., df=<fixed>)` failing when
-predicting on new data); both are handled automatically now, so `pvc()`
-just works.
+A: Use `pvc()` -- this package's examples use it throughout, even for plain
+smooths with no `by=`. GAMLSS has two known quirks around factor-varying
+smooths: `pb()` silently ignores `by=` and fits one shared curve (`Gamlss.fit()`
+warns about this, but the fit is still a single curve, so use `pvc()` for
+per-group curves), and `pvc(..., by=..., df=<fixed>)` used to fail when
+predicting on new data (patched automatically by this package).
 
 ## Interpretation
 
@@ -49,7 +48,8 @@ actual_value = coefficient
 **Q: What do the diagnostic statistics mean?**
 
 A: Target values for well-calibrated quantile residuals:
-- Mean ≈ 0, Variance ≈ 1, Skewness ≈ 0, Kurtosis ≈ 3
+- Mean ≈ 0, Variance ≈ 1, Skewness ≈ 0, Kurtosis ≈ 3 (R's summary reports plain
+  kurtosis; `evaluate()` reports *excess* kurtosis, whose target is ≈ 0)
 
 See the [Diagnostic Plots Interpretation](diagnostic_plot_summary) page for details.
 

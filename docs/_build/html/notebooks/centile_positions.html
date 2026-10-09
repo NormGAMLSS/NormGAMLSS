@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -388,7 +389,8 @@ document.write(`
 <section id="gamlss-main-gamlss-get-centile-position">
 <h2>gamlss_main.Gamlss.<br><strong>get_centile_position</strong><a class="headerlink" href="#gamlss-main-gamlss-get-centile-position" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">get_centile_position</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">observed_values</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                    <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                    <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates what percentile each observed value corresponds to within the model’s estimated distribution. This is the inverse of centile calculation.</p>
@@ -407,6 +409,12 @@ document.write(`
             If True, use site transfer adjustments for percentile calculation.</p>
 <p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Path to saved adjustment model (.rds file). Required if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>.</p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Parameters the transfer adjusted (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            If None (default), read from the saved adjustment model itself; if given, it must match what the transfer adjusted (an error is raised otherwise).</p>
+<p>        <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Covariate columns the transfer was fitted with (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            Required when the adjustment model has covariate terms; leaving it out then raises an error (default is None).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>percentiles</strong> : <em><strong>numpy.ndarray</strong></em> <br>
             Percentile positions (0-100 scale) with shape depending on mode</p>
@@ -475,7 +483,7 @@ Shape of average percentiles: (3,)
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values at centiles: [22.71413033 24.14769549 25.60201396]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Values at centiles: [22.71413032 24.14769548 25.60201396]
 Expected centile positions: [10, 50, 90]
 Calculated centile positions: [ 9.99973953 50.         90.00025008]
 Difference: [0.00026047 0.         0.00025008]

@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link rel="stylesheet" type="text/css" href="_static/custom.css?v=04637fd3" />
@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="notebooks/multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -424,9 +425,6 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
 
 <span class="c1"># Setup R environment</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;R_LIBS_USER&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;/usr/local/lib/R/site-library&quot;</span>
-
 <span class="n">gamlss</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;gamlss&#39;</span><span class="p">)</span>
 <span class="n">base</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;base&#39;</span><span class="p">)</span>
 <span class="n">stats</span> <span class="o">=</span> <span class="n">importr</span><span class="p">(</span><span class="s1">&#39;stats&#39;</span><span class="p">)</span>
@@ -508,8 +506,9 @@ document.write(`
 <span class="n">model</span><span class="o">.</span><span class="n">plot_diagnostics</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;✅ Diagnostic plots created&quot;</span><span class="p">)</span>
 
-<span class="c1"># Evaluate model performance</span>
-<span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">)</span>
+<span class="c1"># Evaluate model performance on the healthy subjects only</span>
+<span class="c1"># (&#39;healthy&#39; labels count as healthy; &#39;patient&#39; rows are left out)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">test_data</span><span class="p">[</span><span class="s1">&#39;condition&#39;</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">📈 Model Evaluation:&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
 </pre></div>
@@ -544,8 +543,7 @@ document.write(`
     <span class="n">centiles</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">],</span>
     <span class="n">variables_to_split</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;sex&#39;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span>
     <span class="n">x_axis</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;age&#39;</span><span class="p">:</span> <span class="s1">&#39;Age (years)&#39;</span><span class="p">},</span>
-    <span class="n">affected</span><span class="o">=</span><span class="n">test_data</span><span class="p">[</span><span class="s1">&#39;condition&#39;</span><span class="p">],</span>
-    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Brain Volume Reference Curves&quot;</span>
+    <span class="n">affected</span><span class="o">=</span><span class="n">test_data</span><span class="p">[</span><span class="s1">&#39;condition&#39;</span><span class="p">]</span>
 <span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;✅ Reference curves created&quot;</span><span class="p">)</span>
@@ -660,7 +658,7 @@ A: Start with a simpler model (fewer predictors), increase iterations <code clas
 <p><strong>Q: How do I interpret the diagnostic plots?</strong><br />
 A: See the <a class="reference internal" href="notebooks/model_diagnostics.html"><span class="std std-doc">Model Diagnostics</span></a> notebook for detailed interpretation guidelines.</p>
 <p><strong>Q: Can I use different distributions?</strong><br />
-A: Yes! Try <code class="docutils literal notranslate"><span class="pre">family</span> <span class="pre">=</span> <span class="pre">NO()</span></code> for normal, <code class="docutils literal notranslate"><span class="pre">family</span> <span class="pre">=</span> <span class="pre">GA()</span></code> for gamma, or <code class="docutils literal notranslate"><span class="pre">family</span> <span class="pre">=</span> <span class="pre">GG()</span></code> for generalized gamma.</p>
+A: Yes! Try <code class="docutils literal notranslate"><span class="pre">family</span> <span class="pre">=</span> <span class="pre">NO()</span></code> for normal, <code class="docutils literal notranslate"><span class="pre">family</span> <span class="pre">=</span> <span class="pre">GA()</span></code> for gamma, or <code class="docutils literal notranslate"><span class="pre">family</span> <span class="pre">=</span> <span class="pre">GG()</span></code> for generalized gamma. Pass the same name as <code class="docutils literal notranslate"><span class="pre">func_name</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">func_name='NO'</span></code>) to <code class="docutils literal notranslate"><span class="pre">z_score</span></code>, <code class="docutils literal notranslate"><span class="pre">evaluate</span></code>, <code class="docutils literal notranslate"><span class="pre">centiles</span></code> and the plotting methods, which default to <code class="docutils literal notranslate"><span class="pre">'SHASH'</span></code>.</p>
 <hr class="docutils" />
 <p>Ready to dive deeper? The full documentation provides comprehensive coverage of every feature, complete with real-world examples and best practices.</p>
 </section>

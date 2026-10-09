@@ -209,6 +209,7 @@ GAMLSS-python/
 │   ├── gamlss_main.py         # Core GAMLSS class
 │   ├── utils.py               # Utility functions
 │   ├── model_utils.py         # Model comparison tools
+│   ├── plot_style.py          # Shared figure style and plot helpers
 │   └── site_transfer_utils.py # Multi-site transfer functions
 ├── docs/
 ├── environment.yml

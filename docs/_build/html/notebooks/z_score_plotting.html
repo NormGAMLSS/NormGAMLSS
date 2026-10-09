@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -394,7 +395,8 @@ document.write(`
               <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
               <span class="n">plot_scatter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">show_calibration_band</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
               <span class="n">panels</span><span class="o">=</span><span class="s1">&#39;both&#39;</span><span class="p">,</span>
-              <span class="n">point_color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_pdf</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+              <span class="n">point_color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_pdf</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+              <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Plots z-scores with reference lines at ±1.96 and 0. Points beyond ±1.96 are considered statistical outliers. By default, produces two independent figures: z-scores against x_var, and each group’s z-score distribution with the percentage exceeding ±1.96 annotated per group – each sized normally for its own content, shown one after another. See <code class="docutils literal notranslate"><span class="pre">panels</span></code> to show only one. Affected status is color-coded consistently across both. <strong>Supports site transfer adjustments for accurate z-score calculation on new sites.</strong></p>
@@ -404,7 +406,8 @@ document.write(`
 <p>        <strong>train_data</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame containing the training data</p>
 <p>        <strong>affected</strong> : <em><strong>numpy.ndarray</strong></em>, <em>optional</em> <br>
-            Array indicating affected status for color coding</p>
+            Array indicating affected status for color coding <br>
+            <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, NaN and the healthy labels (<code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control(s)'</span></code>, <code class="docutils literal notranslate"><span class="pre">'control(s)'</span></code>, any case) are drawn as Controls; every other label is drawn as its own group. Labels that mention ‘healthy’ or ‘control’ but are not on this list (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>, <code class="docutils literal notranslate"><span class="pre">'unhealthy'</span></code>) raise an error asking you to rename them.</p>
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
             Distribution type</p>
 <p>        <strong>x_var</strong> : <em><strong>str</strong></em>, <em>default=’age’</em> <br>
@@ -442,6 +445,12 @@ document.write(`
 <p>    <strong>ax</strong> : <em><strong>matplotlib.axes.Axes or (Axes, Axes)</strong></em>, <em>optional</em> <br>
             Existing Axes to draw into, for composing this plot into your own figure/subplot grid. Pass a single Axes when <code class="docutils literal notranslate"><span class="pre">panels</span></code> is <code class="docutils literal notranslate"><span class="pre">'scatter'</span></code> or <code class="docutils literal notranslate"><span class="pre">'distribution'</span></code>; pass a 2-tuple/list of two Axes <code class="docutils literal notranslate"><span class="pre">(scatter_ax,</span> <span class="pre">distribution_ax)</span></code> when <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">fig,</span> <span class="pre">axes</span> <span class="pre">=</span> <span class="pre">plt.subplots(2,</span> <span class="pre">1);</span> <span class="pre">model.plot_z_scores(...,</span> <span class="pre">ax=axes)</span></code>. <br>
             If provided, draws into it instead of creating its own figure(s), and skips <code class="docutils literal notranslate"><span class="pre">plt.show()</span></code>/saving. If None (default), <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code> creates <strong>two independent figures</strong> (not one combined subplot grid) – each keeps its own normal size exactly as it would alone, shown one after another.</p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Parameters the transfer adjusted (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            If None (default), read from the saved adjustment model itself; if given, it must match what the transfer adjusted (an error is raised otherwise).</p>
+<p>        <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Covariate columns the transfer was fitted with (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            Required when the adjustment model has covariate terms; leaving it out then raises an error (default is None).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>(fig, ax)</strong> : <em><strong>varies – see below</strong></em> <br>
             <code class="docutils literal notranslate"><span class="pre">panels='scatter'</span></code> or <code class="docutils literal notranslate"><span class="pre">'distribution'</span></code>: a single <code class="docutils literal notranslate"><span class="pre">(Figure,</span> <span class="pre">Axes)</span></code> pair, as before. <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code> with <code class="docutils literal notranslate"><span class="pre">ax=None</span></code>: <code class="docutils literal notranslate"><span class="pre">((scatter_fig,</span> <span class="pre">distribution_fig),</span> <span class="pre">(scatter_ax,</span> <span class="pre">distribution_ax))</span></code> – <strong>two independent figures</strong>. <code class="docutils literal notranslate"><span class="pre">panels='both'</span></code> with your own <code class="docutils literal notranslate"><span class="pre">ax=</span></code>: <code class="docutils literal notranslate"><span class="pre">(fig,</span> <span class="pre">(scatter_ax,</span> <span class="pre">distribution_ax))</span></code>, since both Axes already share the one figure you built. When use_transfer=True, adds “(Transfer Adjusted)” to the vs.-x_var panel’s title.</p>
@@ -473,7 +482,7 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>AIC: 3101.761139176623, BIC: 3154.663769515438
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>AIC: 3101.761139239382, BIC: 3154.6637703625
 </pre></div>
 </div>
 </div>

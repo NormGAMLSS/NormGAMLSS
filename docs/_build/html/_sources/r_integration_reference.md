@@ -31,9 +31,9 @@ Complete reference for working with R functions and packages through rpy2 in the
 
 ## Accessing Model Parameters
 
-**Get all available model components:**
+**Get all available model components** (`model_name` is the name you gave `Gamlss(model_name, ...)`):
 ```python
-keys = robjects.r.names(robjects.r['model_name'])
+keys = robjects.r.names(robjects.r[model_name])
 print(keys)
 ```
 
@@ -50,19 +50,19 @@ print(keys)
 **Extract specific parameters:**
 ```python
 # Information criteria
-aic = robjects.r['model_name'].rx2('aic')[0]
-bic = robjects.r['model_name'].rx2('sbc')[0]
+aic = robjects.r[model_name].rx2('aic')[0]
+bic = robjects.r[model_name].rx2('sbc')[0]
 
 # Coefficients
-mu_coef = robjects.r['model_name'].rx2('mu.coefficients')
-sigma_coef = robjects.r['model_name'].rx2('sigma.coefficients')
+mu_coef = robjects.r[model_name].rx2('mu.coefficients')
+sigma_coef = robjects.r[model_name].rx2('sigma.coefficients')
 
 # Model fit statistics
-global_deviance = robjects.r['model_name'].rx2('G.deviance')[0]
-degrees_freedom = robjects.r['model_name'].rx2('df.fit')[0]
+global_deviance = robjects.r[model_name].rx2('G.deviance')[0]
+degrees_freedom = robjects.r[model_name].rx2('df.fit')[0]
 
 # Convergence check
-converged = robjects.r['model_name'].rx2('converged')[0]
+converged = robjects.r[model_name].rx2('converged')[0]
 ```
 
 ## Advanced R Integration Techniques
@@ -105,9 +105,9 @@ graphics = importr('graphics')
 grdevices.png(file="diagnostic_plot.png", width=800, height=600, res=150)
 
 # R plotting commands
-robjects.r('''
+robjects.r(f'''
 # Your R plotting code here
-plot(model_name)
+plot({model_name})
 ''')
 
 # Close device and display
@@ -176,8 +176,9 @@ plt.ioff()
 **Issue**: Memory issues with large models
 **Solution**: Explicit cleanup
 ```python
-# Clear R workspace periodically
-robjects.r('rm(list=ls())')
+# Remove R objects you no longer need (rm(list=ls()) would also delete
+# every fitted/loaded model that your Gamlss objects point to)
+robjects.r('rm(my_large_object)')
 # Force garbage collection
 robjects.r('gc()')
 ```

@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -391,13 +392,13 @@ document.write(`
 <h2>gamlss_main.Gamlss.<br><strong>evaluate</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span> <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-         <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+         <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six key evaluation metrics for assessing GAMLSS model quality:</p>
 <ol class="arabic simple">
-<li><p><strong>Z_Scores_Mean</strong>: Mean of randomized quantile residuals (should ≈ 0)</p></li>
-<li><p><strong>Z_Scores_SD</strong>: Standard deviation of randomized quantile residuals (should ≈ 1)</p></li>
+<li><p><strong>Z_Scores_Mean</strong>: Mean of normalized quantile residuals (z-scores) (should ≈ 0)</p></li>
+<li><p><strong>Z_Scores_SD</strong>: Standard deviation of normalized quantile residuals (z-scores) (should ≈ 1)</p></li>
 <li><p><strong>Logarithmic_Score</strong>: Mean log probability density (higher values indicate better fit)</p></li>
 <li><p><strong>Skewness</strong>: Bias-corrected asymmetry measure (values close to 0 indicate symmetry)</p></li>
 <li><p><strong>Kurtosis</strong>: Bias-corrected excess kurtosis (values close to 0 indicate appropriate tail behavior)</p></li>
@@ -419,9 +420,8 @@ document.write(`
             Supports multiple formats: <br>
             • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
             • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
-            • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
-              excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
-            If None, assumes all subjects are healthy (default is None)  <br></p>
+            • <strong>Healthy labels</strong>: the whole label is <code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">controls'</span></code>, <code class="docutils literal notranslate"><span class="pre">'control'</span></code> or <code class="docutils literal notranslate"><span class="pre">'controls'</span></code> (any case, e.g. <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'HEALTHY'</span></code>, <code class="docutils literal notranslate"><span class="pre">'Healthy</span> <span class="pre">Control'</span></code>) <br>
+              labels that mention ‘healthy’ or ‘control’ but are not on this list (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>, <code class="docutils literal notranslate"><span class="pre">'HealthyControl'</span></code>, <code class="docutils literal notranslate"><span class="pre">'unhealthy'</span></code>) raise an error asking you to rename them; any other string (e.g. <code class="docutils literal notranslate"><span class="pre">'MDD'</span></code>) is treated as affected <br></p>
 <p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
             Name of the column in test_data to use for identifying healthy subjects. <br>
             Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
@@ -433,10 +433,13 @@ document.write(`
             Path to saved adjustment model (.rds file). <br>
             Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
             Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
-<p>    <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+<p>        <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
             Column names in test_data used as covariates in the adjustment model. <br>
             Only needed if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and the transfer model was fitted with covariates. <br>
-            If None, assumes no covariates were used in the transfer model (default is None).</p>
+            Required when the adjustment model has covariate terms; leaving it out then raises an error (default is None).</p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Parameters the transfer adjusted (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            If None (default), read from the saved adjustment model itself; if given, it must match what the transfer adjusted (an error is raised otherwise).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six evaluation metrics</p>
@@ -452,12 +455,14 @@ document.write(`
 <span class="c1"># None and np.nan → treated as healthy</span>
 <span class="c1"># &#39;Disease A&#39;, &#39;Disease B&#39; → treated as affected</span>
 
-<span class="c1"># Example 3: Using string matching (case-insensitive)</span>
-<span class="n">affected_strings</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s1">&#39;Healthy&#39;</span><span class="p">,</span> <span class="s1">&#39;healthy subject&#39;</span><span class="p">,</span> <span class="s1">&#39;Affected&#39;</span><span class="p">,</span> 
-                             <span class="s1">&#39;HEALTHY&#39;</span><span class="p">,</span> <span class="s1">&#39;not healthy&#39;</span><span class="p">,</span> <span class="s1">&#39;Disease&#39;</span><span class="p">])</span>
+<span class="c1"># Example 3: Using healthy labels (whole label, case-insensitive)</span>
+<span class="n">affected_strings</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s1">&#39;Healthy&#39;</span><span class="p">,</span> <span class="s1">&#39;Healthy Control&#39;</span><span class="p">,</span> <span class="s1">&#39;Affected&#39;</span><span class="p">,</span>
+                             <span class="s1">&#39;HEALTHY&#39;</span><span class="p">,</span> <span class="s1">&#39;MDD&#39;</span><span class="p">,</span> <span class="s1">&#39;controls&#39;</span><span class="p">])</span>
 <span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">affected_strings</span><span class="p">)</span>
-<span class="c1"># &#39;Healthy&#39;, &#39;healthy subject&#39;, &#39;HEALTHY&#39; → treated as healthy</span>
-<span class="c1"># &#39;not healthy&#39; → treated as affected</span>
+<span class="c1"># &#39;Healthy&#39;, &#39;Healthy Control&#39;, &#39;HEALTHY&#39;, &#39;controls&#39; → treated as healthy</span>
+<span class="c1"># &#39;Affected&#39;, &#39;MDD&#39; → treated as affected</span>
+<span class="c1"># Labels such as &#39;healthy subject&#39;, &#39;HealthyControl&#39; or &#39;unhealthy&#39; raise a</span>
+<span class="c1"># ValueError: rename them to a healthy label (or &#39;None&#39;) or to a condition name</span>
 
 <span class="c1"># Example 4: No affected parameter (all subjects assumed healthy)</span>
 <span class="n">results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">)</span>
@@ -637,7 +642,7 @@ document.write(`
 <h2>gamlss_main.Gamlss.<br><strong>evaluate_ml</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate-ml" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span> <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-            <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+            <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates six machine learning evaluation metrics for assessing predictive performance:</p>
@@ -665,9 +670,8 @@ document.write(`
             Supports multiple formats: <br>
             • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
             • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
-            • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
-              excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
-            If None, assumes all subjects are healthy (default is None)  <br></p>
+            • <strong>Healthy labels</strong>: the whole label is <code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">controls'</span></code>, <code class="docutils literal notranslate"><span class="pre">'control'</span></code> or <code class="docutils literal notranslate"><span class="pre">'controls'</span></code> (any case, e.g. <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'HEALTHY'</span></code>, <code class="docutils literal notranslate"><span class="pre">'Healthy</span> <span class="pre">Control'</span></code>) <br>
+              labels that mention ‘healthy’ or ‘control’ but are not on this list (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>, <code class="docutils literal notranslate"><span class="pre">'HealthyControl'</span></code>, <code class="docutils literal notranslate"><span class="pre">'unhealthy'</span></code>) raise an error asking you to rename them; any other string (e.g. <code class="docutils literal notranslate"><span class="pre">'MDD'</span></code>) is treated as affected <br></p>
 <p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
             Name of the column in test_data to use for identifying healthy subjects. <br>
             Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
@@ -679,10 +683,13 @@ document.write(`
             Path to saved adjustment model (.rds file). <br>
             Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
             Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
-<p>    <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+<p>        <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
             Column names in test_data used as covariates in the adjustment model. <br>
             Only needed if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and the transfer model was fitted with covariates. <br>
-            If None, assumes no covariates were used in the transfer model (default is None).</p>
+            Required when the adjustment model has covariate terms; leaving it out then raises an error (default is None).</p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Parameters the transfer adjusted (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            If None (default), read from the saved adjustment model itself; if given, it must match what the transfer adjusted (an error is raised otherwise).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with two columns: ‘Metric’ and ‘Value’ containing six ML evaluation metrics</p>
@@ -761,7 +768,8 @@ document.write(`
 <h2>gamlss_main.Gamlss.<br><strong>evaluate_detailed</strong><a class="headerlink" href="#gamlss-main-gamlss-evaluate-detailed" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evaluate_detailed</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">train_data</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s1">&#39;SHASH&#39;</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                   <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">affected_col_name</span><span class="o">=</span><span class="s1">&#39;affected&#39;</span><span class="p">,</span>
-                  <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                  <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                  <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Calculates comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics for complete model assessment. Returns all 14 metrics organized by category:</p>
@@ -788,9 +796,8 @@ document.write(`
             Supports multiple formats: <br>
             • <strong>None values</strong>: <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, or <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> are treated as healthy <br>
             • <strong>Binary masking</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> = healthy, <code class="docutils literal notranslate"><span class="pre">1</span></code> (or non-zero) = affected <br>
-            • <strong>String matching</strong>: Case-insensitive ‘healthy’ in string (e.g., <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) <br>
-              excludes strings containing ‘not’ before ‘healthy’ (e.g., <code class="docutils literal notranslate"><span class="pre">'not</span> <span class="pre">healthy'</span></code> is treated as affected) <br>
-            If None, assumes all subjects are healthy (default is None)  <br></p>
+            • <strong>Healthy labels</strong>: the whole label is <code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">controls'</span></code>, <code class="docutils literal notranslate"><span class="pre">'control'</span></code> or <code class="docutils literal notranslate"><span class="pre">'controls'</span></code> (any case, e.g. <code class="docutils literal notranslate"><span class="pre">'Healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'HEALTHY'</span></code>, <code class="docutils literal notranslate"><span class="pre">'Healthy</span> <span class="pre">Control'</span></code>) <br>
+              labels that mention ‘healthy’ or ‘control’ but are not on this list (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>, <code class="docutils literal notranslate"><span class="pre">'HealthyControl'</span></code>, <code class="docutils literal notranslate"><span class="pre">'unhealthy'</span></code>) raise an error asking you to rename them; any other string (e.g. <code class="docutils literal notranslate"><span class="pre">'MDD'</span></code>) is treated as affected <br></p>
 <p>        <strong>affected_col_name</strong> : <em><strong>str</strong></em>, <em>default=’affected’</em> <br>
             Name of the column in test_data to use for identifying healthy subjects. <br>
             Only used if <code class="docutils literal notranslate"><span class="pre">affected</span></code> parameter is None. <br>
@@ -802,10 +809,13 @@ document.write(`
             Path to saved adjustment model (.rds file). <br>
             Required when <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
             Should be obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results.</p>
-<p>    <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+<p>        <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
             Column names in test_data used as covariates in the adjustment model. <br>
             Only needed if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and the transfer model was fitted with covariates. <br>
-            If None, assumes no covariates were used in the transfer model (default is None).</p>
+            Required when the adjustment model has covariate terms; leaving it out then raises an error (default is None).</p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Parameters the transfer adjusted (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            If None (default), read from the saved adjustment model itself; if given, it must match what the transfer adjusted (an error is raised otherwise).</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>results_df</strong> : <em><strong>pandas.DataFrame</strong></em> <br>
             DataFrame with three columns: ‘Category’, ‘Metric’, ‘Value’ containing all 14 evaluation metrics</p>

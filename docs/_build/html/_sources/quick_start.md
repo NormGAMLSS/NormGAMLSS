@@ -18,9 +18,6 @@ from gamlss_python.utils import *
 from gamlss_python.model_utils import *
 
 # Setup R environment
-import os
-os.environ["R_LIBS_USER"] = "/usr/local/lib/R/site-library"
-
 gamlss = importr('gamlss')
 base = importr('base')
 stats = importr('stats')
@@ -102,8 +99,9 @@ print(summary)
 model.plot_diagnostics()
 print("✅ Diagnostic plots created")
 
-# Evaluate model performance
-results = model.evaluate(test_data, train_data)
+# Evaluate model performance on the healthy subjects only
+# ('healthy' labels count as healthy; 'patient' rows are left out)
+results = model.evaluate(test_data, train_data, affected=test_data['condition'])
 print("\n📈 Model Evaluation:")
 print(results)
 ```
@@ -138,8 +136,7 @@ model.plot_centiles(
     centiles=[3, 10, 25, 50, 75, 90, 97],
     variables_to_split={'sex': [0, 1]},
     x_axis={'age': 'Age (years)'},
-    affected=test_data['condition'],
-    title="Brain Volume Reference Curves"
+    affected=test_data['condition']
 )
 
 print("✅ Reference curves created")
@@ -231,7 +228,7 @@ A: Start with a simpler model (fewer predictors), increase iterations `RS(100)`,
 A: See the [Model Diagnostics](notebooks/model_diagnostics.ipynb) notebook for detailed interpretation guidelines.
 
 **Q: Can I use different distributions?**  
-A: Yes! Try `family = NO()` for normal, `family = GA()` for gamma, or `family = GG()` for generalized gamma.
+A: Yes! Try `family = NO()` for normal, `family = GA()` for gamma, or `family = GG()` for generalized gamma. Pass the same name as `func_name` (e.g. `func_name='NO'`) to `z_score`, `evaluate`, `centiles` and the plotting methods, which default to `'SHASH'`.
 
 ---
 

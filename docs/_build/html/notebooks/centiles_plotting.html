@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -395,7 +396,8 @@ document.write(`
               <span class="n">correction_col_name</span><span class="o">=</span><span class="s1">&#39;site&#39;</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">save_image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
               <span class="n">file_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="n">font_size</span><span class="o">=</span><span class="p">[</span><span class="mi">15</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span>
               <span class="n">use_transfer</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-              <span class="n">centile_color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_pdf</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+              <span class="n">centile_color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_pdf</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+              <span class="n">params_to_adjust</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">adjustment_covariates</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>    Creates centile curve plots showing how the distribution changes across variables, drawn as a shaded centile fan (bands between symmetric centile pairs around a solid median line) rather than one line per centile. Automatically calculates fixed values for all variables in <code class="docutils literal notranslate"><span class="pre">self.x_vals</span></code> (except x-axis variable) using mode for categorical and mean for continuous variables. Can create separate plots for different variable combinations when variables_to_split is specified. <strong>Supports site transfer adjustments for new sites not in training data.</strong></p>
@@ -409,7 +411,8 @@ document.write(`
 <p>        <strong>func_name</strong> : <em><strong>str</strong></em>, <em>default=’SHASH’</em> <br>
             Distribution type</p>
 <p>        <strong>affected</strong> : <em><strong>numpy.ndarray</strong></em>, <em>optional</em> <br>
-            Array indicating affected status for highlighting specific data points</p>
+            Array indicating affected status for highlighting specific data points <br>
+            <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, NaN and the healthy labels (<code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control(s)'</span></code>, <code class="docutils literal notranslate"><span class="pre">'control(s)'</span></code>, any case) are drawn as Controls; every other label is drawn as its own group. Labels that mention ‘healthy’ or ‘control’ but are not on this list (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>, <code class="docutils literal notranslate"><span class="pre">'unhealthy'</span></code>) raise an error asking you to rename them.</p>
 <p>        <strong>variables_to_split</strong> : <em><strong>dict</strong></em>, <em>optional</em> <br>
             Dictionary of variables and values to create separate plots for each combination (e.g., {‘sex’: [0, 1]})</p>
 <p>        <strong>x_axis</strong> : <em><strong>dict</strong></em>, <em>default={‘age’: ‘Age’}</em> <br>
@@ -441,7 +444,7 @@ document.write(`
 <p>        <strong>gam_refit_path</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Path to saved adjustment model (.rds file). Required if use_transfer=True. <br>
             Obtained from <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> results as <code class="docutils literal notranslate"><span class="pre">results[site]['gam_refit_model_path']</span></code>. <br>
-            Format: <code class="docutils literal notranslate"><span class="pre">{folder}/adjustment_models/gam_refit_{site}_{fraction_pct}.rds</span></code></p>
+            Format: <code class="docutils literal notranslate"><span class="pre">{folder}/adjustment_models/gam_refit_{site}_{sample_size_label}.rds</span></code> (the percentage for a fractional sample_size, e.g. <code class="docutils literal notranslate"><span class="pre">_20</span></code> for 0.2, or the count itself for an absolute one)</p>
 <p>    <strong>centile_color</strong> : <em><strong>str</strong></em>, <em>optional</em> <br>
             Hex color for the centile fan/median line. Defaults to a colorblind-safe blue (<code class="docutils literal notranslate"><span class="pre">#0072B2</span></code>).</p>
 <p>    <strong>save_pdf</strong> : <em><strong>bool</strong></em>, <em>default=False</em> <br>
@@ -450,6 +453,13 @@ document.write(`
             Existing Axes to draw into, for composing this plot into your own figure/subplot grid, e.g. <code class="docutils literal notranslate"><span class="pre">fig,</span> <span class="pre">axes</span> <span class="pre">=</span> <span class="pre">plt.subplots(1,</span> <span class="pre">2);</span> <span class="pre">model.plot_centiles(...,</span> <span class="pre">ax=axes[0])</span></code>. <br>
             Only valid when this call produces exactly one plot (i.e. <code class="docutils literal notranslate"><span class="pre">variables_to_split</span></code> is None, or resolves to a single combination with data) – raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise. <br>
             If provided, draws into it instead of creating its own figure, and skips <code class="docutils literal notranslate"><span class="pre">plt.show()</span></code>/saving (you control display and saving). If None (default), behavior is unchanged.</p>
+<p>        <strong>params_to_adjust</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Parameters the transfer adjusted (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            If None (default), read from the saved adjustment model itself; if given, it must match what the transfer adjusted (an error is raised otherwise).</p>
+<p>        <strong>adjustment_covariates</strong> : <em><strong>list of str</strong></em>, <em>optional</em> <br>
+            Covariate columns the transfer was fitted with (<code class="docutils literal notranslate"><span class="pre">site_transfer</span></code>’s <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code>). Only used if <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code>. <br>
+            Required when the adjustment model has covariate terms; leaving it out then raises an error (default is None). <br>
+            The centile curves are drawn at one value of each covariate: the value given in <code class="docutils literal notranslate"><span class="pre">additional_global_vars</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">{'field_strength':</span> <span class="pre">'3T'}</span></code>), otherwise its mode (categorical) or mean (continuous) in test_data. A covariate in <code class="docutils literal notranslate"><span class="pre">variables_to_split</span></code> gets one plot per value.</p>
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>Returns:</strong></span></p>
 <p>        <strong>(fig, ax) or dict</strong> : <em><strong>(matplotlib.figure.Figure, matplotlib.axes.Axes) or dict</strong></em> <br>
             If exactly one plot was produced: the Figure and Axes used, so you can keep customizing after this call. If <code class="docutils literal notranslate"><span class="pre">variables_to_split</span></code> produced multiple plots: a dict mapping a string description of each combination to its own (fig, ax) pair. <br>
@@ -459,7 +469,8 @@ document.write(`
         1. Run <code class="docutils literal notranslate"><span class="pre">multisite_transfer()</span></code> to create site-specific adjustment models <br>
         2. Get model path from results: <code class="docutils literal notranslate"><span class="pre">results[site]['gam_refit_model_path']</span></code> <br>
         3. Use proxy site in <code class="docutils literal notranslate"><span class="pre">additional_global_vars</span></code> (site model was trained on) <br>
-        4. Set <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and provide <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code></p>
+        4. Set <code class="docutils literal notranslate"><span class="pre">use_transfer=True</span></code> and provide <code class="docutils literal notranslate"><span class="pre">gam_refit_path</span></code> <br>
+5. If the transfer used <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code>, pass the same list (<code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code> is read from the adjustment model automatically)</p>
 <p>        <strong>Without Transfer (use_transfer=False):</strong> <br>
         Centiles calculated using baseline model → May be biased for new sites</p>
 <p>        <strong>With Transfer (use_transfer=True):</strong> <br>
@@ -551,8 +562,8 @@ ZSCPY -0.000698  ZSCPY
   TIXLZ: offset = 0.007670, n = 108
   ESZYC: offset = 0.001327, n = 103
   HLMEG: offset = 0.003286, n = 7
-  ZSCPY: offset = 0.001435, n = 5
   KEMUB: offset = 0.002783, n = 5
+  ZSCPY: offset = 0.001435, n = 5
 
  Site correction completed. Added column &#39;y_thickness1_adjusted&#39;
 
@@ -592,8 +603,8 @@ ZSCPY -0.000698  ZSCPY
   HJDXM: offset = 0.000000, n = 94
   TIXLZ: offset = 0.007670, n = 100
   HLMEG: offset = 0.003286, n = 4
-  ZSCPY: offset = 0.001435, n = 5
   KEMUB: offset = 0.002783, n = 4
+  ZSCPY: offset = 0.001435, n = 5
 
  Site correction completed. Added column &#39;y_thickness1_adjusted&#39;
 

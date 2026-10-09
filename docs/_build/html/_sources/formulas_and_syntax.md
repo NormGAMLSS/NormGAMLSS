@@ -61,7 +61,6 @@ model <- gamlss(
 ## Important Notes
 
 - Use `as.factor()` for categorical numeric variables
-- Include main effects when using interactions
 - Start with simpler formulas and add complexity
 
 
@@ -110,11 +109,16 @@ model <- gamlss(y ~ pvc(age, by = as.factor(sex)) + re(random=~1|as.factor(site)
 **Without interaction**: Assumes age affects outcome identically regardless of sex <br>
 **With interaction**: Allows for potentially different age patterns for each sex category
 
-**Note:** GAMLSS has a couple of known quirks around factor-varying smooths --
-the older `pb()` function silently ignores a `by=` argument instead of
-splitting by group, and `pvc(..., by=..., df=<fixed>)` used to fail when
-predicting on new data. Both are handled automatically by this package now,
-so `pvc(x, by=<factor>)` just works as shown above.
+**Note:** GAMLSS has two known quirks around factor-varying smooths:
+
+- `pb(x, by=...)`: `pb()` has no `by` argument and silently ignores it, so it
+  fits ONE shared curve instead of one per group. `Gamlss.fit()` detects this
+  and raises a warning, but the fit itself is still a single curve -- use
+  `pvc(x, by=...)` for group-specific curves.
+- `pvc(x, by=..., df=<fixed>)` used to fail when predicting on new data. This
+  package patches that automatically before prediction, so it now just works.
+
+So `pvc(x, by=<factor>)` works as shown above.
 
 ### One-Hot Encoding in R
 
@@ -136,23 +140,18 @@ y ~ pvc(age) + as.factor(scanner_id)
 
 ## Advanced Formula Patterns
 
-### Should You Include Main Effects with Interactions?
+### Do You Need a Main Effect Next to `pvc(x, by = <factor>)`?
 
-**Formula 1 (Recommended):**
 ```r
-y ~ pvc(decimal_hour, by = as.factor(sex)) + as.factor(sex) + as.factor(scanner_id)
+y ~ pvc(decimal_hour, by = as.factor(sex)) + as.factor(scanner_id)                   # enough
+y ~ pvc(decimal_hour, by = as.factor(sex)) + as.factor(sex) + as.factor(scanner_id)  # same fit, 1 extra df
 ```
 
-**Formula 2 (Less flexible):**
-```r
-y ~ pvc(decimal_hour, by = as.factor(sex)) + as.factor(scanner_id)
-```
-
-**Formula 1 is generally better because:**
-- Statistical best practice includes main effects with interaction terms
-- Without main effect, curves for different sexes are forced to meet at decimal_hour=0
-- Provides more modeling flexibility
-- Allows different slopes AND different intercepts by sex
+With a **factor** `by=`, `pvc()` fits each level its own complete curve, including
+its own level (intercept), so adding `+ as.factor(sex)` does not change the fit. On
+simulated data with a pure sex offset, both formulas gave identical predictions and
+the same sex gap; the main effect only added one degree of freedom (AIC +2). Adding
+it is harmless, but not required.
 
 ### Common Smoothing Terms
 - **P-splines**: `pvc(x)` - Penalized B-splines (most common; also handles `by=` group-varying smooths, unlike the older `pb(x)`)

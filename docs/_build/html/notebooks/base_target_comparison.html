@@ -61,7 +61,7 @@
     <script>DOCUMENTATION_OPTIONS.pagename = 'notebooks/base_target_comparison';</script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Visulization of Effective Results" href="base_target_visualization.html" />
+    <link rel="next" title="Visualization of Effective Results" href="base_target_visualization.html" />
     <link rel="prev" title="Multiple Formula Model Comparison" href="multiple_formula_comparison.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -210,7 +210,7 @@
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -523,219 +524,217 @@ document.write(`
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 15:06:59,378 - INFO - Using multiprocessing for processing
-2026-08-10 15:06:59,379 - INFO - Using 4 cores for multiprocessing
-2026-08-10 15:06:59,385 - INFO - Detected distribution family: SHASH
-2026-08-10 15:06:59,388 - INFO - Skipping 0 already processed y_vals
-2026-08-10 15:06:59,389 - INFO - Processing 4 y_vals
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-08-10 15:06:59,461 - INFO - Running models for y_val: y_thickness1
-2026-08-10 15:06:59,462 - INFO - Running models for y_val: y_thickness2
-2026-08-10 15:06:59,463 - INFO - Running models for y_val: y_thickness3
-2026-08-10 15:06:59,463 - INFO - Running models for y_val: y_thickness4
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-10-09 13:26:49,674 - INFO - Using multiprocessing for processing
+2026-10-09 13:26:49,675 - INFO - Using 4 cores for multiprocessing
+2026-10-09 13:26:49,683 - INFO - Detected distribution family: SHASH
+2026-10-09 13:26:49,688 - INFO - Skipping 0 already processed y_vals
+2026-10-09 13:26:49,690 - INFO - Processing 4 y_vals
+2026-10-09 13:26:49,777 - INFO - Running models for y_val: y_thickness2
+2026-10-09 13:26:49,777 - INFO - Running models for y_val: y_thickness1
+2026-10-09 13:26:49,779 - INFO - Running models for y_val: y_thickness3
+2026-10-09 13:26:49,779 - INFO - Running models for y_val: y_thickness4
 GAMLSS-RS iteration 1: Global Deviance = 4164.66 
 GAMLSS-RS iteration 1: Global Deviance = 3594.915 
 GAMLSS-RS iteration 2: Global Deviance = 4119.447 
-GAMLSS-RS iteration 1: Global Deviance = 3517.72 
 GAMLSS-RS iteration 1: Global Deviance = 3517.461 
+GAMLSS-RS iteration 1: Global Deviance = 3517.72 
 GAMLSS-RS iteration 2: Global Deviance = 3509.95 
 GAMLSS-RS iteration 3: Global Deviance = 4085.34 
 GAMLSS-RS iteration 4: Global Deviance = 4057.893 
-GAMLSS-RS iteration 3: Global Deviance = 3446.16 
 GAMLSS-RS iteration 5: Global Deviance = 4037.394 
+GAMLSS-RS iteration 3: Global Deviance = 3446.16 
+GAMLSS-RS iteration 6: Global Deviance = 4021.056 
 GAMLSS-RS iteration 2: Global Deviance = 3451.642 
 GAMLSS-RS iteration 2: Global Deviance = 3438.841 
-GAMLSS-RS iteration 6: Global Deviance = 4021.056 
 GAMLSS-RS iteration 7: Global Deviance = 4007.78 
-GAMLSS-RS iteration 4: Global Deviance = 3397.412 
 GAMLSS-RS iteration 8: Global Deviance = 3997.277 
 GAMLSS-RS iteration 9: Global Deviance = 3988.909 
+GAMLSS-RS iteration 4: Global Deviance = 3397.412 
 GAMLSS-RS iteration 10: Global Deviance = 3981.68 
 Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness3_base.rds
-2026-08-10 15:07:18,399 - INFO - Model name: model_y_thickness3_base has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:07:18,400 - DEBUG - Model name: model_y_thickness3_base
-2026-08-10 15:07:18,405 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness3_base&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:07:18,407 - DEBUG - Accessing AIC for model: model_y_thickness3_base
-2026-08-10 15:07:18,409 - DEBUG - Accessing BIC for model: model_y_thickness3_base
-2026-08-10 15:07:18,411 - DEBUG - Accessing converged status for model: model_y_thickness3_base
+2026-10-09 13:27:09,919 - INFO - Model name: model_y_thickness3_base has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:27:09,920 - DEBUG - Model name: model_y_thickness3_base
+2026-10-09 13:27:09,925 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness3_base&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:27:09,927 - DEBUG - Accessing AIC for model: model_y_thickness3_base
+2026-10-09 13:27:09,929 - DEBUG - Accessing BIC for model: model_y_thickness3_base
+2026-10-09 13:27:09,930 - DEBUG - Accessing converged status for model: model_y_thickness3_base
+GAMLSS-RS iteration 1: Global Deviance = 4163.631 
 GAMLSS-RS iteration 5: Global Deviance = 3359.032 
 GAMLSS-RS iteration 3: Global Deviance = 3380.714 
-GAMLSS-RS iteration 6: Global Deviance = 3327.979 
 GAMLSS-RS iteration 3: Global Deviance = 3399.762 
-GAMLSS-RS iteration 1: Global Deviance = 4163.631 
+GAMLSS-RS iteration 6: Global Deviance = 3327.979 
 GAMLSS-RS iteration 7: Global Deviance = 3302.675 
 GAMLSS-RS iteration 8: Global Deviance = 3281.777 
+GAMLSS-RS iteration 2: Global Deviance = 4118.613 
 GAMLSS-RS iteration 9: Global Deviance = 3264.62 
 GAMLSS-RS iteration 4: Global Deviance = 3337 
-GAMLSS-RS iteration 2: Global Deviance = 4118.613 
 GAMLSS-RS iteration 10: Global Deviance = 3249.667 
 Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness4_base.rds
-2026-08-10 15:07:26,561 - INFO - Model name: model_y_thickness4_base has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:07:26,562 - DEBUG - Model name: model_y_thickness4_base
-2026-08-10 15:07:26,568 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness4_base&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:07:26,570 - DEBUG - Accessing AIC for model: model_y_thickness4_base
-2026-08-10 15:07:26,573 - DEBUG - Accessing BIC for model: model_y_thickness4_base
-2026-08-10 15:07:26,575 - DEBUG - Accessing converged status for model: model_y_thickness4_base
+2026-10-09 13:27:20,436 - INFO - Model name: model_y_thickness4_base has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:27:20,438 - DEBUG - Model name: model_y_thickness4_base
+2026-10-09 13:27:20,444 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness4_base&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:27:20,446 - DEBUG - Accessing AIC for model: model_y_thickness4_base
+2026-10-09 13:27:20,450 - DEBUG - Accessing BIC for model: model_y_thickness4_base
+2026-10-09 13:27:20,451 - DEBUG - Accessing converged status for model: model_y_thickness4_base
 GAMLSS-RS iteration 4: Global Deviance = 3358.61 
 GAMLSS-RS iteration 3: Global Deviance = 4083.744 
-GAMLSS-RS iteration 5: Global Deviance = 3302.682 
-GAMLSS-RS iteration 1: Global Deviance = 3593.935 
 GAMLSS-RS iteration 4: Global Deviance = 4056.849 
 GAMLSS-RS iteration 5: Global Deviance = 4036.464 
 GAMLSS-RS iteration 6: Global Deviance = 4020.108 
-GAMLSS-RS iteration 2: Global Deviance = 3508.32 
+GAMLSS-RS iteration 5: Global Deviance = 3302.682 
+GAMLSS-RS iteration 1: Global Deviance = 3593.935 
 GAMLSS-RS iteration 7: Global Deviance = 4007.209 
 GAMLSS-RS iteration 5: Global Deviance = 3325.658 
-GAMLSS-RS iteration 6: Global Deviance = 3274.515 
 GAMLSS-RS iteration 8: Global Deviance = 3996.755 
 GAMLSS-RS iteration 9: Global Deviance = 3988.237 
-GAMLSS-RS iteration 3: Global Deviance = 3444.175 
+GAMLSS-RS iteration 6: Global Deviance = 3274.515 
+GAMLSS-RS iteration 2: Global Deviance = 3508.32 
 GAMLSS-RS iteration 10: Global Deviance = 3981.162 
 Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness3_target.rds
-2026-08-10 15:07:40,355 - INFO - Model name: model_y_thickness3_target has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:07:40,357 - DEBUG - Model name: model_y_thickness3_target
-2026-08-10 15:07:40,362 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness3_target&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:07:40,364 - DEBUG - Accessing AIC for model: model_y_thickness3_target
-2026-08-10 15:07:40,365 - DEBUG - Accessing BIC for model: model_y_thickness3_target
-2026-08-10 15:07:40,367 - DEBUG - Accessing converged status for model: model_y_thickness3_target
+2026-10-09 13:27:31,528 - INFO - Model name: model_y_thickness3_target has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:27:31,529 - DEBUG - Model name: model_y_thickness3_target
+2026-10-09 13:27:31,534 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness3_target&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:27:31,537 - DEBUG - Accessing AIC for model: model_y_thickness3_target
+2026-10-09 13:27:31,539 - DEBUG - Accessing BIC for model: model_y_thickness3_target
+2026-10-09 13:27:31,541 - DEBUG - Accessing converged status for model: model_y_thickness3_target
 GAMLSS-RS iteration 6: Global Deviance = 3298.729 
+GAMLSS-RS iteration 3: Global Deviance = 3444.175 
+GAMLSS-RS iteration 1: Global Deviance = 4164.66 
 GAMLSS-RS iteration 7: Global Deviance = 3251.364 
 GAMLSS-RS iteration 4: Global Deviance = 3395.56 
-GAMLSS-RS iteration 1: Global Deviance = 4164.66 
-GAMLSS-RS iteration 5: Global Deviance = 3357.279 
-GAMLSS-RS iteration 6: Global Deviance = 3326.561 
-GAMLSS-RS iteration 7: Global Deviance = 3301.228 
 GAMLSS-RS iteration 2: Global Deviance = 4119.447 
-GAMLSS-RS iteration 8: Global Deviance = 3280.773 
-GAMLSS-RS iteration 8GAMLSS-RS iteration : Global Deviance = 73232.242: Global Deviance =  
-3276.382 
-GAMLSS-RS iteration 9: Global Deviance = 3263.083 
+GAMLSS-RS iteration 5: Global Deviance = 3357.279 
+GAMLSS-RS iteration 7: Global Deviance = 3276.382 
+GAMLSS-RS iteration 6: Global Deviance = 3326.561 
+GAMLSS-RS iteration 8: Global Deviance = 3232.242 
+GAMLSS-RS iteration 7: Global Deviance = 3301.228 
 GAMLSS-RS iteration 3: Global Deviance = 4085.34 
+GAMLSS-RS iteration 8: Global Deviance = 3280.773 
 GAMLSS-RS iteration 4: Global Deviance = 4057.893 
-GAMLSS-RS iteration 9: Global Deviance = 3216.26 
 GAMLSS-RS iteration 5: Global Deviance = 4037.394 
-GAMLSS-RS iteration 8: Global Deviance = 3257.585 
-GAMLSS-RS iteration 10: Global Deviance = 3248.256 
 GAMLSS-RS iteration 6: Global Deviance = 4021.056 
-Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness4_target.rds
-2026-08-10 15:07:56,875 - INFO - Model name: model_y_thickness4_target has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:07:56,875 - DEBUG - Model name: model_y_thickness4_target
-2026-08-10 15:07:56,880 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness4_target&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:07:56,882 - DEBUG - Accessing AIC for model: model_y_thickness4_target
-2026-08-10 15:07:56,884 - DEBUG - Accessing BIC for model: model_y_thickness4_target
-2026-08-10 15:07:56,886 - DEBUG - Accessing converged status for model: model_y_thickness4_target
+GAMLSS-RS iteration 9: Global Deviance = 3216.26 
+GAMLSS-RS iteration 8: Global Deviance = 3257.585 
 GAMLSS-RS iteration 7: Global Deviance = 4007.78 
+GAMLSS-RS iteration 9: Global Deviance = 3263.083 
 GAMLSS-RS iteration 8: Global Deviance = 3997.277 
 GAMLSS-RS iteration 9: Global Deviance = 3988.909 
-GAMLSS-RS iteration 10: Global Deviance = 3202.732 
-Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness1_base.rds
-2026-08-10 15:07:59,571 - INFO - Model name: model_y_thickness1_base has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:07:59,572 - DEBUG - Model name: model_y_thickness1_base
-2026-08-10 15:07:59,576 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness1_base&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:07:59,578 - DEBUG - Accessing AIC for model: model_y_thickness1_base
-2026-08-10 15:07:59,580 - DEBUG - Accessing BIC for model: model_y_thickness1_base
-2026-08-10 15:07:59,582 - DEBUG - Accessing converged status for model: model_y_thickness1_base
 GAMLSS-RS iteration 10: Global Deviance = 3981.68 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:08:00,484 - INFO - Successfully evaluated base model for y_thickness3
-GAMLSS-RS iteration 1: Global Deviance = 3594.915 
-GAMLSS-RS iteration 9: Global Deviance = 3241.567 
+2026-10-09 13:27:51,041 - INFO - Successfully evaluated base model for y_thickness3
+GAMLSS-RS iteration 10: Global Deviance = 3202.732 
+GAMLSS-RS iteration 10: Global Deviance = 3248.256 
+Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness1_base.rds
+2026-10-09 13:27:52,586 - INFO - Model name: model_y_thickness1_base has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:27:52,587 - DEBUG - Model name: model_y_thickness1_base
+2026-10-09 13:27:52,592 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness1_base&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:27:52,594 - DEBUG - Accessing AIC for model: model_y_thickness1_base
+2026-10-09 13:27:52,599 - DEBUG - Accessing BIC for model: model_y_thickness1_base
+2026-10-09 13:27:52,602 - DEBUG - Accessing converged status for model: model_y_thickness1_base
+Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness4_target.rds
+2026-10-09 13:27:53,449 - INFO - Model name: model_y_thickness4_target has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:27:53,450 - DEBUG - Model name: model_y_thickness4_target
+2026-10-09 13:27:53,456 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness4_target&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:27:53,460 - DEBUG - Accessing AIC for model: model_y_thickness4_target
+2026-10-09 13:27:53,463 - DEBUG - Accessing BIC for model: model_y_thickness4_target
+2026-10-09 13:27:53,466 - DEBUG - Accessing converged status for model: model_y_thickness4_target
 GAMLSS-RS iteration 1: Global Deviance = 4163.631 
-GAMLSS-RS iteration 2: Global Deviance = 3509.95 
+GAMLSS-RS iteration 9: Global Deviance = 3241.567 
 GAMLSS-RS iteration 2: Global Deviance = 4118.613 
+GAMLSS-RS iteration 1: Global Deviance = 3594.915 
 GAMLSS-RS iteration 1: Global Deviance = 3516.006 
 GAMLSS-RS iteration 10: Global Deviance = 3227.838 
-Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness2_base.rds
-2026-08-10 15:08:08,668 - INFO - Model name: model_y_thickness2_base has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:08:08,669 - DEBUG - Model name: model_y_thickness2_base
-2026-08-10 15:08:08,673 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_base&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:08:08,674 - DEBUG - Accessing AIC for model: model_y_thickness2_base
-2026-08-10 15:08:08,676 - DEBUG - Accessing BIC for model: model_y_thickness2_base
-2026-08-10 15:08:08,678 - DEBUG - Accessing converged status for model: model_y_thickness2_base
-GAMLSS-RS iteration 3: Global Deviance = 3446.16 
 GAMLSS-RS iteration 3: Global Deviance = 4083.744 
+Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness2_base.rds
+2026-10-09 13:28:01,601 - INFO - Model name: model_y_thickness2_base has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:28:01,602 - DEBUG - Model name: model_y_thickness2_base
+2026-10-09 13:28:01,607 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_base&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:28:01,609 - DEBUG - Accessing AIC for model: model_y_thickness2_base
+2026-10-09 13:28:01,612 - DEBUG - Accessing BIC for model: model_y_thickness2_base
+2026-10-09 13:28:01,615 - DEBUG - Accessing converged status for model: model_y_thickness2_base
+GAMLSS-RS iteration 2: Global Deviance = 3509.95 
 GAMLSS-RS iteration 4: Global Deviance = 4056.849 
 GAMLSS-RS iteration 5: Global Deviance = 4036.464 
-GAMLSS-RS iteration 4: Global Deviance = 3397.412 
 GAMLSS-RS iteration 6: Global Deviance = 4020.108 
+GAMLSS-RS iteration 7: Global Deviance = 4007.209 
+GAMLSS-RS iteration 3: Global Deviance = 3446.16 
 GAMLSS-RS iteration 2: Global Deviance = 3436.616 
 GAMLSS-RS iteration 1: Global Deviance = 3516.44 
-GAMLSS-RS iteration 7: Global Deviance = 4007.209 
-GAMLSS-RS iteration 5: Global Deviance = 3359.032 
-GAMLSS-RS iteration 6: Global Deviance = 3327.979 
-GAMLSS-RS iteration 7: Global Deviance = 3302.675 
 GAMLSS-RS iteration 8: Global Deviance = 3996.755 
-GAMLSS-RS iteration 8: Global Deviance = 3281.777 
-GAMLSS-RS iteration 3: Global Deviance = 3375.905 
 GAMLSS-RS iteration 9: Global Deviance = 3988.237 
-GAMLSS-RS iteration 9: Global Deviance = 3264.62 
 GAMLSS-RS iteration 10: Global Deviance = 3981.162 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:08:22,316 - INFO - Successfully evaluated target model for y_thickness3
-2026-08-10 15:08:22,318 - INFO - Finished models for y_val: y_thickness3
+2026-10-09 13:28:11,382 - INFO - Successfully evaluated target model for y_thickness3
+2026-10-09 13:28:11,385 - INFO - Finished models for y_val: y_thickness3
+GAMLSS-RS iteration 4: Global Deviance = 3397.412 
+2026-10-09 13:28:12,654 - INFO - Cached result for y_thickness3
+GAMLSS-RS iteration 3: Global Deviance = 3375.905 
+GAMLSS-RS iteration 5: Global Deviance = 3359.032 
+GAMLSS-RS iteration 6: Global Deviance = 3327.979 
 GAMLSS-RS iteration 2: Global Deviance = 3448.76 
-2026-08-10 15:08:23,697 - INFO - Cached result for y_thickness3
+GAMLSS-RS iteration 7: Global Deviance = 3302.675 
+GAMLSS-RS iteration 4: Global Deviance = 3328.231 
+GAMLSS-RS iteration 5: Global Deviance = 3284.815 
+GAMLSS-RS iteration 8: Global Deviance = 3281.777 
+GAMLSS-RS iteration 9: Global Deviance = 3264.62 
+GAMLSS-RS iteration 6: Global Deviance = 3242.751 
 GAMLSS-RS iteration 10: Global Deviance = 3249.667 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-GAMLSS-RS iteration 4: Global Deviance = 3328.231 
-2026-08-10 15:08:24,281 - INFO - Successfully evaluated base model for y_thickness4
-GAMLSS-RS iteration 5: Global Deviance = 3284.815 
-GAMLSS-RS iteration 6: Global Deviance = 3242.751 
-GAMLSS-RS iteration 1: Global Deviance = 3593.935 
+2026-10-09 13:28:22,805 - INFO - Successfully evaluated base model for y_thickness4
 GAMLSS-RS iteration 7: Global Deviance = 3198.608 
 GAMLSS-RS iteration 3: Global Deviance = 3392.654 
 GAMLSS-RS iteration 8: Global Deviance = 3148.32 
-GAMLSS-RS iteration 2: Global Deviance = 3508.32 
+GAMLSS-RS iteration 1: Global Deviance = 3593.935 
 GAMLSS-RS iteration 9: Global Deviance = 3089.477 
 GAMLSS-RS iteration 4: Global Deviance = 3343.849 
 GAMLSS-RS iteration 10: Global Deviance = 3022.965 
-GAMLSS-RS iteration 3: Global Deviance = 3444.175 
+GAMLSS-RS iteration 2: Global Deviance = 3508.32 
 Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness1_target.rds
-2026-08-10 15:08:38,417 - INFO - Model name: model_y_thickness1_target has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:08:38,418 - DEBUG - Model name: model_y_thickness1_target
-2026-08-10 15:08:38,423 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness1_target&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:08:38,425 - DEBUG - Accessing AIC for model: model_y_thickness1_target
-2026-08-10 15:08:38,428 - DEBUG - Accessing BIC for model: model_y_thickness1_target
-2026-08-10 15:08:38,429 - DEBUG - Accessing converged status for model: model_y_thickness1_target
-GAMLSS-RS iteration 4: Global Deviance = 3395.56 
+2026-10-09 13:28:32,351 - INFO - Model name: model_y_thickness1_target has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:28:32,352 - DEBUG - Model name: model_y_thickness1_target
+2026-10-09 13:28:32,359 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness1_target&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:28:32,362 - DEBUG - Accessing AIC for model: model_y_thickness1_target
+2026-10-09 13:28:32,365 - DEBUG - Accessing BIC for model: model_y_thickness1_target
+2026-10-09 13:28:32,367 - DEBUG - Accessing converged status for model: model_y_thickness1_target
 GAMLSS-RS iteration 5: Global Deviance = 3297.881 
-GAMLSS-RS iteration 5: Global Deviance = 3357.279 
-GAMLSS-RS iteration 6: Global Deviance = 3326.561 
+GAMLSS-RS iteration 3: Global Deviance = 3444.175 
 GAMLSS-RS iteration 6: Global Deviance = 3250.669 
 GAMLSS-RS iteration 1: Global Deviance = 3517.72 
+GAMLSS-RS iteration 4: Global Deviance = 3395.56 
+GAMLSS-RS iteration 5: Global Deviance = 3357.279 
+GAMLSS-RS iteration 6: Global Deviance = 3326.561 
+GAMLSS-RS iteration 7: Global Deviance = 3195.467 
 GAMLSS-RS iteration 7: Global Deviance = 3301.228 
 GAMLSS-RS iteration 8: Global Deviance = 3280.773 
-GAMLSS-RS iteration 7: Global Deviance = 3195.467 
-GAMLSS-RS iteration 9: Global Deviance = 3263.083 
 GAMLSS-RS iteration 2: Global Deviance = 3438.841 
 GAMLSS-RS iteration 8: Global Deviance = 3130.22 
+GAMLSS-RS iteration 9: Global Deviance = 3263.083 
+GAMLSS-RS iteration 9: Global Deviance = 3056.243 
+GAMLSS-RS iteration 10: Global Deviance = 2981.261 
+Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness2_target.rds
+2026-10-09 13:28:53,957 - INFO - Model name: model_y_thickness2_target has been saved at ../../results/model_comparison/model_cache/saved_models
+2026-10-09 13:28:53,958 - DEBUG - Model name: model_y_thickness2_target
+2026-10-09 13:28:53,965 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness2_target&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
+2026-10-09 13:28:53,967 - DEBUG - Accessing AIC for model: model_y_thickness2_target
+2026-10-09 13:28:53,970 - DEBUG - Accessing BIC for model: model_y_thickness2_target
+2026-10-09 13:28:53,972 - DEBUG - Accessing converged status for model: model_y_thickness2_target
+GAMLSS-RS iteration 3: Global Deviance = 3380.714 
 GAMLSS-RS iteration 10: Global Deviance = 3248.256 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:08:56,709 - INFO - Successfully evaluated target model for y_thickness4
-2026-08-10 15:08:56,711 - INFO - Finished models for y_val: y_thickness4
-GAMLSS-RS iteration 9: Global Deviance = 3056.243 
-2026-08-10 15:08:58,020 - INFO - Cached result for y_thickness4
-GAMLSS-RS iteration 10: Global Deviance = 2981.261 
-Model saved to ../../results/model_comparison/model_cache/saved_models/model_y_thickness2_target.rds
-2026-08-10 15:08:59,691 - INFO - Model name: model_y_thickness2_target has been saved at ../../results/model_comparison/model_cache/saved_models
-2026-08-10 15:08:59,691 - DEBUG - Model name: model_y_thickness2_target
-2026-08-10 15:08:59,695 - DEBUG - Available objects in R: [&#39;all_effects&#39;, &#39;centile_values&#39;, &#39;centiles&#39;, &#39;combined_effects&#39;, &#39;feature_volume1&#39;, &#39;feature_volume2&#39;, &#39;i&#39;, &#39;install_pvc_fixed_structure_prediction_patch&#39;, &#39;j&#39;, &#39;kurtosis&#39;, &#39;lme_obj&#39;, &#39;lme_positions&#39;, &#39;loaded_model&#39;, &#39;log_densities&#39;, &#39;log_densities_final&#39;, &#39;logscore&#39;, &#39;m_predicted&#39;, &#39;m_quantiles&#39;, &#39;m_quantiles_bounded&#39;, &#39;m1&#39;, &#39;m2&#39;, &#39;m3&#39;, &#39;m4&#39;, &#39;mean_mu&#39;, &#39;mean_nu&#39;, &#39;mean_sigma&#39;, &#39;mean_tau&#39;, &#39;model_call&#39;, &#39;model_y_thickness2_formula1&#39;, &#39;model_y_thickness2_target&#39;, &#39;n&#39;, &#39;normality_stat&#39;, &#39;param_coefSmo&#39;, &#39;pos&#39;, &#39;re&#39;, &#39;re_df&#39;, &#39;results&#39;, &#39;s1&#39;, &#39;skewness&#39;, &#39;z_mean&#39;, &#39;z_scores&#39;, &#39;z_sd&#39;]
-2026-08-10 15:08:59,697 - DEBUG - Accessing AIC for model: model_y_thickness2_target
-2026-08-10 15:08:59,698 - DEBUG - Accessing BIC for model: model_y_thickness2_target
-2026-08-10 15:08:59,700 - DEBUG - Accessing converged status for model: model_y_thickness2_target
-GAMLSS-RS iteration 3: Global Deviance = 3380.714 
+2026-10-09 13:28:55,623 - INFO - Successfully evaluated target model for y_thickness4
+2026-10-09 13:28:55,625 - INFO - Finished models for y_val: y_thickness4
+2026-10-09 13:28:56,885 - INFO - Cached result for y_thickness4
 GAMLSS-RS iteration 4: Global Deviance = 3337 
 GAMLSS-RS iteration 1: Global Deviance = 3517.461 
 GAMLSS-RS iteration 5: Global Deviance = 3302.682 
 GAMLSS-RS iteration 2: Global Deviance = 3451.642 
 GAMLSS-RS iteration 6: Global Deviance = 3274.515 
-GAMLSS-RS iteration 3: Global Deviance = 3399.762 
 GAMLSS-RS iteration 7: Global Deviance = 3251.364 
+GAMLSS-RS iteration 3: Global Deviance = 3399.762 
 GAMLSS-RS iteration 8: Global Deviance = 3232.242 
 GAMLSS-RS iteration 4: Global Deviance = 3358.61 
 GAMLSS-RS iteration 9: Global Deviance = 3216.26 
@@ -743,7 +742,7 @@ GAMLSS-RS iteration 5: Global Deviance = 3325.658
 GAMLSS-RS iteration 10: Global Deviance = 3202.732 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:09:36,357 - INFO - Successfully evaluated base model for y_thickness1
+2026-10-09 13:29:33,479 - INFO - Successfully evaluated base model for y_thickness1
 GAMLSS-RS iteration 6: Global Deviance = 3298.729 
 GAMLSS-RS iteration 1: Global Deviance = 3516.006 
 GAMLSS-RS iteration 7: Global Deviance = 3276.382 
@@ -754,20 +753,20 @@ GAMLSS-RS iteration 9: Global Deviance = 3241.567
 GAMLSS-RS iteration 4: Global Deviance = 3328.231 
 GAMLSS-RS iteration 5: Global Deviance = 3284.815 
 GAMLSS-RS iteration 6: Global Deviance = 3242.751 
-GAMLSS-RS iteration 7: Global Deviance = 3198.608 
 GAMLSS-RS iteration 10: Global Deviance = 3227.838 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:10:05,028 - INFO - Successfully evaluated base model for y_thickness2
+2026-10-09 13:30:02,447 - INFO - Successfully evaluated base model for y_thickness2
+GAMLSS-RS iteration 7: Global Deviance = 3198.608 
 GAMLSS-RS iteration 8: Global Deviance = 3148.32 
 GAMLSS-RS iteration 9: Global Deviance = 3089.477 
 GAMLSS-RS iteration 1: Global Deviance = 3516.44 
 GAMLSS-RS iteration 10: Global Deviance = 3022.965 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:10:11,930 - INFO - Successfully evaluated target model for y_thickness1
-2026-08-10 15:10:11,932 - INFO - Finished models for y_val: y_thickness1
-2026-08-10 15:10:13,254 - INFO - Cached result for y_thickness1
+2026-10-09 13:30:11,155 - INFO - Successfully evaluated target model for y_thickness1
+2026-10-09 13:30:11,157 - INFO - Finished models for y_val: y_thickness1
+2026-10-09 13:30:12,394 - INFO - Cached result for y_thickness1
 GAMLSS-RS iteration 2: Global Deviance = 3448.76 
 GAMLSS-RS iteration 3: Global Deviance = 3392.654 
 GAMLSS-RS iteration 4: Global Deviance = 3343.849 
@@ -779,11 +778,11 @@ GAMLSS-RS iteration 9: Global Deviance = 3056.243
 GAMLSS-RS iteration 10: Global Deviance = 2981.261 
 Using 370 healthy subjects out of 470 total subjects for evaluation
 Using 370 healthy subjects out of 470 total subjects for evaluation
-2026-08-10 15:10:51,349 - INFO - Successfully evaluated target model for y_thickness2
-2026-08-10 15:10:51,351 - INFO - Finished models for y_val: y_thickness2
-2026-08-10 15:10:52,558 - INFO - Cached result for y_thickness2
-2026-08-10 15:10:52,652 - INFO - Processing evaluation results...
-2026-08-10 15:10:52,684 - INFO - Evaluation results saved to ../../results/model_comparison/evaluation_results
+2026-10-09 13:30:54,263 - INFO - Successfully evaluated target model for y_thickness2
+2026-10-09 13:30:54,265 - INFO - Finished models for y_val: y_thickness2
+2026-10-09 13:30:55,499 - INFO - Cached result for y_thickness2
+2026-10-09 13:30:55,589 - INFO - Processing evaluation results...
+2026-10-09 13:30:55,650 - INFO - Evaluation results saved to ../../results/model_comparison/evaluation_results
 </pre></div>
 </div>
 </div>
@@ -835,19 +834,19 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
       <td>False</td>
       <td>False</td>
       <td>174.887202</td>
-      <td>162.839395</td>
+      <td>162.839394</td>
     </tr>
     <tr>
       <th>1</th>
       <td>y_thickness2</td>
       <td>3257.353180</td>
-      <td>3017.449912</td>
-      <td>3330.216784</td>
-      <td>3106.788046</td>
+      <td>3017.449913</td>
+      <td>3330.216783</td>
+      <td>3106.788042</td>
       <td>False</td>
       <td>False</td>
-      <td>239.903268</td>
-      <td>223.428738</td>
+      <td>239.903267</td>
+      <td>223.428741</td>
     </tr>
     <tr>
       <th>2</th>
@@ -916,15 +915,15 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
       <td>model_y_thickness1_target</td>
       <td>174.887202</td>
       <td>model_y_thickness1_target</td>
-      <td>162.839395</td>
+      <td>162.839394</td>
     </tr>
     <tr>
       <th>1</th>
       <td>y_thickness2</td>
       <td>model_y_thickness2_target</td>
-      <td>239.903268</td>
+      <td>239.903267</td>
       <td>model_y_thickness2_target</td>
-      <td>223.428738</td>
+      <td>223.428741</td>
     </tr>
     <tr>
       <th>2</th>
@@ -1130,7 +1129,7 @@ Using 370 healthy subjects out of 470 total subjects for evaluation
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Visulization of Effective Results</p>
+        <p class="prev-next-title">Visualization of Effective Results</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

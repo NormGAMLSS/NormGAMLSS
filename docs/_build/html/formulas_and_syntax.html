@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link rel="stylesheet" type="text/css" href="_static/custom.css?v=04637fd3" />
@@ -210,7 +210,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="notebooks/multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_comparison.html">Base vs Target Model Comparison</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visulization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visualization of Effective Results</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/permutation_testing.html">Permutation Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/brain_surface_visualization.html">Brain Surface Visualization</a></li>
 </ul>
@@ -223,6 +223,7 @@
 <li class="toctree-l1"><a class="reference internal" href="r_integration_reference.html">R Integration Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting and Common Issues</a></li>
 <li class="toctree-l1"><a class="reference internal" href="convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
 </ul>
 
     </div>
@@ -394,7 +395,7 @@ document.write(`
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#advanced-formula-patterns">Advanced Formula Patterns</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#should-you-include-main-effects-with-interactions">Should You Include Main Effects with Interactions?</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#do-you-need-a-main-effect-next-to-pvc-x-by-factor">Do You Need a Main Effect Next to <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by</span> <span class="pre">=</span> <span class="pre">&lt;factor&gt;)</span></code>?</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-smoothing-terms">Common Smoothing Terms</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#random-effects-patterns">Random Effects Patterns</a></li>
 </ul>
@@ -498,7 +499,6 @@ document.write(`
 <h2>Important Notes<a class="headerlink" href="#important-notes" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Use <code class="docutils literal notranslate"><span class="pre">as.factor()</span></code> for categorical numeric variables</p></li>
-<li><p>Include main effects when using interactions</p></li>
 <li><p>Start with simpler formulas and add complexity</p></li>
 </ul>
 </section>
@@ -551,11 +551,16 @@ document.write(`
 </ul>
 <p><strong>Without interaction</strong>: Assumes age affects outcome identically regardless of sex <br>
 <strong>With interaction</strong>: Allows for potentially different age patterns for each sex category</p>
-<p><strong>Note:</strong> GAMLSS has a couple of known quirks around factor-varying smooths –
-the older <code class="docutils literal notranslate"><span class="pre">pb()</span></code> function silently ignores a <code class="docutils literal notranslate"><span class="pre">by=</span></code> argument instead of
-splitting by group, and <code class="docutils literal notranslate"><span class="pre">pvc(...,</span> <span class="pre">by=...,</span> <span class="pre">df=&lt;fixed&gt;)</span></code> used to fail when
-predicting on new data. Both are handled automatically by this package now,
-so <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by=&lt;factor&gt;)</span></code> just works as shown above.</p>
+<p><strong>Note:</strong> GAMLSS has two known quirks around factor-varying smooths:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pb(x,</span> <span class="pre">by=...)</span></code>: <code class="docutils literal notranslate"><span class="pre">pb()</span></code> has no <code class="docutils literal notranslate"><span class="pre">by</span></code> argument and silently ignores it, so it
+fits ONE shared curve instead of one per group. <code class="docutils literal notranslate"><span class="pre">Gamlss.fit()</span></code> detects this
+and raises a warning, but the fit itself is still a single curve – use
+<code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by=...)</span></code> for group-specific curves.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by=...,</span> <span class="pre">df=&lt;fixed&gt;)</span></code> used to fail when predicting on new data. This
+package patches that automatically before prediction, so it now just works.</p></li>
+</ul>
+<p>So <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by=&lt;factor&gt;)</span></code> works as shown above.</p>
 </section>
 <section id="one-hot-encoding-in-r">
 <h3>One-Hot Encoding in R<a class="headerlink" href="#one-hot-encoding-in-r" title="Link to this heading">#</a></h3>
@@ -577,23 +582,17 @@ so <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <s
 </section>
 <section id="advanced-formula-patterns">
 <h2>Advanced Formula Patterns<a class="headerlink" href="#advanced-formula-patterns" title="Link to this heading">#</a></h2>
-<section id="should-you-include-main-effects-with-interactions">
-<h3>Should You Include Main Effects with Interactions?<a class="headerlink" href="#should-you-include-main-effects-with-interactions" title="Link to this heading">#</a></h3>
-<p><strong>Formula 1 (Recommended):</strong></p>
-<div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">decimal_hour</span><span class="p">,</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">scanner_id</span><span class="p">)</span>
+<section id="do-you-need-a-main-effect-next-to-pvc-x-by-factor">
+<h3>Do You Need a Main Effect Next to <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by</span> <span class="pre">=</span> <span class="pre">&lt;factor&gt;)</span></code>?<a class="headerlink" href="#do-you-need-a-main-effect-next-to-pvc-x-by-factor" title="Link to this heading">#</a></h3>
+<div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">decimal_hour</span><span class="p">,</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">scanner_id</span><span class="p">)</span><span class="w">                   </span><span class="c1"># enough</span>
+<span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">decimal_hour</span><span class="p">,</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">scanner_id</span><span class="p">)</span><span class="w">  </span><span class="c1"># same fit, 1 extra df</span>
 </pre></div>
 </div>
-<p><strong>Formula 2 (Less flexible):</strong></p>
-<div class="highlight-r notranslate"><div class="highlight"><pre><span></span><span class="n">y</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="nf">pvc</span><span class="p">(</span><span class="n">decimal_hour</span><span class="p">,</span><span class="w"> </span><span class="n">by</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">sex</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nf">as.factor</span><span class="p">(</span><span class="n">scanner_id</span><span class="p">)</span>
-</pre></div>
-</div>
-<p><strong>Formula 1 is generally better because:</strong></p>
-<ul class="simple">
-<li><p>Statistical best practice includes main effects with interaction terms</p></li>
-<li><p>Without main effect, curves for different sexes are forced to meet at decimal_hour=0</p></li>
-<li><p>Provides more modeling flexibility</p></li>
-<li><p>Allows different slopes AND different intercepts by sex</p></li>
-</ul>
+<p>With a <strong>factor</strong> <code class="docutils literal notranslate"><span class="pre">by=</span></code>, <code class="docutils literal notranslate"><span class="pre">pvc()</span></code> fits each level its own complete curve, including
+its own level (intercept), so adding <code class="docutils literal notranslate"><span class="pre">+</span> <span class="pre">as.factor(sex)</span></code> does not change the fit. On
+simulated data with a pure sex offset, both formulas gave identical predictions and
+the same sex gap; the main effect only added one degree of freedom (AIC +2). Adding
+it is harmless, but not required.</p>
 </section>
 <section id="common-smoothing-terms">
 <h3>Common Smoothing Terms<a class="headerlink" href="#common-smoothing-terms" title="Link to this heading">#</a></h3>
@@ -786,7 +785,7 @@ so <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <s
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#advanced-formula-patterns">Advanced Formula Patterns</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#should-you-include-main-effects-with-interactions">Should You Include Main Effects with Interactions?</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#do-you-need-a-main-effect-next-to-pvc-x-by-factor">Do You Need a Main Effect Next to <code class="docutils literal notranslate"><span class="pre">pvc(x,</span> <span class="pre">by</span> <span class="pre">=</span> <span class="pre">&lt;factor&gt;)</span></code>?</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-smoothing-terms">Common Smoothing Terms</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#random-effects-patterns">Random Effects Patterns</a></li>
 </ul>

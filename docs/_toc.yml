@@ -53,3 +53,4 @@ parts:
   - file: r_integration_reference
   - file: troubleshooting
   - file: convergence_problems
+  - file: faq

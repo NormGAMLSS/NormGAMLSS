@@ -147,7 +147,10 @@ def add_extra_site_data(train_data, test_data, fraction=0.2):
     """
     train_sites = set(train_data['site'].unique())
     test_sites = set(test_data['site'].unique())
-    extra_sites = test_sites - train_sites
+    # sorted: a set of strings iterates in a different order in every Python
+    # process, which made the row order (and anything order-dependent, such
+    # as seeded permutations) change from run to run.
+    extra_sites = sorted(test_sites - train_sites)
 
     if extra_sites:
         print(f"Extra sites found in the test set: {list(extra_sites)}")
@@ -166,6 +169,11 @@ def add_extra_site_data(train_data, test_data, fraction=0.2):
 
         return train_data, test_data
 
+    # No extra sites: nothing to move. Return the inputs unchanged (this used
+    # to fall through and return None, so unpacking the result failed).
+    print("No extra sites found in the test set; data returned unchanged.")
+    return train_data, test_data
+
 def check_test_sites(train_data, test_data):
     """
     Check if the test dataset has more sites than the training dataset and print the distribution of sites.
@@ -183,7 +191,10 @@ def check_test_sites(train_data, test_data):
     print(f"Number of unique sites in the training set: {len(train_sites)}")
     print(f"Number of unique sites in the test set: {len(test_sites)}")
 
-    extra_sites = test_sites - train_sites
+    # sorted: a set of strings iterates in a different order in every Python
+    # process, which made the row order (and anything order-dependent, such
+    # as seeded permutations) change from run to run.
+    extra_sites = sorted(test_sites - train_sites)
     if extra_sites:
         print(f"Test sites not present in the training set: {list(extra_sites)}")
         print(f"Number of extra sites: {len(extra_sites)}")
@@ -251,8 +262,10 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     def similarity_score(a, b):
         return SequenceMatcher(None, a, b).ratio()
 
-    # Load the destrieux_2009 surface atlas
-    atlas = datasets.fetch_atlas_surf_destrieux()
+    # Load the destrieux_2009 surface atlas unless one was passed in (the
+    # argument used to be overwritten unconditionally)
+    if atlas is None:
+        atlas = datasets.fetch_atlas_surf_destrieux()
 
     # Create a dictionary mapping region names to AIC differences
     region_dict = dict(zip(df[region_column], df[column]))
