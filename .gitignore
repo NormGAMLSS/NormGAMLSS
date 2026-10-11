@@ -29,6 +29,7 @@ lifespanV2/
 gamlss_python.egg-info/
 gamlss_python_oldV1/
 docs_oldV1/
+code_backups/
 
 # Specific files in the sourcecode folder to ignore
 gamlss_python/temp.py
