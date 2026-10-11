@@ -1143,13 +1143,15 @@ class Gamlss:
                     # Use Shapiro-Wilk test for smaller samples
                     normality_stat <- shapiro.test(z_scores)$statistic
                 }} else {{
-                    # Use Anderson-Darling test for larger samples
-                    # Install nortest package if not available
-                    if (!require(nortest, quietly=TRUE)) {{
-                        install.packages("nortest", quiet=TRUE)
-                        library(nortest, quietly=TRUE)
-                    }}
-                    normality_stat <- ad.test(z_scores)$statistic
+                    # Use Anderson-Darling test for larger samples. The statistic is
+                    # computed as in nortest::ad.test, so that package is not needed
+                    # (installing it at run time asked for a CRAN mirror, and hung
+                    # in jobs without input)
+                    ad_x <- sort(z_scores[complete.cases(z_scores)])
+                    ad_n <- length(ad_x)
+                    ad_logp1 <- pnorm((ad_x - mean(ad_x)) / sd(ad_x), log.p = TRUE)
+                    ad_logp2 <- pnorm(-(ad_x - mean(ad_x)) / sd(ad_x), log.p = TRUE)
+                    normality_stat <- -ad_n - mean((2 * seq_len(ad_n) - 1) * (ad_logp1 + rev(ad_logp2)))
                 }}
                 
                 # Create results data frame
