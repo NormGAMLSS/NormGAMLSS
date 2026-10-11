@@ -192,7 +192,7 @@ If using Jupyter notebooks, restart the kernel after installation.
 |---|---|
 | Fresh installation | ✅ Method 1 (Conda) |
 | Existing environment with rpy2 3.5.x confirmed working | Method 2 (with caution) |
-| rpy2 version unknown or ≥ 3.6.x | ✅ Method 1 (Conda) |
+| rpy2 3.6 or newer (check with `python -c "import rpy2; print(rpy2.__version__)"`) | ✅ Method 1 (Conda) |
 | Jupyter notebooks | ✅ Method 1 (Conda) |
 | Shared/multi-project environment | ✅ Method 1 (Conda) |
 | Experiencing crashes or segfaults | ✅ Method 1 (Conda) |

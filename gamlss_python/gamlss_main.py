@@ -341,6 +341,27 @@ def _check_unclear_healthy_labels(values):
         )
 
 
+def _check_missing_status(values, treat_missing_as_healthy=False):
+    """
+    Raise a ValueError if any status value is missing (NaN or None), unless
+    treat_missing_as_healthy is True. A missing diagnosis is not a healthy one:
+    counting these subjects as healthy can put patients in the evaluation
+    sample without notice. The string 'None' is not missing.
+    """
+    n_missing = int(pd.isna(pd.Series(values, dtype=object)).sum())
+    if n_missing and not treat_missing_as_healthy:
+        raise ValueError(
+            f"{n_missing} of {len(values)} subjects have a missing affected status "
+            f"(NaN or None). A missing diagnosis is not a healthy one, so these "
+            f"subjects are not counted as healthy. Give each subject a status: "
+            f"healthy subjects 'None' or one of {list(HEALTHY_LABELS)}, the others a "
+            f"condition name, or drop the unlabelled rows. If missing really means "
+            f"healthy in your data, pass treat_missing_as_healthy=True. Note that "
+            f"pd.read_csv reads the text None as missing; read the file with "
+            f"keep_default_na=False, na_values=[''] to keep it."
+        )
+
+
 def _controls_as_none(affected):
     """
     For the plotting methods only: map every label that means "healthy
@@ -917,12 +938,15 @@ class Gamlss:
             return fig_dist, ax_dist
 
 
-    def _filter_healthy_subjects(self, data, affected=None, affected_col_name='affected'):
+    def _filter_healthy_subjects(self, data, affected=None, affected_col_name='affected',
+                                 treat_missing_as_healthy=False):
         """
         Filter data to include only healthy subjects based on various affected status formats.
         
         Supports:
-        - None or 'None' values (considered healthy)
+        - The string 'None' (considered healthy)
+        - Missing values (NaN or None): raise a ValueError, or count as healthy
+          when treat_missing_as_healthy=True
         - Binary masking: 0 (healthy), 1 (affected)  
         - Healthy labels: the whole string is one of HEALTHY_LABELS, any case
           ('healthy', 'healthy control(s)', 'control(s)'). Other labels that
@@ -933,6 +957,8 @@ class Gamlss:
         - data (pandas.DataFrame): The data to filter
         - affected (array-like, optional): Array indicating affected status. If None, tries to find column in data.
         - affected_col_name (str): Name of the column to look for if affected is None (default is 'affected')
+        - treat_missing_as_healthy (bool): Count subjects with a missing status (NaN or None)
+          as healthy. Default False, which raises a ValueError instead
         
         Returns:
         - pandas.DataFrame: Filtered data containing only healthy subjects
@@ -956,7 +982,9 @@ class Gamlss:
         # Initialize healthy mask as all False
         healthy_mask = pd.Series(False, index=data.index)
         
-        # Case 1: None or 'None' values are considered healthy
+        # Case 1: 'None' is healthy; missing values (NaN or None) only when
+        # treat_missing_as_healthy=True, otherwise they raise
+        _check_missing_status(affected_series, treat_missing_as_healthy)
         none_mask = affected_series.isna() | (affected_series == 'None')
         
         # Case 2: Binary masking - 0 is healthy, 1 (or any non-zero) is affected
@@ -995,7 +1023,7 @@ class Gamlss:
 
     def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None,
                 affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
-                params_to_adjust=None):
+                params_to_adjust=None, treat_missing_as_healthy=False):
         """
         Calculate the six GAMLSS evaluation metrics for model assessment.
         
@@ -1012,6 +1040,9 @@ class Gamlss:
         - params_to_adjust (list of str or None, optional): Parameters the transfer
             adjusted. Only used if use_transfer=True. If None (default), read from
             the adjustment model itself; if given, must match site_transfer's.
+        - treat_missing_as_healthy (bool): Count subjects with a missing affected status
+            (NaN or None) as healthy. Default False, which raises a ValueError instead.
+            The string 'None' is always healthy.
         Returns:
         - pandas.DataFrame: DataFrame containing the six evaluation metrics
         """
@@ -1027,7 +1058,8 @@ class Gamlss:
                 raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
 
         # Handle affected parameter for filtering to healthy subjects
-        filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name)
+        filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name,
+                                                           treat_missing_as_healthy)
         
         x_vals = self.x_vals
         y_val = self.y_val
@@ -1149,7 +1181,7 @@ class Gamlss:
 
     def evaluate_ml(self, test_data, train_data, transform=True, verbose=False, affected=None,
                     affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
-                    params_to_adjust=None):
+                    params_to_adjust=None, treat_missing_as_healthy=False):
         """
         Calculate machine learning evaluation metrics for model assessment.
         
@@ -1166,6 +1198,9 @@ class Gamlss:
         - params_to_adjust (list of str or None, optional): Parameters the transfer
             adjusted. Only used if use_transfer=True. If None (default), read from
             the adjustment model itself; if given, must match site_transfer's.
+        - treat_missing_as_healthy (bool): Count subjects with a missing affected status
+            (NaN or None) as healthy. Default False, which raises a ValueError instead.
+            The string 'None' is always healthy.
         Returns:
         - pandas.DataFrame: DataFrame containing the ML evaluation metrics
         """
@@ -1180,7 +1215,8 @@ class Gamlss:
                 raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
         
         # Handle affected parameter
-        filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name)
+        filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name,
+                                                           treat_missing_as_healthy)
         
         # Get predictions (with or without transfer)
         if use_transfer:
@@ -1272,7 +1308,7 @@ class Gamlss:
     def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
                         transform=True, verbose=False, affected=None, affected_col_name='affected',
                         use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
-                        params_to_adjust=None):
+                        params_to_adjust=None, treat_missing_as_healthy=False):
         """
         Calculate comprehensive evaluation metrics combining GAMLSS-specific, ML, and information criteria metrics.
         
@@ -1291,10 +1327,22 @@ class Gamlss:
         - params_to_adjust (list of str or None, optional): Parameters the transfer
             adjusted. Only used if use_transfer=True. If None (default), read from
             the adjustment model itself; if given, must match site_transfer's.
+        - treat_missing_as_healthy (bool): Count subjects with a missing affected status
+            (NaN or None) as healthy. Default False, which raises a ValueError instead.
+            The string 'None' is always healthy.
         Returns:
         - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
         """
         
+        # The metric blocks below turn any error into NaN metrics, so check the
+        # affected status first: a missing or unclear status has to stop here
+        status = affected
+        if status is None and affected_col_name in test_data.columns:
+            status = test_data[affected_col_name].values
+        if status is not None:
+            _check_missing_status(status, treat_missing_as_healthy)
+            _check_unclear_healthy_labels(status)
+
         if verbose:
             print("=" * 60)
             print("COMPREHENSIVE MODEL EVALUATION")
@@ -1316,7 +1364,8 @@ class Gamlss:
                 use_transfer=use_transfer, 
                 gam_refit_path=gam_refit_path,
                 adjustment_covariates=adjustment_covariates,
-                params_to_adjust=params_to_adjust
+                params_to_adjust=params_to_adjust,
+                treat_missing_as_healthy=treat_missing_as_healthy
             )
             
             if verbose:
@@ -1349,7 +1398,8 @@ class Gamlss:
                 use_transfer=use_transfer, 
                 gam_refit_path=gam_refit_path,
                 adjustment_covariates=adjustment_covariates,
-                params_to_adjust=params_to_adjust
+                params_to_adjust=params_to_adjust,
+                treat_missing_as_healthy=treat_missing_as_healthy
             )
             
         
@@ -2915,6 +2965,17 @@ class Gamlss:
         all_vars = robjects.r(f"all.vars({formula})")
         y_val = str(all_vars[0])
         x_vals = [str(var) for var in all_vars[1:]]
+
+        # Add predictors that appear only in the sigma, nu or tau formula.
+        # Reading the mu formula alone dropped them, and prediction then
+        # failed with "object '<name>' not found". (Some of these formulas
+        # also carry the response, which is skipped.)
+        for param in robjects.r(f"{model_name}$parameters"):
+            if param == 'mu':
+                continue
+            for var in robjects.r(f'all.vars(formula({model_name}, what="{param}"))'):
+                if str(var) != y_val and str(var) not in x_vals:
+                    x_vals.append(str(var))
 
         # Create a new Gamlss instance
         model = cls(model_name, x_vals, y_val)
