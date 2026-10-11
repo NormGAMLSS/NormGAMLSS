@@ -8,6 +8,9 @@ __pycache__/
 # Files you don't want to sync
 GAMLSS_python.py
 developing_gamlassV1.ipynb
+testing_BIC-z_score.ipynb
+testing_new_site.ipynb
+quick_module_use.ipynb
 developing_gamlassV2.ipynb
 exp_random.py
 fit_GAMLSS.py
@@ -34,6 +37,12 @@ code_backups/
 # Specific files in the sourcecode folder to ignore
 gamlss_python/temp.py
 gamlss_python/temp_functions.py
+
+# Jupyter Book template leftovers (not in the book)
+docs/content.md
+docs/markdown.md
+docs/markdown-notebooks.md
+docs/notebooks.ipynb
 
 # Other files
 Rplots.pdf
