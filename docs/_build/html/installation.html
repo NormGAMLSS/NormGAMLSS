@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Installation Guide &#8212; GAMLSS Tutorial Documentation</title>
+    <title>Installation Guide &#8212; NormGAMLSS Documentation</title>
   
   
   
@@ -62,7 +62,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Quick Start Guide" href="quick_start.html" />
-    <link rel="prev" title="GAMLSS Python Package Documentation" href="intro.html" />
+    <link rel="prev" title="NormGAMLSS Documentation" href="intro.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   </head>
@@ -154,8 +154,8 @@
       
     
     
-    <img src="_static/logo.png" class="logo__image only-light" alt="GAMLSS Tutorial Documentation - Home"/>
-    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="GAMLSS Tutorial Documentation - Home"/>`);</script>
+    <img src="_static/logo.png" class="logo__image only-light" alt="NormGAMLSS Documentation - Home"/>
+    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="NormGAMLSS Documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -420,7 +420,7 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="installation-guide">
 <h1>Installation Guide<a class="headerlink" href="#installation-guide" title="Link to this heading">#</a></h1>
-<p>This guide walks you through setting up the GAMLSS Python package and its dependencies.</p>
+<p>This guide walks you through setting up the NormGAMLSS package and its dependencies.</p>
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">#</a></h2>
 <ul class="simple">
@@ -435,8 +435,8 @@ document.write(`
 <p>This is the only fully supported installation path. It ensures R, Python, and rpy2 are all compatible and sourced from conda-forge, which prevents the most common class of crashes (version conflicts between system R and Python-bound rpy2).</p>
 <section id="step-1-download-the-package">
 <h3>Step 1: Download the Package<a class="headerlink" href="#step-1-download-the-package" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nsharma3150/GAMLSS-python
-<span class="nb">cd</span><span class="w"> </span>GAMLSS-python
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/NormGAMLSS/NormGAMLSS
+<span class="nb">cd</span><span class="w"> </span>NormGAMLSS
 </pre></div>
 </div>
 </section>
@@ -483,13 +483,13 @@ jupyter<span class="w"> </span>notebook
 </section>
 <section id="step-6-verify-installation">
 <h3>Step 6: Verify Installation<a class="headerlink" href="#step-6-verify-installation" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import gamlss_python; print(gamlss_python.__file__)&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import normgamlss; print(normgamlss.__file__)&quot;</span>
 python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import rpy2.robjects as ro; print(ro.r(&#39;R.version.string&#39;))&quot;</span>
-python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from gamlss_python import Gamlss; print(&#39;✅ Gamlss import OK&#39;)&quot;</span>
+python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from normgamlss import Gamlss; print(&#39;✅ Gamlss import OK&#39;)&quot;</span>
 </pre></div>
 </div>
 <p>Expected output:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>/path/to/gamlss_python/__init__.py
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>/path/to/normgamlss/__init__.py
 R version 4.x.x (...)
 ✅ Gamlss import OK
 </pre></div>
@@ -508,8 +508,8 @@ R version 4.x.x (...)
 </div></blockquote>
 <section id="id1">
 <h3>Step 1: Download the Package<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nsharma3150/GAMLSS-python
-<span class="nb">cd</span><span class="w"> </span>GAMLSS-python
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/NormGAMLSS/NormGAMLSS
+<span class="nb">cd</span><span class="w"> </span>NormGAMLSS
 </pre></div>
 </div>
 </section>
@@ -573,10 +573,10 @@ your_venv<span class="se">\S</span>cripts<span class="se">\a</span>ctivate
     <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;❌ Error loading GAMLSS:&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
 
 <span class="k">try</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;✅ gamlss_python package imported successfully&quot;</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;✅ normgamlss package imported successfully&quot;</span><span class="p">)</span>
 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;❌ Error importing gamlss_python:&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;❌ Error importing normgamlss:&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">robjects</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;1 + 1&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✅ Basic R computation works: 1 + 1 = </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -630,14 +630,15 @@ your_venv<span class="se">\S</span>cripts<span class="se">\a</span>ctivate
 <hr class="docutils" />
 <section id="package-structure">
 <h2>Package Structure<a class="headerlink" href="#package-structure" title="Link to this heading">#</a></h2>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GAMLSS-python/
-├── gamlss_python/
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>NormGAMLSS/
+├── normgamlss/
 │   ├── __init__.py            # Package initialization
 │   ├── gamlss_main.py         # Core GAMLSS class
 │   ├── utils.py               # Utility functions
 │   ├── model_utils.py         # Model comparison tools
 │   ├── plot_style.py          # Shared figure style and plot helpers
 │   └── site_transfer_utils.py # Multi-site transfer functions
+├── gamlss_python/             # Old package name (alias of normgamlss, shows a warning)
 ├── docs/
 ├── environment.yml
 └── pyproject.toml
@@ -740,7 +741,7 @@ brew<span class="w"> </span>install<span class="w"> </span>cairo
 <li><p>[ ] rpy2 3.5.11 installed</p></li>
 <li><p>[ ] R 4.1.2+ installed and accessible</p></li>
 <li><p>[ ] GAMLSS R package loads without errors</p></li>
-<li><p>[ ] <code class="docutils literal notranslate"><span class="pre">gamlss_python</span></code> imports successfully</p></li>
+<li><p>[ ] <code class="docutils literal notranslate"><span class="pre">normgamlss</span></code> imports successfully</p></li>
 <li><p>[ ] Test script runs to completion</p></li>
 </ul>
 </section>
@@ -791,7 +792,7 @@ brew<span class="w"> </span>install<span class="w"> </span>cairo
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">GAMLSS Python Package Documentation</p>
+        <p class="prev-next-title">NormGAMLSS Documentation</p>
       </div>
     </a>
     <a class="right-next"

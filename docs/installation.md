@@ -1,6 +1,6 @@
 # Installation Guide
 
-This guide walks you through setting up the GAMLSS Python package and its dependencies.
+This guide walks you through setting up the NormGAMLSS package and its dependencies.
 
 ## Prerequisites
 
@@ -17,8 +17,8 @@ This is the only fully supported installation path. It ensures R, Python, and rp
 ### Step 1: Download the Package
 
 ```bash
-git clone https://github.com/nsharma3150/GAMLSS-python
-cd GAMLSS-python
+git clone https://github.com/NormGAMLSS/NormGAMLSS
+cd NormGAMLSS
 ```
 
 ### Step 2: Create the Conda Environment
@@ -66,15 +66,15 @@ jupyter notebook
 ### Step 6: Verify Installation
 
 ```bash
-python -c "import gamlss_python; print(gamlss_python.__file__)"
+python -c "import normgamlss; print(normgamlss.__file__)"
 python -c "import rpy2.robjects as ro; print(ro.r('R.version.string'))"
-python -c "from gamlss_python import Gamlss; print('✅ Gamlss import OK')"
+python -c "from normgamlss import Gamlss; print('✅ Gamlss import OK')"
 ```
 
 Expected output:
 
 ```
-/path/to/gamlss_python/__init__.py
+/path/to/normgamlss/__init__.py
 R version 4.x.x (...)
 ✅ Gamlss import OK
 ```
@@ -96,8 +96,8 @@ R version 4.x.x (...)
 ### Step 1: Download the Package
 
 ```bash
-git clone https://github.com/nsharma3150/GAMLSS-python
-cd GAMLSS-python
+git clone https://github.com/NormGAMLSS/NormGAMLSS
+cd NormGAMLSS
 ```
 
 ### Step 2: Activate Your Environment
@@ -166,10 +166,10 @@ except Exception as e:
     print("❌ Error loading GAMLSS:", e)
 
 try:
-    from gamlss_python import Gamlss
-    print("✅ gamlss_python package imported successfully")
+    from normgamlss import Gamlss
+    print("✅ normgamlss package imported successfully")
 except Exception as e:
-    print("❌ Error importing gamlss_python:", e)
+    print("❌ Error importing normgamlss:", e)
 
 result = robjects.r('1 + 1')[0]
 print(f"✅ Basic R computation works: 1 + 1 = {result}")
@@ -203,14 +203,15 @@ If using Jupyter notebooks, restart the kernel after installation.
 ## Package Structure
 
 ```
-GAMLSS-python/
-├── gamlss_python/
+NormGAMLSS/
+├── normgamlss/
 │   ├── __init__.py            # Package initialization
 │   ├── gamlss_main.py         # Core GAMLSS class
 │   ├── utils.py               # Utility functions
 │   ├── model_utils.py         # Model comparison tools
 │   ├── plot_style.py          # Shared figure style and plot helpers
 │   └── site_transfer_utils.py # Multi-site transfer functions
+├── gamlss_python/             # Old package name (alias of normgamlss, shows a warning)
 ├── docs/
 ├── environment.yml
 └── pyproject.toml
@@ -320,7 +321,7 @@ set R_LIBS_USER=C:\path\to\R\library
 - [ ] rpy2 3.5.11 installed
 - [ ] R 4.1.2+ installed and accessible
 - [ ] GAMLSS R package loads without errors
-- [ ] `gamlss_python` imports successfully
+- [ ] `normgamlss` imports successfully
 - [ ] Test script runs to completion
 
 ---

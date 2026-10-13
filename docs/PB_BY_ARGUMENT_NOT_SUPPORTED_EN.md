@@ -4,7 +4,7 @@
 
 This document records a finding related to (but distinct from) the
 `pvc()` fixed-df prediction bug handled by the runtime patch in
-`gamlss_python/gamlss_main.py` (see the "PVC fixed-structure prediction
+`normgamlss/gamlss_main.py` (see the "PVC fixed-structure prediction
 patch" section there): formulas of the form
 
 ```r
@@ -85,7 +85,7 @@ Two options, depending on what was actually intended:
   (`pvc(x, by=..., df=<fixed>)`) now predicts correctly, since
   `predict_all()` installs a runtime compatibility patch automatically
   (see the "PVC fixed-structure prediction patch" section in
-  `gamlss_python/gamlss_main.py`).
+  `normgamlss/gamlss_main.py`).
 - **If a single pooled curve was actually intended**, simply drop `by=` and
   use `pvc(x)` -- with no `by=`, `pvc()` behaves identically to `pb()` (per
   the GAMLSS source itself), and this package uses `pvc()` exclusively for

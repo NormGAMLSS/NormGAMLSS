@@ -1,4 +1,4 @@
-## Normative Modeling in GAMLSS
+## NormGAMLSS: Normative Modeling in GAMLSS
 
 This package provides Python bindings and high-level utilities for fitting, evaluating, and deploying **Generalized Additive Models for Location, Scale and Shape (GAMLSS)** with a **dedicated focus on normative modeling**.
 
@@ -64,9 +64,9 @@ python -m ipykernel install --user --name gamlss --display-name "Python (gamlss)
 
 #### 5. Verify Installation
 ```bash
-python -c "import gamlss_python; print(gamlss_python.__file__)"
+python -c "import normgamlss; print(normgamlss.__file__)"
 python -c "import rpy2.robjects as ro; print(ro.r('R.version.string'))"
-python -c "from gamlss_python import Gamlss; print('Gamlss import OK')"
+python -c "from normgamlss import Gamlss; print('Gamlss import OK')"
 ```
 
 ---
@@ -77,8 +77,8 @@ If you already have a working Python environment with a compatible `rpy2` instal
 
 #### 1. Clone the repository
 ```bash
-git clone https://github.com/nsharma3150/GAMLSS-python
-cd GAMLSS-python
+git clone https://github.com/NormGAMLSS/NormGAMLSS
+cd NormGAMLSS
 ```
 
 #### 2. Install the package
@@ -105,11 +105,21 @@ If using Jupyter notebooks, restart the kernel to recognize the new package.
 **Note:** If you encounter rpy2 compatibility issues, use the recommended conda environment method instead.
 
 
+### Upgrading from gamlss_python (0.1.x)
+
+The package was renamed from `gamlss_python` to `normgamlss` in version 0.2.0. Old code keeps working: `import gamlss_python` (and its modules) still works but shows a `FutureWarning`. Please change your imports to `normgamlss`; the old name will be removed in a future release.
+
+To upgrade an existing installation, run from the repository folder:
+```bash
+python -m pip uninstall gamlss_python
+python -m pip install -e . --no-deps
+```
+
 ## Usage
 Here's a basic example of how to use the GAMLSS package:
 
 ```python
-from gamlss_python import Gamlss
+from normgamlss import Gamlss
 
 model = Gamlss(
   model_name="my_model",
@@ -143,7 +153,7 @@ model.save_model("model.rds")
 loaded_model = Gamlss.load_model("model.rds")
 ```
 
-For more detailed usage and examples, please refer to the [documentation](https://nsharma3150.github.io/GAMLSS-python/intro.html). The project website is [NormGAMLSS](https://nsharma3150.github.io/normgamlss-site/).
+For more detailed usage and examples, please refer to the [documentation](https://normgamlss.github.io/NormGAMLSS/).
 
 ## Features
 - Fit GAMLSS models using various distributions and link functions

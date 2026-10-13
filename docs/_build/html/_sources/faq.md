@@ -68,7 +68,7 @@ grdevices.dev_off()
 
 A: Use the site transfer function in `site_transfer_utils` (it is a module-level function, not a method of `Gamlss`):
 ```python
-from gamlss_python.site_transfer_utils import site_transfer
+from normgamlss.site_transfer_utils import site_transfer
 
 result = site_transfer(main_model_path, main_traindata, new_data, new_site,
                        selected_site, sample_size=20, y_val=y_val, x_vals=x_vals)

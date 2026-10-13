@@ -1,6 +1,6 @@
 ### plot_style.py
 """
-Shared, rpy2-free plotting-style helpers for gamlss_python's figures.
+Shared, rpy2-free plotting-style helpers for normgamlss's figures.
 
 This module has NO rpy2/R dependency on purpose, so it can be imported
 (and unit-tested) on a machine without R installed. It only touches

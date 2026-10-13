@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Frequently Asked Questions &#8212; GAMLSS Tutorial Documentation</title>
+    <title>Frequently Asked Questions &#8212; NormGAMLSS Documentation</title>
   
   
   
@@ -32,7 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css?v=8cd3d715" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link rel="stylesheet" type="text/css" href="_static/custom.css?v=04637fd3" />
@@ -153,8 +153,8 @@
       
     
     
-    <img src="_static/logo.png" class="logo__image only-light" alt="GAMLSS Tutorial Documentation - Home"/>
-    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="GAMLSS Tutorial Documentation - Home"/>`);</script>
+    <img src="_static/logo.png" class="logo__image only-light" alt="NormGAMLSS Documentation - Home"/>
+    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="NormGAMLSS Documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -446,7 +446,7 @@ kurtosis; <code class="docutils literal notranslate"><span class="pre">evaluate(
 </div>
 <p><strong>Q: How do I handle new sites?</strong></p>
 <p>A: Use the site transfer function in <code class="docutils literal notranslate"><span class="pre">site_transfer_utils</span></code> (it is a module-level function, not a method of <code class="docutils literal notranslate"><span class="pre">Gamlss</span></code>):</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">site_transfer</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">site_transfer</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">site_transfer</span><span class="p">(</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="p">,</span> <span class="n">new_data</span><span class="p">,</span> <span class="n">new_site</span><span class="p">,</span>
                        <span class="n">selected_site</span><span class="p">,</span> <span class="n">sample_size</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">y_val</span><span class="o">=</span><span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="o">=</span><span class="n">x_vals</span><span class="p">)</span>

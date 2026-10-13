@@ -30,6 +30,7 @@ others_code/
 lifespan_code/
 lifespanV2/
 gamlss_python.egg-info/
+normgamlss.egg-info/
 gamlss_python_oldV1/
 docs_oldV1/
 code_backups/
@@ -43,6 +44,9 @@ docs/content.md
 docs/markdown.md
 docs/markdown-notebooks.md
 docs/notebooks.ipynb
+
+# Old notebook-conversion log
+docs/run_log.txt
 
 # Other files
 Rplots.pdf

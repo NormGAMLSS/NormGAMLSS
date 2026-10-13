@@ -1,5 +1,5 @@
 # Book settings
-title: GAMLSS Tutorial Documentation
+title: NormGAMLSS Documentation
 author: Nitin
 logo: logo.png
 
@@ -18,7 +18,7 @@ html:
 
 # Repository settings
 repository:
-  url: https://github.com/nsharma3150/GAMLSS-python
+  url: https://github.com/NormGAMLSS/NormGAMLSS
   path_to_book: "docs"
   branch: main
 

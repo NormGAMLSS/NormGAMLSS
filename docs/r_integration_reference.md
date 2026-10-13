@@ -1,6 +1,6 @@
 # R Integration Reference
 
-Complete reference for working with R functions and packages through rpy2 in the GAMLSS Python package.
+Complete reference for working with R functions and packages through rpy2 in the NormGAMLSS package.
 
 ## Important R Functions by Package
 

@@ -741,7 +741,7 @@ class Gamlss:
           Axes already share the one figure you built.
         """
         import os
-        from gamlss_python.plot_style import (
+        from normgamlss.plot_style import (
             apply_publication_style, qualitative_styles, save_figure,
             draw_zscore_calibration_band, draw_zscore_group_violins, BLUE, GREY,
         )
@@ -757,7 +757,7 @@ class Gamlss:
             raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
 
         if use_transfer:
-            from gamlss_python.site_transfer_utils import z_score_transfer
+            from normgamlss.site_transfer_utils import z_score_transfer
             z_scores = z_score_transfer(
                 self, gam_refit_path, test_data, train_data, func_name,
                 params_to_adjust=params_to_adjust,
@@ -1067,7 +1067,7 @@ class Gamlss:
 
         # Get predictions and z-scores using filtered data
         if use_transfer:
-            from gamlss_python.site_transfer_utils import get_transfer_predictions_and_zscores
+            from normgamlss.site_transfer_utils import get_transfer_predictions_and_zscores
             predictions, z_scores = get_transfer_predictions_and_zscores(
                 self, gam_refit_path, filtered_test_data, train_data, func_name, transform=True,
                 params_to_adjust=params_to_adjust, adjustment_covariates=adjustment_covariates
@@ -1222,7 +1222,7 @@ class Gamlss:
         
         # Get predictions (with or without transfer)
         if use_transfer:
-            from gamlss_python.site_transfer_utils import get_transfer_predictions
+            from normgamlss.site_transfer_utils import get_transfer_predictions
             predictions = get_transfer_predictions(
                 self, gam_refit_path, filtered_test_data, train_data, transform=transform,
                 params_to_adjust=params_to_adjust, adjustment_covariates=adjustment_covariates
@@ -1559,7 +1559,7 @@ class Gamlss:
         
         # Get the model predictions for distribution parameters (with or without transfer)
         if use_transfer:
-            from gamlss_python.site_transfer_utils import get_transfer_predictions
+            from normgamlss.site_transfer_utils import get_transfer_predictions
             predictions = get_transfer_predictions(
                 self, gam_refit_path, test_data, train_data, transform=True,
                 params_to_adjust=params_to_adjust,
@@ -2199,7 +2199,7 @@ class Gamlss:
             x_label = list(x_axis.values())[0]
 
             if use_transfer:
-                from gamlss_python.site_transfer_utils import centiles_transfer
+                from normgamlss.site_transfer_utils import centiles_transfer
                 centile_values = centiles_transfer(
                     self, gam_refit_path, grid_data, train_data, centiles, func_name,
                     params_to_adjust=params_to_adjust,
@@ -2209,7 +2209,7 @@ class Gamlss:
                 centile_values = self.centiles(grid_data, train_data, centiles, func_name)
 
 
-            from gamlss_python.plot_style import (
+            from normgamlss.plot_style import (
                 apply_publication_style, draw_centile_fan, qualitative_styles,
                 save_figure, BLUE,
             )
@@ -2368,7 +2368,7 @@ class Gamlss:
         # color/marker, regardless of which groups appear in each slice.
         global_affected_styles = {}
         if affected is not None:
-            from gamlss_python.plot_style import qualitative_styles as _qstyles, BLUE as _BLUE
+            from normgamlss.plot_style import qualitative_styles as _qstyles, BLUE as _BLUE
             _all_labels = pd.Series(affected).dropna().unique()
             _all_labels = [lbl for lbl in _all_labels if lbl != 'None']
             _styles = _qstyles(len(_all_labels), exclude=(centile_color or _BLUE))
@@ -2716,7 +2716,7 @@ class Gamlss:
         n_rows = len(ranges)
         n_cols = len(discrete_values)
 
-        from gamlss_python.plot_style import (
+        from normgamlss.plot_style import (
             apply_publication_style, draw_centile_fan, qualitative_styles,
             save_figure, BLUE,
         )
@@ -3108,7 +3108,7 @@ class Gamlss:
           so you can keep customizing after this call (e.g.
           axs[0, 0].set_ylim(...), fig.savefig(...)).
         """
-        from gamlss_python.plot_style import apply_publication_style, save_figure, BLUE, GREY
+        from normgamlss.plot_style import apply_publication_style, save_figure, BLUE, GREY
         apply_publication_style()
 
         fitted_values = self.get_fitted_values()

@@ -1,7 +1,71 @@
 import nbformat
+import json
 import re
 import os
 from pathlib import Path
+
+# Output types that hold text (images are left alone)
+TEXT_MIME_TYPES = ('text/plain', 'text/html', 'text/markdown', 'text/latex')
+
+
+def shorten_local_paths(notebook_path="tutorial.ipynb"):
+    """
+    Shorten machine-specific paths in the stored outputs of a notebook, so the
+    repository and the published book do not show local folders. Code and
+    markdown cells are never changed, only outputs:
+
+        <repository folder>/gamlss_python/x.py  ->  gamlss_python/x.py
+        /any/path/site-packages/nilearn/...     ->  .../site-packages/nilearn/...
+        <home folder>/nilearn_data/             ->  ~/nilearn_data/
+
+    The folders are worked out on the machine that runs this script. The file
+    is rewritten in the same JSON layout, so only the shortened text changes.
+    Returns the number of outputs that were changed.
+    """
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    home = os.path.expanduser('~').rstrip('/')
+    # (text that must be present, pattern, replacement); the pattern only
+    # starts at the beginning of a path, which keeps it fast on long outputs
+    rules = [
+        ('/site-packages/', re.compile(r'(?<![^\s"\'<>()])/[^\s"\'<>()]*?/site-packages/'),
+         '.../site-packages/'),
+        (repo_root + '/', re.compile(re.escape(repo_root + '/')), ''),
+    ]
+    if home and home != '/':
+        rules.append((home + '/', re.compile(re.escape(home) + r'(?=/)'), '~'))
+
+    def clean(text):
+        for marker, pattern, replacement in rules:
+            if marker in text:
+                text = pattern.sub(replacement, text)
+        return text
+
+    def clean_field(value):
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        return clean(value)
+
+    with open(notebook_path, 'r', encoding='utf-8') as f:
+        nb = json.load(f)
+
+    n_changed = 0
+    for cell in nb['cells']:
+        for output in cell.get('outputs', []):
+            before = json.dumps(output, sort_keys=True)
+            if 'text' in output:
+                output['text'] = clean_field(output['text'])
+            if 'traceback' in output:
+                output['traceback'] = clean_field(output['traceback'])
+            for mime in TEXT_MIME_TYPES:
+                if mime in output.get('data', {}):
+                    output['data'][mime] = clean_field(output['data'][mime])
+            n_changed += json.dumps(output, sort_keys=True) != before
+
+    if n_changed:
+        with open(notebook_path, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(nb, indent=1, ensure_ascii=False) + '\n')
+    return n_changed
+
 
 def split_notebook_by_tags(notebook_path="tutorial.ipynb", output_dir="notebooks"):
     """
@@ -103,8 +167,11 @@ def split_notebook_by_tags(notebook_path="tutorial.ipynb", output_dir="notebooks
 
 # Main execution
 if __name__ == "__main__":
+    n_shortened = shorten_local_paths("tutorial.ipynb")
+    print(f"🧹 Shortened local paths in {n_shortened} output(s) of tutorial.ipynb\n")
+
     print("🔄 Splitting tutorial.ipynb by tags...\n")
-    
+
     created_files, new_files = split_notebook_by_tags("tutorial.ipynb", "notebooks")
     
     print(f"\n🎉 Done! Run 'jupyter-book build .' to see the updates")

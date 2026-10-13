@@ -1,6 +1,6 @@
-# GAMLSS Python Package Documentation
+# NormGAMLSS Documentation
 
-Welcome to the comprehensive documentation for the GAMLSS Python package! This package provides a powerful framework for fitting and analyzing **Generalized Additive Models for Location, Scale, and Shape** by integrating with the R GAMLSS package through rpy2.
+Welcome to the comprehensive documentation for the NormGAMLSS package! This package provides a powerful framework for fitting and analyzing **Generalized Additive Models for Location, Scale, and Shape** by integrating with the R GAMLSS package through rpy2.
 
 ## What is GAMLSS?
 
@@ -35,7 +35,7 @@ While GAMLSS is natively available in R, this Python package provides:
 ## Quick Example
 
 ```python
-from gamlss_python import Gamlss
+from normgamlss import Gamlss
 
 # Fit a GAMLSS model
 model = Gamlss('my_model', ['age', 'sex', 'site'], 'brain_volume')

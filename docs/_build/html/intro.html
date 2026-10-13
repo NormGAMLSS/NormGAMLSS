@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>GAMLSS Python Package Documentation &#8212; GAMLSS Tutorial Documentation</title>
+    <title>NormGAMLSS Documentation &#8212; NormGAMLSS Documentation</title>
   
   
   
@@ -155,8 +155,8 @@
       
     
     
-    <img src="_static/logo.png" class="logo__image only-light" alt="GAMLSS Tutorial Documentation - Home"/>
-    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="GAMLSS Tutorial Documentation - Home"/>`);</script>
+    <img src="_static/logo.png" class="logo__image only-light" alt="NormGAMLSS Documentation - Home"/>
+    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="NormGAMLSS Documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -363,7 +363,7 @@ document.write(`
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>GAMLSS Python Package Documentation</h1>
+    <h1>NormGAMLSS Documentation</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -391,9 +391,9 @@ document.write(`
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="gamlss-python-package-documentation">
-<h1>GAMLSS Python Package Documentation<a class="headerlink" href="#gamlss-python-package-documentation" title="Link to this heading">#</a></h1>
-<p>Welcome to the comprehensive documentation for the GAMLSS Python package! This package provides a powerful framework for fitting and analyzing <strong>Generalized Additive Models for Location, Scale, and Shape</strong> by integrating with the R GAMLSS package through rpy2.</p>
+  <section class="tex2jax_ignore mathjax_ignore" id="normgamlss-documentation">
+<h1>NormGAMLSS Documentation<a class="headerlink" href="#normgamlss-documentation" title="Link to this heading">#</a></h1>
+<p>Welcome to the comprehensive documentation for the NormGAMLSS package! This package provides a powerful framework for fitting and analyzing <strong>Generalized Additive Models for Location, Scale, and Shape</strong> by integrating with the R GAMLSS package through rpy2.</p>
 <section id="what-is-gamlss">
 <h2>What is GAMLSS?<a class="headerlink" href="#what-is-gamlss" title="Link to this heading">#</a></h2>
 <p>GAMLSS extends traditional regression modeling by allowing you to model not just the mean (location) of your response variable, but also its:</p>
@@ -431,7 +431,7 @@ document.write(`
 </section>
 <section id="quick-example">
 <h2>Quick Example<a class="headerlink" href="#quick-example" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
 
 <span class="c1"># Fit a GAMLSS model</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="s1">&#39;my_model&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;age&#39;</span><span class="p">,</span> <span class="s1">&#39;sex&#39;</span><span class="p">,</span> <span class="s1">&#39;site&#39;</span><span class="p">],</span> <span class="s1">&#39;brain_volume&#39;</span><span class="p">)</span>

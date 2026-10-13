@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Brain Surface Visualization &#8212; GAMLSS Tutorial Documentation</title>
+    <title>Brain Surface Visualization &#8212; NormGAMLSS Documentation</title>
   
   
   
@@ -154,8 +154,8 @@
       
     
     
-    <img src="../_static/logo.png" class="logo__image only-light" alt="GAMLSS Tutorial Documentation - Home"/>
-    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="GAMLSS Tutorial Documentation - Home"/>`);</script>
+    <img src="../_static/logo.png" class="logo__image only-light" alt="NormGAMLSS Documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="NormGAMLSS Documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -520,8 +520,8 @@ This section provides tools to:</p>
 <span class="c1"># nilearn supplies the cortical atlas and the surface plotting used below.</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nilearn</span><span class="w"> </span><span class="kn">import</span> <span class="n">datasets</span><span class="p">,</span> <span class="n">plotting</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">gamlss_python.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">get_permutation_seeds</span><span class="p">,</span>
     <span class="n">match_regions</span><span class="p">,</span>
     <span class="n">rename_y_vals</span><span class="p">,</span>
@@ -827,7 +827,7 @@ Name: y_val, dtype: object
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_html"><pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="color: #000080; text-decoration-color: #000080; font-weight: bold">[</span><span style="color: #000080; text-decoration-color: #000080">get_dataset_dir</span><span style="color: #000080; text-decoration-color: #000080; font-weight: bold">]</span> Dataset found in <span style="color: #800080; text-decoration-color: #800080">/home/nitin01/nilearn_data/</span><span style="color: #ff00ff; text-decoration-color: #ff00ff">destrieux_surface</span>
+<div class="output text_html"><pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace"><span style="color: #000080; text-decoration-color: #000080; font-weight: bold">[</span><span style="color: #000080; text-decoration-color: #000080">get_dataset_dir</span><span style="color: #000080; text-decoration-color: #000080; font-weight: bold">]</span> Dataset found in <span style="color: #800080; text-decoration-color: #800080">~/nilearn_data/</span><span style="color: #ff00ff; text-decoration-color: #ff00ff">destrieux_surface</span>
 </pre>
 </div><div class="output text_html"><div>
 <style scoped>
@@ -1237,7 +1237,7 @@ function decodeHemisphere(surfaceInfo, surface, hemisphere){
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2026-10-09 14:22:42,893 - DEBUG - locator: &lt;matplotlib.ticker.FixedLocator object at 0x7f2c44852f50&gt;
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/work/nitin01/anaconda3/envs/multiprocess/lib/python3.10/site-packages/nilearn/plotting/surf_plotting.py:495: UserWarning: You provided a non integer threshold but configured the colorbar to use integer formatting.
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>.../site-packages/nilearn/plotting/surf_plotting.py:495: UserWarning: You provided a non integer threshold but configured the colorbar to use integer formatting.
   warn(
 </pre></div>
 </div>

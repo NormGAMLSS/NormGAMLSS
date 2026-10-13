@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gamlss_python"
-version = "0.1.0"
-description = "GAMLSS utilities and wrappers for Python (project-local package)."
+name = "normgamlss"
+version = "0.2.0"
+description = "Normative modeling with GAMLSS in Python."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -27,9 +27,11 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["normgamlss", "normgamlss.*", "gamlss_python"]
 
 [tool.setuptools.package-data]
 # include any non-python files if needed
 
 [project.urls]
-"Repository" = "https://github.com/nsharma3150/GAMLSS-python"
+"Repository" = "https://github.com/NormGAMLSS/NormGAMLSS"
+"Documentation" = "https://normgamlss.github.io/NormGAMLSS/"

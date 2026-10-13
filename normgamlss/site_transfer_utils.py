@@ -25,7 +25,7 @@ grdevices = importr('grDevices')
 rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 # Import from other modules (adjust path as needed)
-from gamlss_python.gamlss_main import Gamlss, _is_healthy_label, _check_unclear_healthy_labels
+from normgamlss.gamlss_main import Gamlss, _is_healthy_label, _check_unclear_healthy_labels
 
 
 
@@ -1465,7 +1465,7 @@ def plot_sampling_coverage(original_data, sampled_data, age_col='age',
     """
     import matplotlib.pyplot as plt
     import numpy as np
-    from gamlss_python.plot_style import apply_publication_style, BLUE, VERMILION
+    from normgamlss.plot_style import apply_publication_style, BLUE, VERMILION
 
     apply_publication_style()
     color_original = BLUE
