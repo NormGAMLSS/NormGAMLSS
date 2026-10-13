@@ -1,0 +1,56 @@
+name: Deploy docs to website
+
+# Copies the built book (docs/_build/html) into the NormGAMLSS/ folder of
+# NormGAMLSS/normgamlss.github.io, which serves https://normgamlss.github.io/NormGAMLSS/
+# Runs when built docs are pushed to main, or by hand from the Actions tab.
+# Needs the secret DOCS_DEPLOY_KEY: the private half of a deploy key that has
+# write access to the website repository.
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/_build/html/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the built docs
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/_build/html
+          path: src
+
+      - name: Check out the website
+        uses: actions/checkout@v4
+        with:
+          repository: NormGAMLSS/normgamlss.github.io
+          ssh-key: ${{ secrets.DOCS_DEPLOY_KEY }}
+          path: site
+
+      - name: Copy the docs into NormGAMLSS/
+        run: |
+          test -f src/docs/_build/html/intro.html
+          rsync -a --delete --exclude .buildinfo src/docs/_build/html/ site/NormGAMLSS/
+          touch site/.nojekyll
+
+      - name: Commit and push if anything changed
+        working-directory: site
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Docs already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "update docs from NormGAMLSS ${GITHUB_SHA::7}"
+          git push
