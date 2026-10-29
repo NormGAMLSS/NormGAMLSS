@@ -239,7 +239,9 @@ def save_figure(fig, save_dir, file_name, dpi=300, extra_formats=None):
 
 
 def _ordinal(n):
-    """1 -> '1st', 3 -> '3rd', 25 -> '25th', etc."""
+    """1 -> '1st', 3 -> '3rd', 25 -> '25th', 2.5 -> '2.5th', etc."""
+    if float(n) != int(n):
+        return f'{float(n):g}th'      # before, 2.5 was cut to '2nd'
     n = int(n)
     if 10 <= abs(n) % 100 <= 20:
         suffix = 'th'
@@ -304,7 +306,8 @@ def draw_centile_fan(ax, x, centile_values, centiles, color=BLUE,
                  solid_capstyle='round')
         legend_entries.append((
             Line2D([], [], color=color, lw=median_lw),
-            f'{_ordinal(centiles_sorted[mid])} centile (median)'
+            # '(median)' only for the 50th (the middle of e.g. [1, 10, 90] is the 10th)
+            f'{_ordinal(centiles_sorted[mid])} centile' + (' (median)' if centiles_sorted[mid] == 50 else '')
         ))
     else:
         # Even number of centiles: there's no single middle one to call the

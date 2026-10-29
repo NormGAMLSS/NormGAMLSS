@@ -10,6 +10,10 @@ import sys
 import shutil
 import os
 import pickle
+import json
+import hashlib
+import inspect
+import warnings
 import multiprocessing as mp
 from tqdm import tqdm
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
@@ -21,6 +25,96 @@ stats = importr('stats')
 utils = importr('utils')
 grdevices = importr('grDevices')
 rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
+
+
+# ── saved pipeline results ────────────────────────────────────────────────────
+# model_comparison, run_multiple_formula_models and run_models_with_permutation save each
+# outcome's result in main_folder/model_cache and reuse it on the next run. A saved result
+# was found by the outcome's name alone, so a run with other formulas, model code, data,
+# permutations or evaluation data silently returned the old numbers. Each result now has a
+# <name>_settings.json beside it, and is reused only when this run's settings are the same.
+
+def _data_fingerprint(df, columns):
+    """The columns the models see and a hash of their values (row order counts, the index does not)."""
+    used = [c for c in dict.fromkeys(columns) if c in df.columns]
+    hashed = pd.util.hash_pandas_object(df[used], index=False).values
+    return {"columns": used, "rows": len(df), "sha1": hashlib.sha1(hashed.tobytes()).hexdigest()}
+
+
+def _values_fingerprint(values):
+    if values is None:
+        return None
+    text = pd.Series(np.asarray(values, dtype=object)).astype(str)
+    return hashlib.sha1(pd.util.hash_pandas_object(text, index=False).values.tobytes()).hexdigest()
+
+
+def _model_code(create_model_func):
+    """create_model_func's source: the model code (family, method, ...) is part of the settings."""
+    try:
+        return inspect.getsource(create_model_func)
+    except (OSError, TypeError):
+        return getattr(create_model_func, '__qualname__', repr(create_model_func))
+
+
+def _cache_plan(cache_dir, y_vals, stem, result_files, settings_of, use_eval, force_overwrite):
+    """
+    For each outcome: 'use' a saved result made with the same settings, 'legacy' for one
+    saved without settings (by an earlier version; used as before, with a warning),
+    'stale' for one made with other settings, 'new' when there is none (or force_overwrite).
+    Returns {y_val: (state, settings, changed)}; nothing is changed on disk here.
+    """
+    plan = {}
+    for y_val in y_vals:
+        settings = json.loads(json.dumps(settings_of(y_val), default=str))
+        result = os.path.join(cache_dir, result_files[0].format(y=y_val))
+        path = os.path.join(cache_dir, f"{stem.format(y=y_val)}_settings.json")
+        if force_overwrite or not os.path.exists(result):
+            plan[y_val] = ("new", settings, [])
+        elif not os.path.exists(path):
+            plan[y_val] = ("legacy", settings, [])
+        else:
+            with open(path) as f:
+                saved = json.load(f)
+            changed = [k for k in settings['fit'] if saved.get('fit', {}).get(k) != settings['fit'][k]]
+            if use_eval and saved.get('eval') != settings['eval']:
+                changed.append('evaluation data or settings')
+            plan[y_val] = ("stale", settings, changed) if changed else ("use", settings, [])
+    return plan
+
+
+def _apply_cache_plan(cache_dir, stem, result_files, plan):
+    """Remove the saved results that are computed again and write their new settings."""
+    legacy = [y for y, p in plan.items() if p[0] == "legacy"]
+    if legacy:
+        message = (f"{len(legacy)} saved result(s) in {cache_dir} were made by an earlier version that did not "
+                   f"record their settings ({', '.join(map(str, legacy[:5]))}{', ...' if len(legacy) > 5 else ''}); "
+                   f"they are used as they are. Use force_overwrite=True if the formulas, model code, data or "
+                   f"settings changed since.")
+        logging.warning(message)
+        warnings.warn(message, UserWarning, stacklevel=3)
+    stale = {y: p[2] for y, p in plan.items() if p[0] == "stale"}
+    if stale:
+        message = (f"{len(stale)} saved result(s) in {cache_dir} were made with other settings and are computed "
+                   f"again: " + "; ".join(f"{y} ({', '.join(c)})" for y, c in list(stale.items())[:5])
+                   + ("; ..." if len(stale) > 5 else ""))
+        logging.warning(message)
+        warnings.warn(message, UserWarning, stacklevel=3)
+    for y_val, (state, settings, _) in plan.items():
+        if state in ("new", "stale"):
+            for name in result_files:
+                f = os.path.join(cache_dir, name.format(y=y_val))
+                if os.path.exists(f):
+                    os.remove(f)
+            with open(os.path.join(cache_dir, f"{stem.format(y=y_val)}_settings.json"), "w") as f:
+                json.dump(settings, f, indent=1)
+
+
+def _eval_settings(eval_data, affected, func_name, columns, **extra):
+    if eval_data is None:
+        return None
+    cols = list(columns) + (['affected'] if 'affected' in eval_data.columns else [])
+    return {"data": _data_fingerprint(eval_data, cols), "affected": _values_fingerprint(affected),
+            "func_name": func_name, **extra}
 
 
 
@@ -44,16 +138,38 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
         model for each criterion.
     """
     import inspect
-    
+
+    if save_models and (save_dir is None or not os.path.isdir(os.path.expanduser(save_dir))):
+        raise FileNotFoundError(f"save_models=True needs an existing save_dir folder (got {save_dir!r}).")
+
+    # check every model before fitting any, so a wrong column name stops the run
+    # here instead of showing up in the log after the earlier models have been fitted
+    # each model's name: model_name in its closure, else the fitted model's own name (before,
+    # every such model was called 'unknown_model' and their results could not be told apart)
+    closure_names = [inspect.getclosurevars(f).nonlocals.get('model_name') for f in model_funcs]
+    named = [n for n in closure_names if n is not None]
+    if len(set(named)) < len(named):
+        raise ValueError(f"Two model functions have the same model_name "
+                         f"({', '.join(sorted({n for n in named if named.count(n) > 1}))}): give each its own.")
+    problems = []
+    for i, model_func in enumerate(model_funcs, 1):
+        name = closure_names[i - 1] or f"model {i}"
+        problem = _check_model_func(model_func, data)
+        if problem:
+            problems.append(f"{name}: {problem}")
+    if problems:
+        raise ValueError("Nothing was fitted. These models have problems:\n  " + "\n  ".join(problems))
+
     results = []
 
-    for model_func in model_funcs:
+    for i, model_func in enumerate(model_funcs, 1):
         # Extract model_name from the function closure BEFORE trying to fit
-        closure_vars = inspect.getclosurevars(model_func)
-        model_name = closure_vars.nonlocals.get('model_name', 'unknown_model')
+        model_name = closure_names[i - 1] or f"model_{i}"
         
         try:
             model = model_func(data)
+            if closure_names[i - 1] is None:
+                model_name = model.model_name
             
             # Save models if requested
             if save_models and save_dir:
@@ -97,14 +213,30 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
         })
 
     results_df = pd.DataFrame(results)
+    if results_df['Model'].duplicated().any():
+        raise ValueError(f"Several models are named "
+                         f"{', '.join(results_df.loc[results_df['Model'].duplicated(), 'Model'].unique())}: "
+                         f"give each model its own model_name.")
     results_df.set_index('Model', inplace=True)
+    failed = results_df.index[results_df['AIC'].isna()].tolist()
+    if failed and len(failed) < len(results_df):
+        logging.warning(f"{len(failed)} of {len(results_df)} models failed ({', '.join(map(str, failed))}); "
+                        f"the summary covers only the {len(results_df) - len(failed)} that fitted.")
 
     try:
+        if results_df['AIC'].isna().all():
+            # every fit failed: the AIC column holds only None, and nsmallest
+            # raised a TypeError on it
+            raise ValueError("No model was fitted successfully, so there is no best model.")
         best_aic_model = results_df['AIC'].idxmin()
         best_bic_model = results_df['BIC'].idxmin()
 
-        aic_diff = results_df['AIC'].nsmallest(2).diff().iloc[1]
-        bic_diff = results_df['BIC'].nsmallest(2).diff().iloc[1]
+        # with a single fitted model there is no second one to give a gap
+        # (iloc[1] raised an IndexError and the whole summary became None)
+        if results_df['AIC'].notna().sum() == 1:
+            logging.info("Only one model was fitted, so there is no AIC/BIC gap to a second model.")
+        aic_diff = results_df['AIC'].nsmallest(2).diff().iloc[1] if results_df['AIC'].notna().sum() > 1 else np.nan
+        bic_diff = results_df['BIC'].nsmallest(2).diff().iloc[1] if results_df['BIC'].notna().sum() > 1 else np.nan
     except (IndexError, KeyError, ValueError) as e:
         logging.error("Error occurred while determining best models and differences.")
         logging.error(str(e))
@@ -121,6 +253,80 @@ def compare_models_and_save(*model_funcs, data, save_models=False, save_dir=None
     }
 
     return results_df, summary
+
+
+def _check_model_func(model_func, data):
+    """
+    Call model_func(data) with Gamlss.fit() in check-only mode: fit() runs its
+    checks (R syntax, columns) and stops before fitting. Returns the error
+    message of a failed check, or of any error model_func raises before its
+    fit() call, else None. An error raised after fit()'s checks passed comes
+    from model_func's own handling of the check-only stop and is left to the
+    real fit.
+    """
+    from normgamlss.gamlss_main import Gamlss, _fit_check_only, _FitCheckOnly
+    try:
+        with _fit_check_only():
+            model_func(data)
+    except _FitCheckOnly:
+        return None
+    except Exception as e:
+        if Gamlss._check_passed:
+            return None
+        return str(e) if isinstance(e, ValueError) else f"{type(e).__name__}: {e}"
+    return None
+
+
+def _check_runs(create_model_func, df_train, y_vals, x_vals, formulas):
+    """
+    Check every model of a model_comparison / run_multiple_formula_models /
+    run_models_with_permutation run before any of them is fitted, and raise one
+    ValueError listing all problems (models with the same problem are listed
+    together). formulas is a list of (model-name suffix,
+    formula dict) pairs. y_vals holds the outcomes still to be fitted (cached
+    ones are not checked). Each model is checked against all of df_train, so
+    a column left out of x_vals is reported as such, also where the run itself
+    passes only the x_vals and outcome columns (run_models_with_eval).
+    """
+    if not y_vals:
+        return
+    missing = [c for c in dict.fromkeys(list(x_vals) + list(y_vals)) if c not in df_train.columns]
+    if missing:
+        raise ValueError(f"Nothing was fitted: {', '.join(repr(c) for c in missing)} "
+                         f"{'is not a column' if len(missing) == 1 else 'are not columns'} of df_train.")
+    problems = {}   # problem: names of the models that have it
+    for y_val in y_vals:
+        for suffix, formula in formulas:
+            model_func = create_model_func(
+                model_name=f"model_{y_val}_{suffix}",
+                x_vals=x_vals,
+                y_val=y_val,
+                mu_formula=formula['mu_formula'],
+                sigma_formula=formula['sigma_formula'],
+                nu_formula=formula['nu_formula'],
+                tau_formula=formula['tau_formula']
+            )
+            problem = _check_model_func(model_func, df_train)
+            if problem:
+                problems.setdefault(problem, []).append(f"model_{y_val}_{suffix}")
+    if problems:
+        lines = []
+        for problem, names in problems.items():
+            shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+            lines.append(f"{shown}:\n    " + problem.replace("\n", "\n    "))
+        raise ValueError("Nothing was fitted. These models have problems:\n  " + "\n  ".join(lines))
+
+
+def _check_affected_length(eval_data, affected):
+    """
+    Raise (before anything is fitted) when 'affected' does not have one value per row of
+    eval_data; each evaluation would fail on it and give NaN metrics.
+    """
+    if eval_data is None or affected is None or not hasattr(affected, '__len__'):
+        return
+    if len(affected) != len(eval_data):
+        raise ValueError(f"Nothing was fitted: 'affected' has {len(affected)} values but eval_data has "
+                         f"{len(eval_data)} rows; give one status per row of eval_data.")
 
 
 def keep_logs(log_folder, file_name, save_log=True):
@@ -142,7 +348,10 @@ def keep_logs(log_folder, file_name, save_log=True):
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG)  # Set to DEBUG to capture all log levels
 
-    # Clear any existing handlers (useful if running this cell multiple times)
+    # Clear any existing handlers (useful if running this cell multiple times),
+    # closing them first so a replaced log file is not left open
+    for handler in logger.handlers:
+        handler.close()
     logger.handlers = []
 
     # Create handlers
@@ -177,7 +386,7 @@ def keep_logs(log_folder, file_name, save_log=True):
         logger.addHandler(file_handler)
 
 
-def run_combined_evaluation(model, test_data, affected=None, train_data=None, func_name='SHASH', handle_outliers=True, transform=True):
+def run_combined_evaluation(model, test_data, affected=None, train_data=None, func_name=None, handle_outliers=True, transform=True):
     """
     Helper function to run comprehensive evaluation (GAMLSS + ML + Information Criteria).
     
@@ -186,7 +395,7 @@ def run_combined_evaluation(model, test_data, affected=None, train_data=None, fu
     - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
     - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
     - train_data (pandas.DataFrame, optional): DataFrame containing the training data. If None, uses test_data
-    - func_name (str): Distribution family name (default is 'SHASH')
+    - func_name (str): Distribution family name (default None: the model's own family)
     - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
     - transform (bool): Whether to apply transformations for predictions (default is True)
     
@@ -293,7 +502,7 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
 
     # Run evaluations immediately if eval_data is provided
     eval_results = {}
-    if eval_data is not None and func_name is not None:
+    if eval_data is not None:
         # Helper function to create dummy results
         def create_dummy_eval_result():
             dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
@@ -466,6 +675,15 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
         eval_results (dict): Evaluation results for each y_val (only if eval_data provided)
     """
 
+    # one outcome given as a string is one outcome (before, it was read letter by letter:
+    # 'thick' -> 't', 'h', ...)
+    if isinstance(y_val_columns, str):
+        y_val_columns = [y_val_columns]
+
+    # 'affected' must fit eval_data: otherwise every evaluation is NaN, found only after all
+    # models were fitted
+    _check_affected_length(eval_data, affected)
+
     # Set up folders and logging
     if main_folder is None:
         main_folder = 'results'
@@ -490,20 +708,30 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
     if use_multiprocessing:
         logging.info(f"Using {num_cores} cores for multiprocessing")
 
-    # Extract func_name if evaluation is requested (a func_name passed in is
-    # respected, as in run_multiple_formula_models / run_models_with_permutation)
-    if eval_data is not None and func_name is None:
-        func_name = extract_func_name_from_model(create_model_func)
-        logging.info(f"Detected distribution family: {func_name}")
+    # a func_name left out: each model is evaluated with its own family
 
-    # Check which y_vals are already processed
-    processed_y_vals = [y_val for y_val in y_val_columns 
-                        if os.path.exists(os.path.join(cache_dir, f"{y_val}_result.pkl")) and not force_overwrite]
+    # Check which y_vals are already processed: a saved result is used only when it was
+    # made with this run's settings
+    features = [additional_features] if isinstance(additional_features, str) else list(additional_features)
+    code = _model_code(create_model_func)
+    result_files = ["{y}_result.pkl", "{y}_eval_result.pkl"]
+    plan = _cache_plan(cache_dir, y_val_columns, "{y}", result_files, lambda y: {
+        "fit": {"pipeline": "model_comparison", "base_formula": base_formula, "target_formula": target_formula,
+                "x_vals": list(x_vals), "additional_features": features, "model_code": code,
+                "data": _data_fingerprint(df_train, list(x_vals) + features + [y])},
+        "eval": _eval_settings(eval_data, affected, func_name, list(x_vals) + features + [y])},
+        eval_data is not None, force_overwrite)
+    processed_y_vals = [y_val for y_val in y_val_columns if plan[y_val][0] in ("use", "legacy")]
     
     to_process_y_vals = [y_val for y_val in y_val_columns if y_val not in processed_y_vals]
 
     logging.info(f"Skipping {len(processed_y_vals)} already processed y_vals")
     logging.info(f"Processing {len(to_process_y_vals)} y_vals")
+
+    # check every model before fitting any
+    _check_runs(create_model_func, df_train, to_process_y_vals, x_vals + features,
+                [('base', base_formula), ('target', target_formula)])
+    _apply_cache_plan(cache_dir, "{y}", result_files, plan)
 
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
@@ -550,6 +778,11 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
         summary_row = [y_val, summary['Best_Model_AIC'], summary['AIC_Diff'],
                        summary['Best_Model_BIC'], summary['BIC_Diff']]
+        # base against target needs both: with one failed there is no best model (before,
+        # the one that fitted was named best, with an empty difference)
+        if results_df[['AIC', 'BIC']].isna().any().any():
+            logging.warning(f"{y_val}: the base or target model failed, so there is no best model.")
+            summary_row = [y_val, None, np.nan, None, np.nan]
         summary_results.append(summary_row)
 
     comparison_df = pd.DataFrame(comparison_results, columns=['y_val', 'base_AIC', 'target_AIC',
@@ -802,6 +1035,15 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     - tuple: (comparison_df, convergence_df, summary_df) or (comparison_df, convergence_df, summary_df, eval_results) if eval_data provided
     """
 
+    # one outcome given as a string is one outcome (before, it was read letter by letter:
+    # 'thick' -> 't', 'h', ...)
+    if isinstance(y_val_columns, str):
+        y_val_columns = [y_val_columns]
+
+    # 'affected' must fit eval_data: otherwise every evaluation is NaN, found only after all
+    # models were fitted
+    _check_affected_length(eval_data, affected)
+
     # Set up folders and logging
     if main_folder is None:
         main_folder = 'results'
@@ -836,11 +1078,21 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     if formula_names is None:
         formula_names = [f"formula{i}" for i in range(1, len(formulas) + 1)]
     
-    # Extract func_name if evaluation is requested
-    if eval_data is not None:
-        if func_name is None:
-            func_name = extract_func_name_from_model(create_model_func)
-            logging.info(f"Detected distribution family: {func_name}")
+    # a func_name left out: each model is evaluated with its own family
+
+    # a saved result is used only when it was made with this run's settings
+    code = _model_code(create_model_func)
+    result_files = ["{y}_result.pkl", "{y}_eval_result.pkl"]
+    plan = _cache_plan(cache_dir, y_val_columns, "{y}", result_files, lambda y: {
+        "fit": {"pipeline": "run_multiple_formula_models", "formulas": formulas, "formula_names": formula_names,
+                "x_vals": list(x_vals), "model_code": code, "data": _data_fingerprint(df_train, list(x_vals) + [y])},
+        "eval": _eval_settings(eval_data, affected, func_name, list(x_vals) + [y])},
+        eval_data is not None, force_overwrite)
+
+    # check every model before fitting any
+    to_fit = [y_val for y_val in y_val_columns if plan[y_val][0] in ("new", "stale")]
+    _check_runs(create_model_func, df_train, to_fit, x_vals, list(zip(formula_names, formulas)))
+    _apply_cache_plan(cache_dir, "{y}", result_files, plan)
 
     args_list = [(y_val, df_train, formulas, x_vals, create_model_func, cache_dir, force_overwrite, save_models, save_dir, formula_names, eval_data, affected, func_name) 
                  for y_val in y_val_columns]
@@ -869,20 +1121,27 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
             row[f"{formula}_BIC"] = result['BIC']
             conv_row[f"{formula}_convergence"] = result['converged']
         
-        best_aic = min(results, key=lambda x: x['AIC'])
-        best_bic = min(results, key=lambda x: x['BIC'])
-        
-        row['best_formula_AIC'] = f"{best_aic['formula']} ({best_aic['AIC']:.2f})"
-        row['best_formula_BIC'] = f"{best_bic['formula']} ({best_bic['BIC']:.2f})"
-        
+        # the best among the formulas that fitted: a failed fit has AIC/BIC NaN, which
+        # min() did not skip (a failed formula1 was reported as the best one)
+        best = {}
+        for crit in ('AIC', 'BIC'):
+            fitted = [result for result in results if pd.notna(result[crit])]
+            best[crit] = min(fitted, key=lambda x: x[crit]) if fitted else None
+        if best['AIC'] is None:
+            logging.warning(f"No formula was fitted for {y_val}, so there is no best formula.")
+
+        for crit in ('AIC', 'BIC'):
+            b = best[crit]
+            row[f'best_formula_{crit}'] = f"{b['formula']} ({b[crit]:.2f})" if b else np.nan
+
         comparison_data.append(row)
         convergence_data.append(conv_row)
         summary_data.append({
             'y_val': y_val,
-            'best_AIC_formula': best_aic['formula'],
-            'best_AIC_value': best_aic['AIC'],
-            'best_BIC_formula': best_bic['formula'],
-            'best_BIC_value': best_bic['BIC']
+            'best_AIC_formula': best['AIC']['formula'] if best['AIC'] else np.nan,
+            'best_AIC_value': best['AIC']['AIC'] if best['AIC'] else np.nan,
+            'best_BIC_formula': best['BIC']['formula'] if best['BIC'] else np.nan,
+            'best_BIC_value': best['BIC']['BIC'] if best['BIC'] else np.nan
         })
 
     comparison_df = pd.DataFrame(comparison_data)
@@ -922,11 +1181,24 @@ import traceback
 import time
 
 
+def _permutation_p(permuted, observed):
+    """
+    Permutation p-value (1 + number of permuted values >= observed) / (1 + number of permuted values).
+    The real data count as one of the arrangements, so p is never 0 and the smallest p is 1 / (1 + n)
+    (Phipson and Smyth, 2010). NaN (failed permutations) are left out.
+    """
+    v = np.asarray(permuted, dtype=float)
+    v = v[~np.isnan(v)]
+    if len(v) == 0 or np.isnan(observed):
+        return np.nan
+    return (1 + int(np.sum(v >= observed))) / (1 + len(v))
+
+
 def run_single_permutation(args):
     """
-    Run a single permutation with optional evaluation.
+    Run a single permutation: fit the base and target models on one permuted dataset.
     """
-    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations = args
+    create_model_func, y_val, permuted_data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir = args
     
     start_time = time.time()
     logging.info(f"Starting permutation for {y_val} with seed {seed}")
@@ -996,45 +1268,6 @@ def run_single_permutation(args):
             'Converged_base': converged_base
         }
         
-        # Helper function for dummy results
-        def create_dummy_eval_result():
-            dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
-                             'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
-            dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
-            return pd.DataFrame({
-                'Category': dummy_categories,
-                'Metric': dummy_metrics,
-                'Value': [np.nan] * len(dummy_metrics)
-            })
-        
-        # Evaluate permuted models if requested
-        if eval_permutations and eval_data is not None and func_name is not None:
-            logging.info(f"Evaluating permuted models for {y_val} with seed {seed}")
-            
-            # Evaluate base model - check if it exists first
-            if m_base is not None:
-                try:
-                    base_eval = run_combined_evaluation(m_base, eval_data, affected, permuted_data, func_name=func_name)
-                    result['eval_base'] = base_eval
-                except Exception as e:
-                    logging.error(f"Error evaluating permuted base model for {y_val} seed {seed}: {e}")
-                    result['eval_base'] = create_dummy_eval_result()
-            else:
-                logging.warning(f"Skipping evaluation of failed base model for {y_val} seed {seed}")
-                result['eval_base'] = create_dummy_eval_result()
-            
-            # Evaluate target model - check if it exists first
-            if m_target is not None:
-                try:
-                    target_eval = run_combined_evaluation(m_target, eval_data, affected, permuted_data, func_name=func_name)
-                    result['eval_target'] = target_eval
-                except Exception as e:
-                    logging.error(f"Error evaluating permuted target model for {y_val} seed {seed}: {e}")
-                    result['eval_target'] = create_dummy_eval_result()
-            else:
-                logging.warning(f"Skipping evaluation of failed target model for {y_val} seed {seed}")
-                result['eval_target'] = create_dummy_eval_result()
-        
         if save_models and save_dir:
             if m_base is not None:
                 m_base.save_model(os.path.join(save_dir, f"{m_base.model_name}.rds"))
@@ -1055,13 +1288,12 @@ def run_single_permutation(args):
 
 def run_permutation_test_with_eval(create_model_func, y_val, df_train, additional_features, base_formula, target_formula, 
                                   x_vals, n_permutations, num_cores, permutation_seeds, use_multiprocessing=True, 
-                                  save_models=False, save_dir=None, eval_data=None, affected=None, func_name=None, eval_permutations=False):
+                                  save_models=False, save_dir=None, eval_data=None, affected=None, func_name=None):
     """
-    Run permutation test with optional evaluation of unshuffled models and optionally permuted models.
+    Run permutation test with optional evaluation of the unshuffled models on eval_data.
     """
     
     logging.info(f"Starting permutation test for {y_val} with {n_permutations} permutations")
-    logging.info(f"Eval permutations: {eval_permutations}")
 
     # Ensure additional_features is a list
     if isinstance(additional_features, str):
@@ -1123,7 +1355,7 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
 
     # Run evaluations on unshuffled models if eval_data is provided
     eval_results_unshuffled = {}
-    if eval_data is not None and func_name is not None:
+    if eval_data is not None:
         # Evaluate base model
         try:
             base_eval = run_combined_evaluation(m_base_unshuffled, eval_data, affected, df_train, func_name=func_name)
@@ -1158,13 +1390,13 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
     # Run permutations
     if use_multiprocessing:
         with mp.Pool(processes=num_cores) as pool:
-            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations) 
+            args_list = [(create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir) 
                          for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations])]
             results = pool.map(run_single_permutation, args_list)
     else:
         results = []
         for data, seed in zip(permuted_datasets, permutation_seeds[:n_permutations]):
-            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir, eval_data, affected, func_name, eval_permutations)
+            args = (create_model_func, y_val, data, x_vals_extended, base_formula, target_formula, seed, save_models, save_dir)
             results.append(run_single_permutation(args))
 
     # Filter out None results (failed permutations)
@@ -1172,25 +1404,23 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
 
     # Process results
     if valid_results:
-        # Extract basic permutation results (AIC/BIC)
-        basic_results = []
-        eval_results_permuted = {'base': [], 'target': []} if eval_permutations else None
-        
-        for result in valid_results:
-            basic_result = {k: v for k, v in result.items() if not k.startswith('eval_')}
-            basic_results.append(basic_result)
-            
-            # Collect evaluation results if eval_permutations is True
-            if eval_permutations and 'eval_base' in result and 'eval_target' in result:
-                eval_results_permuted['base'].append(result['eval_base'])
-                eval_results_permuted['target'].append(result['eval_target'])
-        
-        permutation_df = pd.DataFrame(basic_results)
+        permutation_df = pd.DataFrame(valid_results)
         permutation_diff_aic = permutation_df['AIC_base'] - permutation_df['AIC_target']
         permutation_diff_bic = permutation_df['BIC_base'] - permutation_df['BIC_target']
-        
-        p_value_aic = np.mean(permutation_diff_aic >= aic_diff_unshuffled)
-        p_value_bic = np.mean(permutation_diff_bic >= bic_diff_unshuffled)
+
+        # a permutation whose base or target fit failed has AIC/BIC NaN: it is left out of the
+        # permuted differences and the p-values (NaN >= x is False, so it counted as a
+        # permutation that did not exceed the real difference: the p-values were too small)
+        fitted = (permutation_diff_aic.notna() & permutation_diff_bic.notna()).values
+        n_failed = len(results) - int(fitted.sum())
+        if n_failed:
+            logging.warning(f"{n_failed} of {len(results)} permutations failed for {y_val}; "
+                            f"the p-values use the {int(fitted.sum())} that fitted.")
+        permutation_diff_aic = permutation_diff_aic[fitted]
+        permutation_diff_bic = permutation_diff_bic[fitted]
+
+        p_value_aic = _permutation_p(permutation_diff_aic, aic_diff_unshuffled)
+        p_value_bic = _permutation_p(permutation_diff_bic, bic_diff_unshuffled)
         
         convergence_rate_target = np.mean(permutation_df['Converged_target'])
         convergence_rate_base = np.mean(permutation_df['Converged_base'])
@@ -1206,8 +1436,8 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
             'P-value (AIC)': p_value_aic,
             'P-value (BIC)': p_value_bic,
             'Convergence Rate': [convergence_rate_target, convergence_rate_base],
-            'eval_results_unshuffled': eval_results_unshuffled if eval_data is not None else None,
-            'eval_results_permuted': eval_results_permuted if eval_permutations else None
+            'Failed permutations': n_failed,
+            'eval_results_unshuffled': eval_results_unshuffled if eval_data is not None else None
         }
     else:
         perm_result = {
@@ -1221,8 +1451,8 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
             'P-value (AIC)': np.nan,
             'P-value (BIC)': np.nan,
             'Convergence Rate': [np.nan, np.nan],
-            'eval_results_unshuffled': eval_results_unshuffled if eval_data is not None else None,
-            'eval_results_permuted': None
+            'Failed permutations': len(results),
+            'eval_results_unshuffled': eval_results_unshuffled if eval_data is not None else None
         }
         logging.warning(f"No valid permutations for {y_val}")
 
@@ -1238,12 +1468,11 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
     return perm_result
 
 
-def process_permutation_eval_results(permutation_results, eval_permutations=False):
+def process_permutation_eval_results(permutation_results):
     """
-    Process evaluation results from permutation testing into the desired format.
+    Process the unshuffled models' evaluation results from permutation testing into the desired format.
     """
     eval_results_dict = {}
-    permuted_eval_results_dict = {} if eval_permutations else None
     
     for y_val, result_data in permutation_results.items():
         # Process unshuffled evaluation results
@@ -1260,46 +1489,9 @@ def process_permutation_eval_results(permutation_results, eval_permutations=Fals
             # Set Metric as index
             merged_eval = merged_eval.set_index('Metric')
             eval_results_dict[y_val] = merged_eval
-        
-        # Process permuted evaluation results if available
-        if eval_permutations:
-            eval_data_permuted = result_data.get('eval_results_permuted')
-            
-            if eval_data_permuted and eval_data_permuted['base'] and eval_data_permuted['target']:
-                # Process permuted evaluation results into summary statistics
-                base_permuted = eval_data_permuted['base']
-                target_permuted = eval_data_permuted['target']
-                
-                if base_permuted and target_permuted:
-                    # Get metric names from first result
-                    metrics = base_permuted[0]['Metric'].values
-                    
-                    # Calculate summary stats for each metric
-                    permuted_summary = {}
-                    for metric in metrics:
-                        base_values = [df[df['Metric'] == metric]['Value'].iloc[0] for df in base_permuted]
-                        target_values = [df[df['Metric'] == metric]['Value'].iloc[0] for df in target_permuted]
-                        
-                        # Filter out NaN values
-                        base_values = [v for v in base_values if not pd.isna(v)]
-                        target_values = [v for v in target_values if not pd.isna(v)]
-                        
-                        if base_values and target_values:
-                            permuted_summary[metric] = {
-                                'base_mean': np.mean(base_values),
-                                'base_std': np.std(base_values),
-                                'target_mean': np.mean(target_values),
-                                'target_std': np.std(target_values),
-                                'base_values': base_values,
-                                'target_values': target_values
-                            }
-                    
-                    permuted_eval_results_dict[y_val] = permuted_summary
+
     
-    if eval_permutations:
-        return eval_results_dict, permuted_eval_results_dict
-    else:
-        return eval_results_dict
+    return eval_results_dict
 
 
 def run_models_with_permutation(create_model_func, y_val_columns, df_train, additional_features, base_formula, target_formula, 
@@ -1327,15 +1519,32 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     - save_models (bool): Whether to save fitted models (default: False)
     - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None, no evaluation performed)
     - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
-    - eval_permutations (bool): Whether to evaluate each permutation (default: False, only evaluates unshuffled models)
+    - eval_permutations (bool): Must be False (kept so existing calls with eval_permutations=False still work).
+        Evaluating the permuted models on eval_data was removed: models fitted to a permuted outcome also lose
+        the effect of age, sex, site and the other base terms, so the real models beat them on test data even
+        when the added features carry no information. The p-values come from the permuted AIC/BIC differences.
     - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
 
     Returns:
     - tuple: Variable length tuple depending on what evaluations were performed:
         - permutation_df: DataFrame with permutation test results
         - eval_results: Dictionary with unshuffled evaluation results (only if eval_data provided)
-        - permuted_eval_results: Dictionary with permuted evaluation results (only if eval_data and eval_permutations provided)
     """
+    if eval_permutations:
+        raise ValueError("eval_permutations=True was removed. The models fitted to a permuted outcome also lose "
+                         "the effect of age, sex, site and the other base terms, so their test-set metrics are no "
+                         "fair comparison for the added features: the real models beat them even when the features "
+                         "carry no information. The p-values (from the permuted AIC/BIC differences) and the "
+                         "unshuffled models' evaluation on eval_data are unchanged; leave eval_permutations out.")
+
+    # one outcome given as a string is one outcome (before, it was read letter by letter:
+    # 'thick' -> 't', 'h', ...)
+    if isinstance(y_val_columns, str):
+        y_val_columns = [y_val_columns]
+
+    # 'affected' must fit eval_data: otherwise every evaluation is NaN, found only after all
+    # models were fitted
+    _check_affected_length(eval_data, affected)
 
     # Set up folders and logging
     if main_folder is None:
@@ -1361,7 +1570,6 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
     logging.info(f"Main folder: {main_folder}")
     logging.info(f"Cache folder: {cache_dir}")
     logging.info(f"Log folder: {log_folder}")
-    logging.info(f"Evaluate permutations: {eval_permutations}")
     
     if num_cores is None:
         num_cores = mp.cpu_count()
@@ -1388,12 +1596,30 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         permutation_seeds = None
         logging.info("No permutations requested")
     
-    # Extract func_name if evaluation is requested
-    if eval_data is not None:
-        if func_name is None:
-            func_name = extract_func_name_from_model(create_model_func)
-            logging.info(f"Detected distribution family: {func_name}")
+    # a func_name left out: each model is evaluated with its own family
     
+    # check every model before fitting any (nothing is fitted without n_permutations)
+    if n_permutations is not None:
+        features = [additional_features] if isinstance(additional_features, str) else list(additional_features)
+        # a saved result is used only when it was made with this run's settings
+        code = _model_code(create_model_func)
+        result_files = ["{y}_perm_result.pkl", "{y}_perm_eval_result.pkl"]
+        # the seeds count only when they are reproducible (random_seed given); with random_seed=None
+        # every run draws new seeds, and a saved result with the same number of permutations is kept
+        seeds = [int(s) for s in permutation_seeds] if random_seed is not None else f"{n_permutations} random"
+        plan = _cache_plan(cache_dir, y_val_columns, "{y}_perm", result_files, lambda y: {
+            "fit": {"pipeline": "run_models_with_permutation", "base_formula": base_formula,
+                    "target_formula": target_formula, "x_vals": list(x_vals), "additional_features": features,
+                    "model_code": code, "permutation_seeds": seeds,
+                    "data": _data_fingerprint(df_train, list(x_vals) + features + [y])},
+            "eval": _eval_settings(eval_data, affected, func_name, list(x_vals) + features + [y],
+                                   eval_permutations=False)},      # as saved by earlier versions
+            eval_data is not None, force_overwrite)
+        to_fit = [y_val for y_val in y_val_columns if plan[y_val][0] in ("new", "stale")]
+        _check_runs(create_model_func, df_train, to_fit, x_vals + features,
+                    [('base_unshuffled', base_formula), ('target_unshuffled', target_formula)])
+        _apply_cache_plan(cache_dir, "{y}_perm", result_files, plan)
+
     permutation_results = {}
     
     for y_val in tqdm(y_val_columns, desc="Processing y_val columns"):
@@ -1404,6 +1630,12 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
             logging.info(f"Loading cached permutation result for {y_val}")
             with open(cache_file, 'rb') as f:
                 perm_result = pickle.load(f)
+            # p-values from the saved differences (results saved by earlier versions hold the
+            # p-value without the +1, which could be 0)
+            for crit in ('AIC', 'BIC'):
+                if f'Permuted {crit}_diff' in perm_result and f'Unshuffled {crit}_diff' in perm_result:
+                    perm_result[f'P-value ({crit})'] = _permutation_p(perm_result[f'Permuted {crit}_diff'],
+                                                                      perm_result[f'Unshuffled {crit}_diff'])
             
             # Load cached evaluation results if they exist
             if eval_data is not None and os.path.exists(eval_cache_file):
@@ -1423,8 +1655,7 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
                                                            save_dir=save_dir,
                                                            eval_data=eval_data,
                                                            affected=affected,
-                                                           func_name=func_name,
-                                                           eval_permutations=eval_permutations)
+                                                           func_name=func_name)
                 
                 # Cache the main permutation results (without eval_results to avoid duplication)
                 main_result = {k: v for k, v in perm_result.items() if not k.startswith('eval_results')}
@@ -1462,15 +1693,10 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
 
         # Process and save evaluation results if available
         eval_results = None
-        permuted_eval_results = None
         
         if eval_data is not None:
             logging.info("Processing evaluation results...")
-            
-            if eval_permutations:
-                eval_results, permuted_eval_results = process_permutation_eval_results(permutation_results, eval_permutations=True)
-            else:
-                eval_results = process_permutation_eval_results(permutation_results, eval_permutations=False)
+            eval_results = process_permutation_eval_results(permutation_results)
             
             if eval_results:
                 # Save unshuffled evaluation results
@@ -1481,36 +1707,13 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
                     eval_df.to_csv(os.path.join(eval_results_folder, f'{y_val}_unshuffled_evaluation.csv'))
                 
                 logging.info(f"Unshuffled evaluation results saved to {eval_results_folder}")
-            
-            if permuted_eval_results:
-                # Save permuted evaluation results summary
-                permuted_eval_folder = os.path.join(main_folder, 'permuted_evaluation_results')
-                os.makedirs(permuted_eval_folder, exist_ok=True)
-                
-                for y_val, permuted_summary in permuted_eval_results.items():
-                    # Convert to DataFrame for easier saving
-                    summary_rows = []
-                    for metric, stats in permuted_summary.items():
-                        summary_rows.append({
-                            'Metric': metric,
-                            'Base_Mean': stats['base_mean'],
-                            'Base_Std': stats['base_std'],
-                            'Target_Mean': stats['target_mean'],
-                            'Target_Std': stats['target_std']
-                        })
-                    summary_df = pd.DataFrame(summary_rows)
-                    summary_df.to_csv(os.path.join(permuted_eval_folder, f'{y_val}_permuted_evaluation_summary.csv'), index=False)
-                
-                logging.info(f"Permuted evaluation results saved to {permuted_eval_folder}")
+
 
         # Return results based on what was computed
         return_values = [permutation_df]
         
         if eval_results is not None:
             return_values.append(eval_results)
-            
-        if permuted_eval_results is not None:
-            return_values.append(permuted_eval_results)
         
         return tuple(return_values) if len(return_values) > 1 else return_values[0]
     else:

@@ -25,7 +25,7 @@ grdevices = importr('grDevices')
 rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 # Import from other modules (adjust path as needed)
-from normgamlss.gamlss_main import Gamlss, _is_healthy_label, _check_unclear_healthy_labels
+from normgamlss.gamlss_main import Gamlss, _is_healthy_label, _check_unclear_healthy_labels, _ensure_safe_dist, _warn_missing_rows, _match_affected
 
 
 
@@ -113,6 +113,7 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
     
     if len(affected) != len(data):
         raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match data length ({len(data)})")
+    affected = _match_affected(affected, data)
     
     # Convert to pandas Series for easier handling
     affected_series = pd.Series(affected, index=data.index)
@@ -187,7 +188,24 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
 
 def find_link(model_name, param):
     """Get link functions for each parameter."""
-    return robjects.r[model_name].rx2(f'{param}.link')[0]
+    link = robjects.r[model_name].rx2(f'{param}.link')
+    # a parameter the family keeps fixed (e.g. nu, tau of NET) has no link:
+    # gamlss returns its value unchanged on both the link and response scale
+    return link[0] if link is not robjects.NULL and len(link) else "identity"
+
+
+def _modeled_params(model_name):
+    """Parameters with a formula; the family may keep others fixed (e.g. nu, tau of NET)."""
+    return list(robjects.r(f'''Filter(function(p) !is.null(tryCatch(formula({model_name}, what = p),
+                                                                       error = function(e) NULL)),
+                                        {model_name}$parameters)'''))
+
+
+def _gamlss_link(value, link, inverse=False):
+    """Any other gamlss link (e.g. logshiftto2 of TF2 nu, SST tau), computed by gamlss itself."""
+    fn = "linkinv" if inverse else "linkfun"
+    v = np.asarray(value, dtype=float)
+    return np.array(robjects.r(f'gamlss.dist::make.link.gamlss("{link}")${fn}')(robjects.FloatVector(v.ravel()))).reshape(v.shape)
 
 
 def create_offset_term(param, link, suffix="_pred"):
@@ -204,7 +222,10 @@ def create_offset_term(param, link, suffix="_pred"):
     elif link == "sqrt":
         return f"offset(sqrt({param}))"
     else:
-        raise ValueError(f"Unsupported link function: {link}")
+        # gamlss's own link function; a helper name, because Gamlss.fit() splits
+        # the model code on the text "gamlss(" (make.link.gamlss( would cut it)
+        robjects.r('.normgamlss_linkfun <- function(x, link) gamlss.dist::make.link.gamlss(link)$linkfun(x)')
+        return f'offset(.normgamlss_linkfun({param}, "{link}"))'
 
 
 def apply_link(value, link):
@@ -220,25 +241,9 @@ def apply_link(value, link):
     elif link == "sqrt":
         return np.sqrt(value)
     else:
-        raise ValueError(f"Unsupported link function: {link}")
+        return _gamlss_link(value, link)
 
 
-def apply_inverse_link(value, link):
-    """Apply inverse link function."""
-    if link == "identity":
-        return value
-    elif link == "log":
-        return np.exp(value)
-    elif link == "logit":
-        return 1 / (1 + np.exp(-value))
-    elif link == "inverse":
-        return 1 / value
-    elif link == "sqrt":
-        return value ** 2
-    else:
-        raise ValueError(f"Unsupported link function: {link}")
-
-    
 def get_coef(model_name, param):
     """Get coefficient from model parameter."""
     return robjects.r[model_name].rx2(f'{param}.coefficients')[0]
@@ -260,7 +265,9 @@ def _adjusted_params_in_refit(gam_refit_name):
     """
     flags = robjects.r(f"""
         sapply({gam_refit_name}$parameters, function(p) {{
-            f <- paste(deparse(formula({gam_refit_name}, what = p)), collapse = " ")
+            fo <- tryCatch(formula({gam_refit_name}, what = p), error = function(e) NULL)   # fixed: none
+            if (is.null(fo)) return(FALSE)
+            f <- paste(deparse(fo), collapse = " ")
             grepl("offset(", f, fixed = TRUE) && length(coef({gam_refit_name}, what = p)) > 0
         }})
     """)
@@ -465,7 +472,11 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
             adjusted_predictions[f'{param}_pred'] = adjusted
 
         else:
-            raise ValueError(f"Unsupported link function: {link}")
+            # any other gamlss link: undo the offset the refit was fitted on
+            adjusted = _gamlss_link(_gamlss_link(pred_values, link) + intercept, link, inverse=True)
+            if param in ('sigma', 'tau'):
+                adjusted = np.maximum(adjusted, 1e-6)
+            adjusted_predictions[f'{param}_pred'] = adjusted
 
     return adjusted_predictions
 
@@ -604,8 +615,8 @@ def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
             denominator   = 1 / pred_vals + per_subject_lp
             adjusted_vals = np.where(np.abs(denominator) < 1e-9,
                                      np.nan, 1 / denominator)
-        else:
-            raise ValueError(f"Unsupported link '{link}' for param '{param}'")
+        else:   # any other gamlss link
+            adjusted_vals = _gamlss_link(_gamlss_link(pred_vals, link) + per_subject_lp, link, inverse=True)
  
         # Floor sigma/tau
         if param in ('sigma', 'tau'):
@@ -645,6 +656,9 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
     - numpy.ndarray: Z-scores for the test data
     """
     func_name = 'p' + func_name
+    # z-scores need the observed values (before: an R error 'Non-numeric argument')
+    if y_val not in test_data.columns:
+        raise ValueError(f"The column '{y_val}' is not present in the test data: z-scores need the observed values.")
 
     # FIX (T18): previously `param_names = adjusted_predictions.columns`, which
     # treated ANY column as a distribution parameter. Attaching a covariate column
@@ -674,8 +688,11 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
             param_names_clean = [name[:-len('_pred')] for name in param_names]
             param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
 
+            _ensure_safe_dist()
+            _warn_missing_rows(adjusted_predictions, test_data[y_val].values if y_val in test_data.columns else None,
+                               "z-scores")
             r_code = f"""
-            m_quantiles <- {func_name}({test_data_name}${y_val}, {param_inputs})
+            m_quantiles <- .normgamlss_safe({func_name}, {test_data_name}${y_val}, {param_inputs})
 
             # Bound quantiles to avoid infinite z-scores.
             # NOTE: this censors |z| at 4.753424; a subject cannot score beyond it.
@@ -1070,6 +1087,10 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                     f"Interactions and I() terms are not supported by the "
                     f"coefficient parser in adjust_predictions_covariate()."
                 )
+            # a numeric covariate is a linear term (one slope), not a set of levels
+            if (pd.api.types.is_numeric_dtype(site_data[_c])
+                    and not pd.api.types.is_bool_dtype(site_data[_c])):
+                continue
             _calib = set(site_sub_data1[_c].astype(str).str.strip().unique())
             _all   = set(site_data[_c].astype(str).str.strip().unique())
             _unseen = _all - _calib
@@ -1083,9 +1104,10 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     new_site_subpred = main_model.predict_all(site_sub_data1, train_data=main_traindata)
  
-    # ── Get model parameter names (unchanged) ────────────────────────────────
-    available_params = robjects.r(f"{main_model.model_name}$parameters")
-    param_names      = list(available_params)
+    # ── Get model parameter names ────────────────────────────────────────────
+    # parameters a family keeps fixed (e.g. nu, tau of NET) have no formula and
+    # are not refit; the refit family keeps them at the same fixed values
+    param_names      = _modeled_params(main_model.model_name)
  
     if params_to_adjust is None:
         params_to_adjust = param_names
@@ -1174,7 +1196,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         # (rejected above) - the base formula is a bare intercept.
         r_code = f"model <- gamlss(y ~ 1,\n"
 
-    for param in param_names[1:]:   # sigma, nu, tau
+    for param in [p for p in param_names if p != 'mu']:   # sigma, nu, tau (mu may be fixed, e.g. PARETO1o)
         _link = find_link(main_model.model_name, param)
         _off  = create_offset_term(param, _link, suffix='_pred_temp')
         if param in params_to_adjust:
@@ -1193,13 +1215,34 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             r_code += f"{param}.formula = ~ -1 + {_off},\n"
  
     r_code = r_code.rstrip('\n')
+    # the main model's own links: the offsets above are on that scale, and a family
+    # called with no arguments would take its default links (GA(mu.link = "identity"))
     family  = robjects.r(f"{main_model.model_name}$family")[0]
-    r_code += f"\n    family = {family}(),\n    method = RS({iterations})\n)"
+    family_call = robjects.r(f'''local({{ m <- {main_model.model_name}; f <- m$family[1]; a <- names(formals(get(f)))
+        l <- vapply(m$parameters, function(p) {{ k <- paste0(p, ".link")
+            if (k %in% a && !is.null(m[[k]])) sprintf('%s = "%s"', k, m[[k]]) else NA_character_ }}, "")
+        paste0(f, "(", paste(l[!is.na(l)], collapse = ", "), ")") }})''')[0]
+    r_code += f"\n    family = {family_call},\n    method = RS({iterations})\n)"
  
     # ── Fit the refit model (unchanged) ──────────────────────────────────────
-    gamlss_model_refit = Gamlss(gam_refit_name, x_vals, y_val)
+    # the covariate terms are predictors of the refit, so fit() expects them in x_vals
+    refit_x_vals = list(x_vals) + [c for c in (adjustment_covariates or []) if c not in x_vals]
+    gamlss_model_refit = Gamlss(gam_refit_name, refit_x_vals, y_val)
     try:
-        gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
+        try:
+            gamlss_model_refit.fit(r_code=r_code, data=site_sub_data1)
+        except Exception as fit_error:
+            # gamlss's default start values can be far off for some families
+            # (e.g. WEI2's mu ~ 1e-16, GIG) and the RS loop stops on a NaN deviance.
+            # Retry from the main model's own predictions (adjustment 0); the
+            # default start is kept whenever it works, so those results do not change.
+            starts = ", ".join(f"{p}.start = {p}_pred_temp" for p in param_names)
+            warnings.warn(
+                f"site_transfer [{new_site}]: the adjustment model failed with gamlss's default start "
+                f"values ({str(fit_error).strip()[:120]}); refitting from the main model's predictions.",
+                RuntimeWarning)
+            gamlss_model_refit.fit(r_code=r_code.replace("\n    family = ", f"\n    {starts},\n    family = ", 1),
+                                   data=site_sub_data1)
     finally:
         # FIX (T16): cleanup used to be unconditional, so a failed fit left the
         # {param}_pred_temp vectors in globalenv for the next site to trip over.
@@ -1332,10 +1375,16 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - dict: Dictionary with results for each new site
     """
     
-    # Ensure selected_sites and fractions are lists
-    if isinstance(selected_sites, str):
+    # Ensure new_sites, selected_sites and fractions are lists. One site or size may be
+    # given on its own, also a number-coded site or a numpy number (before, new_sites='S1'
+    # was read letter by letter, and a single number site raised a TypeError)
+    def _is_one(value):
+        return isinstance(value, (str, bytes)) or not hasattr(value, '__iter__')
+    if _is_one(new_sites):
+        new_sites = [new_sites]
+    if _is_one(selected_sites):
         selected_sites = [selected_sites] * len(new_sites)
-    if isinstance(sample_sizes, (int, float)):
+    if _is_one(sample_sizes):
         sample_sizes = [sample_sizes] * len(new_sites)
     
     assert len(new_sites) == len(selected_sites) == len(sample_sizes), \
@@ -1539,7 +1588,7 @@ def plot_sampling_coverage(original_data, sampled_data, age_col='age',
 # ============================================================================
 
 def centiles_transfer(main_model, gam_refit_path, test_data, train_data, 
-                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH', params_to_adjust=None,
+                     centiles=[3, 10, 25, 50, 75, 90, 97], func_name=None, params_to_adjust=None,
                      adjustment_covariates=None):
     """
     Calculate centiles with site transfer adjustments by loading a saved model.
@@ -1552,7 +1601,7 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - test_data (pandas.DataFrame): DataFrame with test data
     - train_data (pandas.DataFrame): DataFrame with training data
     - centiles (list): List of centiles to calculate (default=[3,10,25,50,75,90,97])
-    - func_name (str): Distribution type (default='SHASH')
+    - func_name (str): Distribution type (default None: the main model's own family)
     - params_to_adjust (list, optional): Which parameters were adjusted.
         If None (default), read from the adjustment model (the parameters
         site_transfer actually adjusted).
@@ -1566,11 +1615,14 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - ValueError: If y_val not in train_data
     - FileNotFoundError: If gam_refit_path doesn't exist
     """
+    func_name = main_model._func_name(func_name)
 
     if centiles is None:
         centiles = [3, 10, 25, 50, 75, 90, 97]
+    from normgamlss.gamlss_main import _check_centiles
+    _check_centiles(centiles)
  
-    if main_model.y_val not in train_data.columns:
+    if train_data is not None and main_model.y_val not in train_data.columns:
         raise ValueError(
             f"Column '{main_model.y_val}' not in training data."
         )
@@ -1599,7 +1651,7 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
         test_data_name  = f"{main_model.model_name}_newdata"
  
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            robjects.globalenv[train_data_name] = robjects.conversion.py2rpy(train_data)
+            robjects.globalenv[train_data_name] = robjects.NULL if train_data is None else robjects.conversion.py2rpy(train_data)
             robjects.globalenv[test_data_name]  = robjects.conversion.py2rpy(test_data)
             for param in param_names:
                 robjects.globalenv[param] = robjects.FloatVector(adjusted[param].values)
@@ -1611,9 +1663,11 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
             centiles_r = robjects.FloatVector([c / 100 for c in centiles])
             robjects.globalenv['centiles'] = centiles_r
  
+            _ensure_safe_dist()
+            _warn_missing_rows(adjusted, None, "centiles")
             r_code = f"""
             centile_values <- sapply(centiles, function(p) {{
-                {func_name_q}(p, {param_inputs})
+                .normgamlss_safe({func_name_q}, p, {param_inputs})
             }})
             centile_values
             """
@@ -1626,7 +1680,11 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     finally:
         del gam_refit_model
  
-    return centile_values
+    # one row per subject and one column per centile, also for a single subject (R gave a
+    # plain vector of the centiles) or none (an empty table)
+    if len(adjusted) == 0:
+        return np.empty((0, len(centiles)))
+    return np.asarray(centile_values, dtype=float).reshape(len(adjusted), len(centiles))
 
 
 # ============================================================================
@@ -1634,7 +1692,7 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
 # ============================================================================
 
 def z_score_transfer(main_model, gam_refit_path, test_data, train_data,
-                     func_name='SHASH', params_to_adjust=None,
+                     func_name=None, params_to_adjust=None,
                      adjustment_covariates=None):  
     """
     Calculate z-scores with site transfer adjustments by loading a saved model.
@@ -1646,7 +1704,7 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data,
     - gam_refit_path (str): Path to the saved adjustment model (.rds file)
     - test_data (pandas.DataFrame): DataFrame with test data
     - train_data (pandas.DataFrame): DataFrame with training data
-    - func_name (str): Distribution type (default='SHASH')
+    - func_name (str): Distribution type (default None: the main model's own family)
     - params_to_adjust (list, optional): Which parameters were adjusted.
         If None (default), read from the adjustment model (the parameters
         site_transfer actually adjusted).
@@ -1664,6 +1722,7 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data,
     Raises:
     - FileNotFoundError: If gam_refit_path doesn't exist
     """
+    func_name = main_model._func_name(func_name)
     
     if not os.path.exists(gam_refit_path):
         raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
@@ -1758,7 +1817,7 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
         del gam_refit_model
 
 def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
-                                         train_data, func_name='SHASH', transform=True, params_to_adjust=None,
+                                         train_data, func_name=None, transform=True, params_to_adjust=None,
                                          adjustment_covariates=None):
     """
     Get site-adjusted predictions AND z-scores (for evaluate).
@@ -1782,6 +1841,7 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
     Returns:
     - tuple: (adjusted_predictions DataFrame, z_scores array)
     """
+    func_name = main_model._func_name(func_name)
     
     if not os.path.exists(gam_refit_path):
         raise FileNotFoundError(f"Adjustment model not found: {gam_refit_path}")
@@ -1857,6 +1917,10 @@ def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_
     except ValueError:
         # If qcut fails (e.g., too many duplicates), fall back to cut
         data['_age_bin_temp'] = pd.cut(data[age_col], bins=n_bins, labels=False, duplicates='drop')
+    # all ages identical: qcut puts every row in a NaN bin (0 bins, then a
+    # division by zero); one bin is a plain random sample
+    if data['_age_bin_temp'].isna().all():
+        data['_age_bin_temp'] = 0
     
     # Calculate samples per bin
     unique_bins = data['_age_bin_temp'].nunique()
@@ -1969,6 +2033,9 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
     
     if age_col not in stratify_cols:
         raise ValueError(f"age_col '{age_col}' must be in stratify_cols")
+    missing = [c for c in stratify_cols if c not in data.columns]
+    if missing:
+        raise ValueError(f"stratify_cols {missing} are not columns of the data.")
     
     data_copy = data.copy()
     num_samples = _resolve_n_samples(data, sample_size)

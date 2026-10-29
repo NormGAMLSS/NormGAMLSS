@@ -12,7 +12,10 @@ import os
 from nilearn import datasets
 from difflib import get_close_matches, SequenceMatcher
 import ast
+import warnings
 import re
+import io
+import tokenize
 
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
 
@@ -235,7 +238,8 @@ def rename_y_vals(df, old_names, new_names):
         raise ValueError("The number of old names must match the number of new names.")
     
     name_map = dict(zip(old_names, new_names))
-    df['y_val'] = df['y_val'].map(name_map)
+    # names not in old_names are kept (map() alone turned them into NaN)
+    df['y_val'] = df['y_val'].map(lambda name: name_map.get(name, name))
     
     return df
 
@@ -262,8 +266,15 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     def similarity_score(a, b):
         return SequenceMatcher(None, a, b).ratio()
 
+    def hemisphere_tag(name):
+        """'L' or 'R' when the name starts with a hemisphere tag (L, R, lh, rh, left, right), else None"""
+        m = re.match(r'(?i)(lh|rh|left|right|l|r)(?=[\s_.\-])', str(name))
+        return None if m is None else m.group(1)[0].upper()
+
     # Load the destrieux_2009 surface atlas unless one was passed in (the
     # argument used to be overwritten unconditionally)
+    if df.empty:
+        raise ValueError("df is empty: there are no regions to match.")
     if atlas is None:
         atlas = datasets.fetch_atlas_surf_destrieux()
 
@@ -281,6 +292,10 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
         for hemisphere in ['L ', 'R ']:
             full_region_name = f"{hemisphere}{region_name}"
             for key in region_dict.keys():
+                # a name with a hemisphere tag is only matched within that hemisphere
+                # (before, a left-only name could take the right region of the same name)
+                if hemisphere_tag(key) not in (None, hemisphere[0]):
+                    continue
                 score = similarity_score(full_region_name, key)
                 all_matches.append((full_region_name, key, score, region_dict[key]))
 
@@ -295,7 +310,9 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     used_keys = set()
 
     for region, key, score, col_val in all_matches:
-        if region not in used_regions and key not in used_keys:
+        # a key is used once per hemisphere: a name without a hemisphere tag (both hemispheres
+        # together) is matched in each hemisphere
+        if region not in used_regions and (key, region[0]) not in used_keys:
             matches.append({
                 'Region': region,
                 'Closest_Match': key,
@@ -304,7 +321,7 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
             })
             
             used_regions.add(region)
-            used_keys.add(key)
+            used_keys.add((key, region[0]))
 
     # Create the DataFrame from the list of matches
     closest_match_df = pd.DataFrame(matches)
@@ -313,26 +330,26 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     if not closest_match_df.empty:
         closest_match_df = closest_match_df.sort_values('Similarity_Score', ascending=False).reset_index(drop=True)
 
-    # Create lookup arrays for left and right hemispheres
+    # Create lookup arrays for left and right hemispheres: an atlas region gets the value of
+    # the name matched to that very region (before, a near match of the region's NAME was
+    # looked up, so a left-only value was also painted on the right hemisphere)
     lookup_array_left = np.zeros(len(atlas.labels))
     lookup_array_right = np.zeros(len(atlas.labels))
+    value_of = {} if closest_match_df.empty else dict(zip(closest_match_df['Region'], closest_match_df[column]))
 
     for i, region in enumerate(atlas.labels):
         region_name = region.decode('utf-8')
         if region_name == 'Unknown':
             continue
+        lookup_array_left[i] = value_of.get(f"L {region_name}", 0)
+        lookup_array_right[i] = value_of.get(f"R {region_name}", 0)
 
-        # Find the closest match in the left hemisphere
-        closest_match_left = get_close_matches(f"L {region_name}", closest_match_df['Region'], n=1, cutoff=0.6)
-        if closest_match_left:
-            col_left = closest_match_df.loc[closest_match_df['Region'] == closest_match_left[0], column].values[0]
-            lookup_array_left[i] = col_left
-
-        # Find the closest match in the right hemisphere
-        closest_match_right = get_close_matches(f"R {region_name}", closest_match_df['Region'], n=1, cutoff=0.6)
-        if closest_match_right:
-            col_right = closest_match_df.loc[closest_match_df['Region'] == closest_match_right[0], column].values[0]
-            lookup_array_right[i] = col_right
+    weak = closest_match_df[closest_match_df['Similarity_Score'] < 0.5] if not closest_match_df.empty else closest_match_df
+    if len(weak):
+        warnings.warn(f"match_regions: {len(weak)} name(s) matched an atlas region only loosely (similarity < 0.5), "
+                      f"check them in closest_match_df: "
+                      + ", ".join(f"{k} -> {r} ({sc:.2f})" for k, r, sc in
+                                  weak[['Closest_Match', 'Region', 'Similarity_Score']].head(5).values), UserWarning)
 
     # Map the lookup arrays to the left and right hemispheres
     left_surf_data = lookup_array_left[atlas.map_left]
@@ -357,14 +374,52 @@ def convert_string_to_list(df, column_names):
     
     for column_name in column_names:
         # Convert the string representation of lists to actual lists
-        df_copy[column_name] = df_copy[column_name].apply(ast.literal_eval)
-    
+        df_copy[column_name] = df_copy[column_name].apply(_literal_list)
+
     return df_copy
+
+
+def _literal_list(text):
+    """
+    ast.literal_eval, also for lists holding nan or inf (written as nan / inf, which
+    literal_eval does not accept). Only bare names nan / inf are read as numbers; text
+    inside quotes is left alone.
+    """
+    try:
+        return ast.literal_eval(text)
+    except (ValueError, SyntaxError) as e:
+        if not isinstance(text, str):
+            raise
+        error = e
+    special = {'__nan__': np.nan, '__-nan__': np.nan, '__inf__': np.inf, '__-inf__': -np.inf}
+    try:
+        tokens = []
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type == tokenize.NAME and tok.string in ('nan', 'inf'):
+                sign = ''
+                if tokens and tokens[-1] == (tokenize.OP, '-'):
+                    tokens.pop()
+                    sign = '-'
+                tokens.append((tokenize.STRING, repr(f'__{sign}{tok.string}__')))
+            else:
+                tokens.append((tok.type, tok.string))
+        value = ast.literal_eval(tokenize.untokenize(tokens))
+    except (ValueError, SyntaxError, tokenize.TokenError):
+        raise error
+
+    def back(v):
+        if isinstance(v, str) and v in special:
+            return special[v]
+        if isinstance(v, (list, tuple)):
+            return type(v)(back(x) for x in v)
+        return v
+    return back(value)
 
 
 def get_permutation_seeds(main_folder, y_val, model_type='target'):
     model_dir = os.path.join(main_folder, 'model_cache', 'saved_models')
-    pattern = fr"model_{y_val}_{model_type}_perm_(\d+)\.rds$"
+    # names are matched as text (a '.' or '+' in y_val is no regex)
+    pattern = fr"model_{re.escape(str(y_val))}_{re.escape(str(model_type))}_perm_(\d+)\.rds$"
     
     seeds = []
     for filename in os.listdir(model_dir):
@@ -382,15 +437,28 @@ def remove_special_characters(dataframes):
     # Pattern to match special characters not allowed in R column names
     pattern = r'[^a-zA-Z0-9_.]'
     
+    renamed = []
     for df in dataframes:
         name_mapping = {}
         new_columns = []
         for col in df.columns:
-            new_col = re.sub(pattern, '_', col)
+            new_col = re.sub(pattern, '_', str(col))
             new_col = new_col.strip('_')  # Remove leading/trailing underscores
             name_mapping[new_col] = col
             new_columns.append(new_col)
-        
+
+        # two columns that end up with the same name (e.g. 'a-b' and 'a_b'), or a name left
+        # empty: stop before any frame is renamed (before, the frame got duplicate columns
+        # and the name map kept only one of them)
+        clashes = {new: [col for col, n in zip(df.columns, new_columns) if n == new]
+                   for new in new_columns if new_columns.count(new) > 1 or new == ''}
+        if clashes:
+            raise ValueError("remove_special_characters: these columns would get the same or an empty name: "
+                             + "; ".join(f"{list(cols)} -> '{new}'" for new, cols in clashes.items())
+                             + ". Rename them first.")
+        renamed.append((df, new_columns, name_mapping))
+
+    for df, new_columns, name_mapping in renamed:
         df.columns = new_columns
         modified_dfs.append(df)
         name_maps.append(name_mapping)

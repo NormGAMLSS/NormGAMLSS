@@ -174,5 +174,5 @@ if __name__ == "__main__":
 
     created_files, new_files = split_notebook_by_tags("tutorial.ipynb", "notebooks")
     
-    print(f"\n🎉 Done! Run 'jupyter-book build .' to see the updates")
+    print(f"\n🎉 Done! Build the book with './build_docs.sh' (it runs this script and a clean build)")
     print("📝 To update in the future, just modify tutorial.ipynb and re-run this script!")

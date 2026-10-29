@@ -22,6 +22,8 @@ import re
 import gc
 import warnings
 import uuid
+import weakref
+import contextlib
 
 rpy2_logger.setLevel(logging.ERROR)   # suppress noisy R output during loading
 gamlss = importr('gamlss')
@@ -159,6 +161,77 @@ def check_formula_compatibility(r_code):
             )
 
     return found
+
+
+# =============================================================================
+# Column checks (run by Gamlss.fit() before anything is fitted)
+# =============================================================================
+# A typo in x_vals, or a formula variable that is not in x_vals, used to fit
+# fine and only failed later, in predict_all()/z_score()/centiles(), which pass
+# only the x_vals columns to R. fit() now stops on both before fitting.
+# Check-only mode (_fit_check_only) runs the same checks and stops before the
+# fit, so model_utils can check every model of a run before fitting any.
+
+# Variables of the formula arguments of every gamlss() call in the code. The code
+# is only parsed, never evaluated; a formula given as an R object (not a literal
+# ~ formula) is skipped, and code R cannot parse gives nothing (fit reports it).
+_FORMULA_VARS_R = '''function(code) tryCatch({
+    out <- character(0)
+    walk <- function(x) {
+        if (!is.call(x)) return(invisible(NULL))
+        if (identical(x[[1]], as.name("gamlss"))) {
+            mc <- match.call(gamlss::gamlss, x)
+            for (a in c("formula", "sigma.formula", "nu.formula", "tau.formula")) {
+                f <- mc[[a]]
+                if (is.call(f) && identical(f[[1]], as.name("~"))) out <<- c(out, all.vars(f))
+            }
+        }
+        for (i in seq_along(x)[-1]) if (!identical(x[[i]], quote(expr = ))) walk(x[[i]])
+    }
+    for (e in parse(text = code)) walk(e)
+    unique(out)
+}, error = function(e) character(0))'''
+
+# R's message for code it cannot parse, else ""
+_PARSE_ERROR_R = '''function(code) tryCatch({ parse(text = code); "" },
+    error = function(e) conditionMessage(e))'''
+
+# TRUE for a name R finds as a non-function object (e.g. a constant such as
+# pb(age, df = k), or the offsets site_transfer stores before its refit)
+_IS_R_VALUE_R = '''function(v) exists(v, envir = globalenv()) &&
+    !is.function(get(v, envir = globalenv()))'''
+
+_r_check_functions = {}
+
+
+def _r_check(name):
+    """The R function of the column checks, defined on first use, so no R code
+    runs when the package is imported."""
+    if not _r_check_functions:
+        _r_check_functions['formula_vars'] = robjects.r(_FORMULA_VARS_R)
+        _r_check_functions['is_r_value'] = robjects.r(_IS_R_VALUE_R)
+        _r_check_functions['parse_error'] = robjects.r(_PARSE_ERROR_R)
+    return _r_check_functions[name]
+
+
+def _names(names):
+    """'a' or 'a', 'b' for an error message"""
+    return ", ".join(repr(n) for n in names)
+
+
+class _FitCheckOnly(Exception):
+    """Raised by Gamlss.fit() in check-only mode once its checks have passed."""
+
+
+@contextlib.contextmanager
+def _fit_check_only():
+    """Make Gamlss.fit() run its checks and stop before fitting (raising _FitCheckOnly)."""
+    Gamlss._check_only = True
+    Gamlss._check_passed = False
+    try:
+        yield
+    finally:
+        Gamlss._check_only = False
 
 
 # =============================================================================
@@ -302,6 +375,169 @@ def _ensure_pvc_fixed_df_prediction_patch():
     _ensure_pvc_fixed_df_prediction_patch._installed = True
 
 
+# Distribution functions (p/q/d<family>) on rows with a missing value: some
+# gamlss.dist families stop with an error on any NA (SEP*, ST1/2, GT, SN*, GIG,
+# the families that check mu/sigma > 0), others return NA. .normgamlss_safe()
+# gives NA for those rows in every family; with no missing value it is the
+# unchanged call, so complete data give the same numbers as before.
+_SAFE_DIST_R_CODE = r'''
+.normgamlss_safe <- function(f, x, ...) {
+  pars <- list(...); lens <- vapply(pars, length, 1L); n <- max(length(x), lens)
+  if (length(x) == 1L && n > 1L) x <- rep(x, n)   # qLG, qZIPF, qDEL, qGPO, qPIG(2) do not recycle x
+  long <- lens == n; miss <- rep(FALSE, n)
+  for (v in c(list(x), pars)) if (length(v) == n) miss <- miss | is.na(v) else if (anyNA(v)) miss[] <- TRUE
+  if (!any(miss)) return(f(x, ...))
+  out <- rep(NA_real_, n); ok <- !miss
+  if (any(ok)) {
+    args <- lapply(seq_along(pars), function(i) if (long[i]) pars[[i]][ok] else pars[[i]]); names(args) <- names(pars)
+    out[ok] <- do.call(f, c(list(if (length(x) == n) x[ok] else x), args))
+  }
+  out
+}
+'''
+
+
+def _ensure_safe_dist():
+    """Define .normgamlss_safe() in R once per process."""
+    if not getattr(_ensure_safe_dist, "_installed", False):
+        robjects.r(_SAFE_DIST_R_CODE)
+        _ensure_safe_dist._installed = True
+
+
+# gamlss's predictAll() only knows the parameters a family keeps fixed (nu, tau of
+# NET). A parameter fixed by the user (tau.fix = TRUE) has no formula, and
+# predictAll() stops with "attempt to set an attribute on NULL". In that case the
+# same per-parameter calls are made here, and the fixed parameter keeps its
+# fitted constant. Every other model goes through predictAll() unchanged.
+_PREDICT_ALL_R_CODE = r'''
+.normgamlss_predict_all <- function(object, newdata, data, type) {
+  fitted_by_family <- as.gamlss.family(object$family[1])$par
+  user_fixed <- vapply(object$parameters, function(p)
+    is.null(object[[paste0(p, ".terms")]]) && isTRUE(fitted_by_family[[p]]), TRUE)
+  if (!any(user_fixed)) return(predictAll(object, newdata = newdata, data = data, type = type, se.fit = FALSE))
+  out <- list()
+  for (p in object$parameters)
+    out[[p]] <- if (user_fixed[[p]] || !isTRUE(fitted_by_family[[p]])) rep(fitted(object, p)[1], nrow(newdata))
+                else predict(object, newdata = newdata, data = data, what = p, type = type)
+  out
+}
+'''
+
+
+def _ensure_predict_all():
+    """Define .normgamlss_predict_all() in R once per process."""
+    if not getattr(_ensure_predict_all, "_installed", False):
+        robjects.r(_PREDICT_ALL_R_CODE)
+        _ensure_predict_all._installed = True
+
+
+# create_site_adjusted_data(): moving a value to the reference site's distribution
+# at the same centile, with the same p/q functions as z_score() and centiles()
+# (their log.p and lower.tail arguments do not work in every gamlss.dist family)
+_SITE_ADJUST_R_CODE = r'''
+.normgamlss_site_map <- function(fam, y, own, delta, links) {
+  fns <- paste0(c("p", "q"), fam); absent <- fns[!vapply(fns, exists, logical(1), mode = "function")]
+  if (length(absent))
+    stop(sprintf("create_site_adjusted_data: gamlss.dist has no %s for the %s family, so values cannot be moved to the reference site's distribution",
+                 paste0(absent, "()", collapse = " or "), fam), call. = FALSE)
+  ref <- own
+  for (p in names(delta)) {
+    lk <- gamlss.dist::make.link.gamlss(links[[p]])
+    ref[[p]] <- lk$linkinv(lk$linkfun(own[[p]]) - delta[[p]])
+  }
+  discrete <- identical(tryCatch(get(fam)()$type, error = function(e) ""), "Discrete")
+  pr <- do.call(.normgamlss_safe, c(list(get(paste0("p", fam)), y), own))
+  if (discrete)   # counts: middle of the step at y, not its top
+    pr <- pr - do.call(.normgamlss_safe, c(list(get(paste0("d", fam)), y), own)) / 2
+  # a row is moved only if the model's own q() gives back its y: in a degenerate,
+  # non-converged fit gamlss.dist returns Inf, 0 or an error there, and the row stays NA
+  n <- length(y); qf <- get(paste0("q", fam)); pf <- get(paste0("p", fam)); out <- rep(NA_real_, n)
+  rows <- function(pars, k) lapply(pars, function(v) if (length(v) == n) v[k] else v)
+  q_at <- function(p, pars) tryCatch(do.call(.normgamlss_safe, c(list(qf, p), pars)), error = function(e)
+    vapply(seq_along(p), function(i) tryCatch(do.call(qf, c(list(p[i]), lapply(pars, function(v) if (length(v) == length(p)) v[i] else v))),
+                                              error = function(e) NA_real_), numeric(1)))
+  if (discrete) {   # some count q() (qDBURR12) are not "smallest count with F >= p": step there with p()
+    q_raw <- q_at
+    q_at <- function(p, pars) {
+      x <- q_raw(p, pars)
+      F <- function(v) tryCatch(do.call(.normgamlss_safe, c(list(pf, v), pars)), error = function(e) rep(NA_real_, length(v)))
+      for (it in 1:100) {
+        up <- is.finite(x) & F(x) < p; up[is.na(up)] <- FALSE
+        down <- is.finite(x) & !up & F(x - 1) >= p; down[is.na(down)] <- FALSE
+        if (!any(up | down)) break
+        if (it == 100) x[up | down] <- NA_real_ else { x[up] <- x[up] + 1; x[down] <- x[down] - 1 }
+      }
+      x
+    }
+  }
+  k <- which(is.finite(pr) & pr >= 0 & pr <= 1)
+  if (length(k)) {
+    back <- q_at(pr[k], rows(own, k))
+    k <- k[is.finite(back) & abs(back - y[k]) <= (if (discrete) 1e-8 else 1e-3 * (abs(y[k]) + 1))]
+  }
+  if (length(k)) out[k] <- q_at(pr[k], rows(ref, k))
+  out[!is.finite(out)] <- NA_real_
+  out
+}
+
+# TRUE if raising mu by d raises every quantile by d (location family) at these parameter values
+.normgamlss_mu_shifts <- function(fam, pars) {
+  d <- 0.01 * (abs(pars$mu) + 1); up <- pars; up$mu <- pars$mu + d
+  ok <- tryCatch(all(vapply(c(0.05, 0.5, 0.95), function(p) { qf <- get(paste0("q", fam))
+    a <- do.call(.normgamlss_safe, c(list(qf, p), pars)); b <- do.call(.normgamlss_safe, c(list(qf, p), up))
+    all(is.finite(a) & is.finite(b)) && all(abs(b - a - d) <= 1e-6 * (abs(a) + 1)) }, logical(1))),
+    error = function(e) FALSE)
+  isTRUE(ok)
+}
+'''
+
+
+def _ensure_site_adjust():
+    """Define the create_site_adjusted_data() helpers in R once per process."""
+    _ensure_safe_dist()
+    if not getattr(_ensure_site_adjust, "_installed", False):
+        robjects.r(_SITE_ADJUST_R_CODE)
+        _ensure_site_adjust._installed = True
+
+
+def _match_affected(affected, data):
+    """
+    affected as one value per row of data. A pandas Series is matched by its index: one
+    with the same labels in another order is reordered; one with other labels (e.g. made
+    with pd.Series(values) for a filtered table) raises a clear error (before, the labels
+    that did not match became missing statuses and the error blamed the data).
+    """
+    if isinstance(affected, pd.Series) and len(affected) == len(data) and not affected.index.equals(data.index):
+        if affected.index.is_unique and set(affected.index) == set(data.index):
+            return affected.reindex(data.index)
+        raise ValueError("affected is a pandas Series whose index does not match the data's index. "
+                         "Pass affected.values to match the rows by position, or a Series with the "
+                         "data's index.")
+    return affected
+
+
+def _check_centiles(centiles):
+    """Centiles are percentages strictly between 0 and 100. 0 and 100 gave -inf/inf, and
+    fractions (0.03 for the 3rd centile) gave extreme centiles, both without a warning."""
+    c = np.atleast_1d(np.asarray(centiles, dtype=float))
+    if c.size == 0 or not np.all(np.isfinite(c)) or np.any(c <= 0) or np.any(c >= 100):
+        raise ValueError(f"centiles must be percentages between 0 and 100 (not 0 or 100 themselves), "
+                         f"e.g. [3, 50, 97]; got {list(np.atleast_1d(centiles))}")
+    if np.all(c < 1):
+        warnings.warn(f"All centiles are below 1 ({list(c)}). They are percentages: the 3rd centile is 3, "
+                      f"not 0.03.", UserWarning, stacklevel=3)
+
+
+def _warn_missing_rows(predictions, values, what):
+    """One warning when rows have no prediction (unseen level, missing input) or no value."""
+    miss = predictions.isna().any(axis=1).values
+    if values is not None:
+        miss = miss | pd.isna(np.asarray(values, dtype=float))
+    if miss.any():
+        warnings.warn(f"{int(miss.sum())} row(s) have no prediction (e.g. unseen site, missing input) "
+                      f"or no observed value; their {what} are NaN.", UserWarning, stacklevel=3)
+
+
 # Status strings that mean "healthy control". The WHOLE label must be one of
 # these (ignoring case, surrounding spaces and '_'), so 'Healthy', 'HEALTHY' and
 # 'healthy_control' match, while 'unhealthy', 'non-healthy' or 'not healthy' do
@@ -387,6 +623,14 @@ def _controls_as_none(affected):
 
 
 class Gamlss:
+    # instances that have claimed an R object, so __del__ can tell whether
+    # another live instance still uses the same R name
+    _live_instances = weakref.WeakSet()
+    # set by _fit_check_only(): fit() runs its checks only
+    _check_only = False
+    # set by fit() in check-only mode once its checks have passed
+    _check_passed = False
+
     def __init__(self, model_name, x_vals, y_val):
         """
         Initialize a GAMLSS model wrapper (no R model is fit yet -- call
@@ -416,6 +660,7 @@ class Gamlss:
         """
         self._owner_id = uuid.uuid4().hex
         robjects.r(f'attr({self.model_name}, "py_owner_id") <- "{self._owner_id}"')
+        Gamlss._live_instances.add(self)
 
     def __del__(self):
         """
@@ -441,16 +686,74 @@ class Gamlss:
                     # attr() returns R NULL (length 0) if the object was never
                     # tagged, or a length-1 character vector if it was.
                     if len(current_owner) > 0 and str(current_owner[0]) == self._owner_id:
-                        robjects.r(f"rm({self.model_name})")
+                        # Another live instance still uses this name (e.g. a copy
+                        # loaded from the same file, or the model a loaded copy
+                        # replaced): hand the object to it instead of removing it,
+                        # so that instance keeps working and removes it later.
+                        heir = next((o for o in list(Gamlss._live_instances)
+                                     if o is not self and getattr(o, 'model_name', None) == self.model_name
+                                     and hasattr(o, '_owner_id')), None)
+                        if heir is not None:
+                            robjects.r(f'attr({self.model_name}, "py_owner_id") <- "{heir._owner_id}"')
+                        else:
+                            robjects.r(f"rm({self.model_name})")
 
-            # Multiple garbage collections
-            robjects.r("gc()")
-            robjects.r("gc()")
+                # Multiple garbage collections (only an instance that fitted or
+                # loaded a model has R memory to free)
+                robjects.r("gc()")
+                robjects.r("gc()")
 
-            gc.collect()
+                gc.collect()
 
         except:
             pass  
+
+    def _check_columns(self, r_code, data):
+        """
+        Raise a ValueError, before anything is fitted, when x_vals or y_val
+        name a column the data does not have, or when the formulas in r_code
+        use a variable that is a column of the data but not in x_vals, or that
+        is neither a column nor an R object (R would stop on it anyway).
+        """
+        missing = [c for c in list(self.x_vals) + [self.y_val] if c not in data.columns]
+        if missing:
+            raise ValueError(f"{_names(missing)} (from x_vals / y_val) "
+                             f"{'is not a column' if len(missing) == 1 else 'are not columns'} of the data.")
+        used = [str(v) for v in _r_check('formula_vars')(r_code) if str(v) != self.y_val and str(v) != '.']
+        not_listed = [v for v in used if v in data.columns and v not in self.x_vals]
+        if not_listed:
+            one = len(not_listed) == 1
+            raise ValueError(f"The formula uses {_names(not_listed)}, which {'is' if one else 'are'} not in x_vals. "
+                             f"Add {'it' if one else 'them'} to x_vals: predict_all(), z_score() and centiles() "
+                             f"pass only the x_vals columns to R.")
+        unknown = [v for v in used if v not in data.columns and not _r_check('is_r_value')(v)[0]]
+        if unknown:
+            raise ValueError(f"The formula uses {_names(unknown)}, which "
+                             f"{'is not a column' if len(unknown) == 1 else 'are not columns'} of the data.")
+
+    def _func_name(self, func_name):
+        """
+        The distribution name for the p/q/d functions: the model's own family when
+        func_name is None. A func_name that differs from the model's family raises
+        (it used to give wrong z-scores and centiles without any warning), unless it
+        names another version of the same family (ST3C is stored as 'ST3').
+        """
+        family = str(robjects.r(f'{self.model_name}$family[1]')[0])
+        if func_name is None:
+            return family
+        if func_name != family and re.fullmatch(r'[A-Za-z.][A-Za-z0-9._]*', str(func_name)):
+            same_family = robjects.r(f'''local({{
+                f <- get0("{func_name}", mode = "function")
+                o <- NULL
+                if (!is.null(f)) invisible(capture.output(o <- tryCatch(suppressMessages(f()), error = function(e) NULL)))
+                inherits(o, "gamlss.family") && identical(o$family[1], "{family}")
+            }})''')[0]
+            if same_family:
+                return func_name
+        if func_name != family:
+            raise ValueError(f"func_name='{func_name}' does not match the model's family '{family}'. "
+                             f"Leave func_name out to use the model's own family.")
+        return func_name
 
     def fit(self, r_code, data):
         """
@@ -474,28 +777,43 @@ class Gamlss:
         Returns:
         - None
         """
+        # Replace 'model' with self.model_name and 'y' with self.y_val, as whole R names (a dot
+        # belongs to an R name: the y in y.thick is not replaced) and in one pass (a model
+        # named 'y' or 'fit.y' is not replaced again)
+        names = {'model': self.model_name, 'y': self.y_val}
+        r_code_formatted = re.sub(r'(?<![\w.])(model|y)(?![\w.])', lambda m: names[m.group(1)], r_code)
+
+        # code R cannot parse stops here with R's own message (line and position),
+        # before any data is sent to R
+        parse_error = str(_r_check('parse_error')(r_code)[0])
+        if parse_error:
+            raise ValueError(f"R cannot parse the model code: {parse_error}")
+
+        self._check_columns(r_code_formatted, data)
+        if Gamlss._check_only:
+            Gamlss._check_passed = True
+            raise _FitCheckOnly()
+
         for message in check_formula_compatibility(r_code):
             warnings.warn(message, UserWarning, stacklevel=2)
 
         global_data_name = f"{self.model_name}_traindata"
-        with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_data = robjects.conversion.py2rpy(data)
-            robjects.globalenv[global_data_name] = r_data
-            
-            # Replace 'model' with self.model_name and 'y' with self.y_val
-            r_code_formatted = re.sub(r'\bmodel\b', self.model_name, r_code)
-            r_code_formatted = re.sub(r'\by\b', self.y_val, r_code_formatted)
-            
-            # Insert the data parameter into the gamlss function call
-            r_code_parts = r_code_formatted.split("gamlss(")
-            if len(r_code_parts) > 1:
-                r_code_final = r_code_parts[0] + f"gamlss(data = {global_data_name}, " + r_code_parts[1]
-            else:
-                raise ValueError("Invalid R code: 'gamlss(' not found in the provided code.")
-            
-            robjects.r(r_code_final)
+        try:
+            with localconverter(robjects.default_converter + pandas2ri.converter):
+                r_data = robjects.conversion.py2rpy(data)
+                robjects.globalenv[global_data_name] = r_data
 
-        robjects.r(f'rm({global_data_name})')
+                # Insert the data parameter into every gamlss() call (the whole code is kept;
+                # make.link.gamlss( and the like are other functions and left alone)
+                r_code_final, n_calls = re.subn(r'(?<![\w.])gamlss\(', f"gamlss(data = {global_data_name}, ",
+                                                r_code_formatted)
+                if n_calls == 0:
+                    raise ValueError("Invalid R code: 'gamlss(' not found in the provided code.")
+
+                robjects.r(r_code_final)
+        finally:
+            # the copy of the data is removed also when the fit fails
+            robjects.r(f'if (exists("{global_data_name}")) rm({global_data_name})')
         self._claim_ownership()
 
     def predict_all(self, test_data, train_data, transform=True, verbose=False):
@@ -525,6 +843,27 @@ class Gamlss:
         """
         import io
         from contextlib import redirect_stdout, redirect_stderr
+        from normgamlss import direct_predict as _direct
+        if train_data is None or _direct.is_slim(self.model_name):
+            return _direct.slim_predict_all(self, test_data, transform=transform, verbose=verbose)
+
+        # gamlss's predictAll() stops on an empty table and on any row with a
+        # missing predictor: predict the complete rows, give the others NaN
+        # (complete data take the unchanged path below)
+        x_cols = [c for c in self.x_vals if c in test_data.columns]
+        missing = test_data.loc[:, x_cols].isna()
+        if len(test_data) == 0 or missing.values.any():
+            rows_missing = missing.any(axis=1).values
+            params = [f"{p}_pred" for p in robjects.r(f"{self.model_name}$parameters")]
+            out = pd.DataFrame(np.nan, index=[str(i + 1) for i in range(len(test_data))], columns=params)
+            if rows_missing.any():
+                counts = ", ".join(f"{c}: {int(n)}" for c, n in missing.sum().items() if n)
+                warnings.warn(f"{int(rows_missing.sum())} row(s) have missing values ({counts}); "
+                              f"their predictions are NaN", UserWarning, stacklevel=2)
+            if (~rows_missing).any():
+                part = self.predict_all(test_data.loc[~rows_missing], train_data, transform=transform, verbose=verbose)
+                out.iloc[np.where(~rows_missing)[0]] = part.values
+            return out
         _ensure_pvc_fixed_df_prediction_patch()
         
         # Response apply the transformation internally and link does not
@@ -537,7 +876,7 @@ class Gamlss:
         columns = x_vals + [y_val]
 
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_train_data = robjects.conversion.py2rpy(train_data.loc[:,columns])
+            r_train_data = robjects.NULL if train_data is None else robjects.conversion.py2rpy(train_data.loc[:,columns])
             r_test_data = robjects.conversion.py2rpy(test_data.loc[:,x_vals])
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
@@ -556,16 +895,18 @@ class Gamlss:
                 param_names = list(available_params)
                 link_funcs = []
 
+                _ensure_predict_all()
                 r_code = f"""
-                    m_predicted <- predictAll({self.model_name}, 
+                    m_predicted <- .normgamlss_predict_all({self.model_name},
                                             newdata = {test_data_name},
-                                            data = {train_data_name},  # ← Add this parameter
-                                            type = "{type_val}", 
-                                            se.fit = FALSE)
+                                            data = {train_data_name},
+                                            type = "{type_val}")
                 """
 
                 for param in param_names:
-                    link_func = robjects.r(f"{self.model_name}${param}.link")[0]
+                    # a parameter the family keeps fixed (e.g. nu, tau of NET) has no link
+                    link_func = robjects.r(f'if (is.null({self.model_name}${param}.link)) "fixed" '
+                                           f'else {self.model_name}${param}.link')[0]
                     link_funcs.append(link_func)
                     r_code += f"""
                         {param}_pred <- m_predicted${param}
@@ -597,20 +938,23 @@ class Gamlss:
             return predictions
  
             
-    def z_score(self, test_data, train_data, func_name='SHASH'):
+    def z_score(self, test_data, train_data, func_name=None):
         """
         Calculate Z-scores for the test data.
 
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
-        - func_name (str): Distribution type (default is SHASH)
+        - func_name (str): Distribution type (default None: the model's own family)
 
         Returns:
         - numpy.ndarray: Z-scores for the test data.
         """
 
-        func_name = 'p' + func_name
+        func_name = 'p' + self._func_name(func_name)
+        # z-scores need the observed values (before: an R error 'Non-numeric argument')
+        if self.y_val not in test_data.columns:
+            raise ValueError(f"The column '{self.y_val}' is not present in the test data: z-scores need the observed values.")
         predictions = self.predict_all(test_data, train_data, transform=True)
         param_names = predictions.columns
         
@@ -618,7 +962,7 @@ class Gamlss:
         test_data_name = f"{self.model_name}_newdata"
 
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_train_data = robjects.conversion.py2rpy(train_data)
+            r_train_data = robjects.NULL if train_data is None else robjects.conversion.py2rpy(train_data)
             r_test_data = robjects.conversion.py2rpy(test_data)
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
@@ -630,8 +974,11 @@ class Gamlss:
             param_names_clean = [name.replace('_pred', '') for name in param_names]
             param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
 
+            _ensure_safe_dist()
+            _warn_missing_rows(predictions, test_data[self.y_val].values if self.y_val in test_data.columns else None,
+                               "z-scores")
             r_code = f"""
-            m_quantiles <- {func_name}({test_data_name}$y, {param_inputs})
+            m_quantiles <- .normgamlss_safe({func_name}, {test_data_name}${self.y_val}, {param_inputs})
 
             # Bound the quantiles to avoid infinite z-scores
             # Use bounds slightly inside [0,1] to avoid qnorm(0) = -Inf and qnorm(1) = +Inf
@@ -641,8 +988,7 @@ class Gamlss:
             z_scores <- qnorm(m_quantiles_bounded, mean = 0, sd = 1)
             z_scores
             """
-            r_code = re.sub(r'\by\b', self.y_val, r_code)
-            
+
             # Capture and suppress the R output
             z_scores = robjects.r(r_code)
 
@@ -655,7 +1001,7 @@ class Gamlss:
         return np.array(z_scores)
 
             
-    def plot_z_scores(self, test_data, train_data, affected=None, func_name='SHASH', 
+    def plot_z_scores(self, test_data, train_data, affected=None, func_name=None, 
                     x_var='age', x_var_name='Age', figsize=None, 
                     save_image=None, file_name=None, dpi=300,
                     font_size=[15, 13, 13, 11], title=None,
@@ -676,7 +1022,7 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - affected (numpy.ndarray, optional): Array of labels indicating affected status.
-        - func_name (str): Distribution type (default is SHASH)
+        - func_name (str): Distribution type (default None: the model's own family)
         - x_var (str): Name of the column to use for the x-axis (default is 'age')
         - x_var_name (str): Label for the x-axis (default is 'Age')
         - figsize (tuple, optional): Figure size as (width, height). If
@@ -740,6 +1086,7 @@ class Gamlss:
           provided: (fig, (scatter_ax, distribution_ax)), since both
           Axes already share the one figure you built.
         """
+        func_name = self._func_name(func_name)
         import os
         from normgamlss.plot_style import (
             apply_publication_style, qualitative_styles, save_figure,
@@ -975,6 +1322,7 @@ class Gamlss:
         
         if len(affected) != len(data):
             raise ValueError(f"Length mismatch: 'affected' array length ({len(affected)}) must match data length ({len(data)})")
+        affected = _match_affected(affected, data)
         
         # Convert to pandas Series for easier handling
         affected_series = pd.Series(affected, index=data.index)
@@ -1021,7 +1369,7 @@ class Gamlss:
 
 
 
-    def evaluate(self, test_data, train_data, func_name='SHASH', handle_outliers=True, affected=None,
+    def evaluate(self, test_data, train_data, func_name=None, handle_outliers=True, affected=None,
                 affected_col_name='affected', use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
                 params_to_adjust=None, treat_missing_as_healthy=False):
         """
@@ -1030,7 +1378,7 @@ class Gamlss:
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
-        - func_name (str): Distribution family name (default is 'SHASH')
+        - func_name (str): Distribution family name (default None: the model's own family)
         - handle_outliers (bool): Whether to apply censoring for extreme values (default is True)
         - affected (array-like, optional): Array indicating affected status. If None, attempts to use column specified by `affected_col_name` from test_data (default is None)
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
@@ -1046,6 +1394,7 @@ class Gamlss:
         Returns:
         - pandas.DataFrame: DataFrame containing the six evaluation metrics
         """
+        func_name = self._func_name(func_name)
         import io
         import math
         from contextlib import redirect_stdout, redirect_stderr
@@ -1078,11 +1427,26 @@ class Gamlss:
         
         param_names = predictions.columns  # Used later for parameter looping
 
+        # rows without a z-score (missing outcome or input, unseen site) are left out of the
+        # metrics, with a warning (before, one such row made the metrics NaN)
+        z_scores = np.asarray(z_scores, dtype=float)
+        usable = np.isfinite(z_scores) & predictions.notna().all(axis=1).values
+        if not usable.all():
+            if not usable.any():
+                raise ValueError("evaluate: no healthy subject has a z-score (missing outcome or inputs, "
+                                 "or sites the model does not know), so no metric can be computed.")
+            warnings.warn(f"evaluate: {int((~usable).sum())} of {len(usable)} healthy subject(s) have no z-score "
+                          f"(missing outcome or input, or a site the model does not know) and are left out "
+                          f"of the metrics.", UserWarning, stacklevel=2)
+            filtered_test_data = filtered_test_data.loc[usable]
+            predictions = predictions.loc[usable].reset_index(drop=True)
+            z_scores = z_scores[usable]
+
         train_data_name = f"{self.model_name}_traindata"
         test_data_name = f"{self.model_name}_newdata"
         
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_train_data = robjects.conversion.py2rpy(train_data.loc[:,columns])
+            r_train_data = robjects.NULL if train_data is None else robjects.conversion.py2rpy(train_data.loc[:,columns])
             r_test_data = robjects.conversion.py2rpy(filtered_test_data.loc[:,columns])
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
@@ -1098,6 +1462,7 @@ class Gamlss:
             
             # Calculate number of samples for normality test selection
             n_samples = len(z_scores)
+            _ensure_safe_dist()
             
             # Suppress R output
             captured_output = io.StringIO()
@@ -1110,7 +1475,7 @@ class Gamlss:
                 z_sd <- sd(z_scores)
                 
                 # 2. Calculate logarithmic score using density function
-                log_densities <- d{func_name}({test_data_name}${self.y_val}, {param_inputs}, log=TRUE)
+                log_densities <- .normgamlss_safe(d{func_name}, {test_data_name}${self.y_val}, {param_inputs}, log=TRUE)
                 
                 # Apply censoring for extreme values if handle_outliers is True
                 log_densities_final <- log_densities
@@ -1161,10 +1526,9 @@ class Gamlss:
                 )
                 results
                 """
-                
-                # Replace y with actual y variable name
-                r_code = re.sub(r'\by\b', self.y_val, r_code)
-                
+
+                # (the outcome is named in the code itself: replacing 'y' again turned y.thick
+                # into y.thick.thick)
                 results_r = robjects.r(r_code)
         
         # Convert to pandas DataFrame
@@ -1216,6 +1580,10 @@ class Gamlss:
             if not os.path.exists(gam_refit_path):
                 raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
         
+        # the metrics need the observed values (before: KeyError)
+        if self.y_val not in test_data.columns:
+            raise ValueError(f"The column '{self.y_val}' is not present in the test data: evaluate_ml needs the observed values.")
+
         # Handle affected parameter
         filtered_test_data = self._filter_healthy_subjects(test_data, affected, affected_col_name,
                                                            treat_missing_as_healthy)
@@ -1243,6 +1611,19 @@ class Gamlss:
         
         # Get observed values from filtered data
         y_true = filtered_test_data[self.y_val].values
+
+        # rows without an observed value or a prediction are left out of the metrics, with a
+        # warning (before, one such row made every metric NaN)
+        usable = (np.isfinite(pd.to_numeric(pd.Series(y_true), errors='coerce').values) &
+                  np.isfinite(np.asarray(y_pred, dtype=float))) if len(y_true) == len(y_pred) else None
+        if usable is not None and not usable.all():
+            if not usable.any():
+                raise ValueError("evaluate_ml: no healthy subject has both an observed value and a prediction, "
+                                 "so no metric can be computed.")
+            warnings.warn(f"evaluate_ml: {int((~usable).sum())} of {len(usable)} healthy subject(s) have a missing "
+                          f"outcome or no prediction (missing input, or a site the model does not know) and are "
+                          f"left out of the metrics.", UserWarning, stacklevel=2)
+            y_true, y_pred = y_true[usable], np.asarray(y_pred)[usable]
         
         # Check for length mismatch
         if len(y_true) != len(y_pred):
@@ -1307,7 +1688,7 @@ class Gamlss:
         return results_df
 
 
-    def evaluate_detailed(self, test_data, train_data, func_name='SHASH', handle_outliers=True, 
+    def evaluate_detailed(self, test_data, train_data, func_name=None, handle_outliers=True, 
                         transform=True, verbose=False, affected=None, affected_col_name='affected',
                         use_transfer=False, gam_refit_path=None, adjustment_covariates=None,
                         params_to_adjust=None, treat_missing_as_healthy=False):
@@ -1317,7 +1698,7 @@ class Gamlss:
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
-        - func_name (str): Distribution family name (default is 'SHASH')
+        - func_name (str): Distribution family name (default None: the model's own family)
         - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
         - transform (bool): Whether to apply transformations for predictions (default is True)
         - verbose (bool): Whether to print detailed information (default is False)
@@ -1335,6 +1716,7 @@ class Gamlss:
         Returns:
         - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
         """
+        func_name = self._func_name(func_name)
         
         # The metric blocks below turn any error into NaN metrics, so check the
         # affected status first: a missing or unclear status has to stop here
@@ -1342,6 +1724,8 @@ class Gamlss:
         if status is None and affected_col_name in test_data.columns:
             status = test_data[affected_col_name].values
         if status is not None:
+            if len(status) == len(test_data):
+                status = _match_affected(status, test_data)
             _check_missing_status(status, treat_missing_as_healthy)
             _check_unclear_healthy_labels(status)
 
@@ -1377,6 +1761,9 @@ class Gamlss:
         except Exception as e:
             if verbose:
                 print(f"Error calculating GAMLSS metrics: {e}")
+            # the metrics become NaN; say why also when verbose=False (it was silent)
+            warnings.warn(f"evaluate_detailed: the GAMLSS metrics could not be computed and are NaN "
+                          f"({type(e).__name__}: {' '.join(str(e).split())[:300]})", UserWarning, stacklevel=2)
             # Create empty DataFrame with expected structure if GAMLSS metrics fail
             gamlss_metrics = pd.DataFrame({
                 'Metric': ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 
@@ -1408,6 +1795,9 @@ class Gamlss:
         except Exception as e:
             if verbose:
                 print(f"Error calculating ML metrics: {e}")
+            # the metrics become NaN; say why also when verbose=False (it was silent)
+            warnings.warn(f"evaluate_detailed: the ML metrics could not be computed and are NaN "
+                          f"({type(e).__name__}: {' '.join(str(e).split())[:300]})", UserWarning, stacklevel=2)
             # Create empty DataFrame with expected structure if ML metrics fail
             ml_metrics = pd.DataFrame({
                 'Metric': ['MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error'],
@@ -1441,6 +1831,9 @@ class Gamlss:
         except Exception as e:
             if verbose:
                 print(f"Error calculating Information Criteria: {e}")
+            # the metrics become NaN; say why also when verbose=False (it was silent)
+            warnings.warn(f"evaluate_detailed: the information criteria could not be computed and are NaN "
+                          f"({type(e).__name__}: {' '.join(str(e).split())[:300]})", UserWarning, stacklevel=2)
             info_criteria = pd.DataFrame({
                 'Metric': ['AIC', 'BIC'],
                 'Value': [np.nan, np.nan]
@@ -1512,7 +1905,7 @@ class Gamlss:
 
 
 
-    def get_centile_position(self, test_data, train_data, observed_values=None, func_name='SHASH', mode=None,
+    def get_centile_position(self, test_data, train_data, observed_values=None, func_name=None, mode=None,
                             use_transfer=False, gam_refit_path=None, params_to_adjust=None,
                             adjustment_covariates=None):
         """
@@ -1523,7 +1916,7 @@ class Gamlss:
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - observed_values (array-like, optional): Observed values to calculate centiles for. 
         If None, uses test_data[self.y_val].
-        - func_name (str): Distribution type (default is SHASH)
+        - func_name (str): Distribution type (default None: the model's own family)
         - mode (str): How to calculate percentiles:
         - 'individual': Each test data row gets its own percentile
         - 'matrix': Calculate percentiles of each observed value against each parameter set
@@ -1551,11 +1944,11 @@ class Gamlss:
             if not os.path.exists(gam_refit_path):
                 raise FileNotFoundError(f"Transfer model not found: {gam_refit_path}")
         
-        if self.y_val not in train_data.columns:
+        if train_data is not None and self.y_val not in train_data.columns:
             raise ValueError(f"The column '{self.y_val}' is not present in the training data.")
         
         # Use CDF function (p + distribution) instead of quantile function
-        cdf_func_name = 'p' + func_name
+        cdf_func_name = 'p' + self._func_name(func_name)
         
         # Get the model predictions for distribution parameters (with or without transfer)
         if use_transfer:
@@ -1606,7 +1999,7 @@ class Gamlss:
         test_data_name = f"{self.model_name}_newdata"
         
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_train_data = robjects.conversion.py2rpy(train_data)
+            r_train_data = robjects.NULL if train_data is None else robjects.conversion.py2rpy(train_data)
             r_test_data = robjects.conversion.py2rpy(test_data)
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
@@ -1623,6 +2016,8 @@ class Gamlss:
             # Set the observed values
             robjects.globalenv['obs_values'] = robjects.FloatVector(observed_values)
             
+            _ensure_safe_dist()
+            _warn_missing_rows(predictions, observed_values if mode == 'individual' else None, "centile positions")
             # Create R code based on the mode
             if mode == 'individual':
                 r_code = f"""
@@ -1630,9 +2025,9 @@ class Gamlss:
                 if (length(obs_values) == length({param_names_clean[0]})) {{
                     # One-to-one calculation
                     results <- numeric(length(obs_values))
-                    for (i in 1:length(obs_values)) {{
+                    for (i in seq_along(obs_values)) {{
                         # Calculate percentile for this observation using its own parameters
-                        results[i] <- {cdf_func_name}(
+                        results[i] <- .normgamlss_safe({cdf_func_name},
                             obs_values[i],
                             {', '.join([f"{param}=({param}[i])" for param in param_names_clean])}
                         )
@@ -1649,11 +2044,11 @@ class Gamlss:
                 results <- matrix(NA, nrow=length({param_names_clean[0]}), ncol=length(obs_values))
                 
                 # For each test data row
-                for (i in 1:length({param_names_clean[0]})) {{
+                for (i in seq_along({param_names_clean[0]})) {{
                     # For each observed value
-                    for (j in 1:length(obs_values)) {{
+                    for (j in seq_along(obs_values)) {{
                         # Calculate percentile for this observed value using params from row i
-                        results[i, j] <- {cdf_func_name}(
+                        results[i, j] <- .normgamlss_safe({cdf_func_name},
                             obs_values[j], 
                             {', '.join([f"{param}=({param}[i])" for param in param_names_clean])}
                         )
@@ -1670,8 +2065,8 @@ class Gamlss:
                 
                 # Then calculate percentiles using these means
                 results <- numeric(length(obs_values))
-                for (j in 1:length(obs_values)) {{
-                    results[j] <- {cdf_func_name}(
+                for (j in seq_along(obs_values)) {{
+                    results[j] <- .normgamlss_safe({cdf_func_name},
                         obs_values[j],
                         {', '.join([f"{param}=mean_{param}" for param in param_names_clean])}
                     )
@@ -1701,7 +2096,7 @@ class Gamlss:
         return percentiles
 
 
-    def centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name='SHASH'):
+    def centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], func_name=None):
         """
         Calculate centiles for the test data.
 
@@ -1709,16 +2104,17 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - centiles (list): List of centiles to calculate (default is [3, 10, 25, 50, 75, 90, 97])
-        - func_name (str): Distribution type (default is SHASH)
+        - func_name (str): Distribution type (default None: the model's own family)
 
         Returns:
         - numpy.ndarray: Centile values for the test data.
         """
+        _check_centiles(centiles)
     
-        if self.y_val not in train_data.columns:
+        if train_data is not None and self.y_val not in train_data.columns:
             raise ValueError(f"The column '{self.y_val}' is not present in the training data.")
 
-        func_name = 'q' + func_name
+        func_name = 'q' + self._func_name(func_name)
         predictions = self.predict_all(test_data, train_data, transform=True)
         param_names = predictions.columns
         
@@ -1726,7 +2122,7 @@ class Gamlss:
         test_data_name = f"{self.model_name}_newdata"
 
         with localconverter(robjects.default_converter + pandas2ri.converter):
-            r_train_data = robjects.conversion.py2rpy(train_data)
+            r_train_data = robjects.NULL if train_data is None else robjects.conversion.py2rpy(train_data)
             r_test_data = robjects.conversion.py2rpy(test_data)
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
@@ -1741,9 +2137,11 @@ class Gamlss:
             centiles_r = robjects.FloatVector([c/100 for c in centiles])
             robjects.globalenv['centiles'] = centiles_r
 
+            _ensure_safe_dist()
+            _warn_missing_rows(predictions, None, "centiles")
             r_code = f"""
             centile_values <- sapply(centiles, function(p) {{
-                {func_name}(p, {param_inputs})
+                .normgamlss_safe({func_name}, p, {param_inputs})
             }})
             centile_values
             """
@@ -1756,18 +2154,30 @@ class Gamlss:
         for param in param_names:
             robjects.r(f'rm({param})')
 
-        return centile_values
+        # one row per subject and one column per centile, also for a single subject (R gave a
+        # plain vector of the centiles) or none (an empty table)
+        if len(predictions) == 0:
+            return np.empty((0, len(centiles)))
+        return np.asarray(centile_values, dtype=float).reshape(len(predictions), len(centiles))
 
 
-    def create_site_adjusted_data(self, train_data, reference_site, correction_col_name='site'):
+    def create_site_adjusted_data(self, train_data, reference_site, correction_col_name='site',
+                                  model_train_data=None):
         """
         Robust site correction that handles various GAMLSS model configurations.
-        
+
+        The re() site effects of every parameter are removed. When the site only
+        shifts mu of a location family (identity link), y is shifted by the effect;
+        otherwise each value keeps its centile and is moved to the reference site's
+        distribution.
+
         Parameters:
         - train_data (pd.DataFrame): Original training data
         - reference_site (str): Site to use as reference (all others adjusted to this)
         - correction_col_name (str): Name of the column containing site/group information (default: 'site')
-        
+        - model_train_data (pd.DataFrame, optional): the model's training data, needed for a
+          full model when train_data is other data and the adjustment is not a plain shift
+
         Returns:
         - pd.DataFrame: Same as input with additional '{y_val}_adjusted' column
         """
@@ -1775,8 +2185,13 @@ class Gamlss:
         if correction_col_name not in train_data.columns:
             raise ValueError(f"Column '{correction_col_name}' not found in training data.")
         
+        from normgamlss import direct_predict as _direct
+        slim = _direct.is_slim(self.model_name)
+
         def extract_random_effects_from_parameter(param_name):
             """Extract random effects from a specific parameter (mu, sigma, nu, tau)"""
+            if slim:   # a slim model keeps the per-level re() effects, not the lme fits
+                return _direct.re_effects(self, param_name)
             try:
                 r_code = f"""
                 param_coefSmo <- {self.model_name}${param_name}.coefSmo
@@ -1897,11 +2312,12 @@ class Gamlss:
         
         # Try to extract random effects from all parameters
         print(f"=== Robust Random Effects Extraction for '{correction_col_name}' ===")
-        
-        parameters = ['mu']  # 'sigma', 'nu', 'tau' are omitted: only mu-level site effects are needed here; the others can be included by adding them back to this list
-        group_offsets_df = None
-        found_in_param = None
-        
+
+        # every parameter: a site effect in sigma (nu, tau) changes the spread or shape,
+        # which a shift of y alone cannot remove (fixed parameters have no effects)
+        parameters = list(robjects.r(f"{self.model_name}$parameters"))
+        site_effects = {}
+
         for param in parameters:
             print(f"\nChecking {param} parameter...")
             
@@ -1917,9 +2333,7 @@ class Gamlss:
                     if len(effects_df) > 0 and not effects_df.empty:
                         print(f"Found random effects in {param} parameter:")
                         print(effects_df)
-                        group_offsets_df = effects_df
-                        found_in_param = param
-                        break
+                        site_effects[param] = dict(zip(effects_df['group'].astype(str), effects_df['offset']))
                     else:
                         print(f"No effects found in {param}")
                 else:
@@ -1930,64 +2344,155 @@ class Gamlss:
                 continue
         
         # Handle case where no random effects were found
-        if group_offsets_df is None or group_offsets_df.empty:
+        if not site_effects:
             print(f"\n  No random effects found for '{correction_col_name}' in any parameter.")
             print("Adding original y values as adjusted column.")
+            warnings.warn(
+                f"create_site_adjusted_data: no re() effects of '{correction_col_name}' found in the model "
+                f"(e.g. site entered as a fixed factor or random()); '{self.y_val}_adjusted' is the "
+                f"unadjusted outcome.", UserWarning, stacklevel=2)
             adjusted_data = train_data.copy()
             adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val]
             return adjusted_data
         
-        print(f"\n Using random effects from {found_in_param} parameter")
+        print(f"\n Using random effects from {', '.join(site_effects)} parameter(s)")
         
         # Create adjusted training data
         adjusted_data = train_data.copy()
         adjusted_data[f'{self.y_val}_adjusted'] = adjusted_data[self.y_val].copy()
         
-        # Get reference site offset
-        group_offsets_dict = dict(zip(group_offsets_df['group'], group_offsets_df['offset']))
+        # The model's levels are R's factor labels (text); the data's codes are matched to
+        # them as text, so numeric site codes (1, 2, 3) are adjusted too (before, they never
+        # matched and nothing was adjusted)
+        def level(v):
+            if isinstance(v, (bool, np.bool_)):
+                return "TRUE" if v else "FALSE"
+            if isinstance(v, (float, np.floating)) and float(v).is_integer():
+                return str(int(v))
+            return str(v)
+
+        # Get reference site offset; a reference the model does not have is an error (it
+        # used to fall back to the first site without a warning)
+        first = next(iter(site_effects.values()))
+        ref = level(reference_site)
+        if any(ref not in eff for eff in site_effects.values()):
+            raise ValueError(f"Reference {correction_col_name} '{reference_site}' is not a level of the model's "
+                             f"{correction_col_name} effects. Available: {list(first.keys())}")
         
-        if reference_site not in group_offsets_dict:
-            available_sites = list(group_offsets_dict.keys())
-            print(f"\n  Reference {correction_col_name} '{reference_site}' not found in model.")
-            print(f"Available {correction_col_name}s: {available_sites}")
-            
-            # Auto-select first available site as reference
-            if available_sites:
-                reference_site = available_sites[0]
-                print(f"Auto-selecting '{reference_site}' as reference site.")
-            else:
-                return adjusted_data
+        for param, eff in site_effects.items():
+            print(f"\n Using '{reference_site}' as reference {correction_col_name} "
+                  f"({param} offset = {eff[ref]:.6f})")
         
-        reference_offset = group_offsets_dict[reference_site]
-        print(f"\n Using '{reference_site}' as reference {correction_col_name} (offset = {reference_offset:.6f})")
-        
-        # Apply adjustments
+        # Per-row site effect relative to the reference, on each parameter's link scale
+        # (0 for a group the model does not have: no adjustment, as before)
         print(f"\n Applying site corrections:")
+        sites = adjusted_data[correction_col_name].values
+        deltas = {param: np.zeros(len(adjusted_data)) for param in site_effects}
         for group in adjusted_data[correction_col_name].unique():
-            group_mask = adjusted_data[correction_col_name] == group
+            group_mask = sites == group
             n_samples = group_mask.sum()
-            
-            if group in group_offsets_dict:
-                group_offset = group_offsets_dict[group]
-                relative_offset = group_offset - reference_offset
-                
-                adjusted_data.loc[group_mask, f'{self.y_val}_adjusted'] -= relative_offset
-                
-                print(f"  {group}: offset = {relative_offset:.6f}, n = {n_samples}")
+            if all(level(group) in eff for eff in site_effects.values()):
+                for param, eff in site_effects.items():
+                    deltas[param][group_mask] = eff[level(group)] - eff[ref]
+                print(f"  {group}: " + ", ".join(f"{p} offset = {d[group_mask][0]:.6f}" for p, d in deltas.items())
+                      + f", n = {n_samples}")
             else:
                 print(f"  {group}: not in model, no adjustment applied, n = {n_samples}")
         
-        print(f"\n Site correction completed. Added column '{self.y_val}_adjusted'")
+        y_col = f'{self.y_val}_adjusted'
+        moved = np.zeros(len(adjusted_data), dtype=bool)
+        for d in deltas.values():
+            moved |= d != 0
+        family = robjects.r(f"{self.model_name}$family")[0]
+        link_of = {p: robjects.r(f'{self.model_name}${p}.link')[0] for p in site_effects}
+        _ensure_site_adjust()
+        
+        if set(site_effects) == {'mu'} and link_of['mu'] == 'identity' and \
+                self._mu_shifts_distribution(family, train_data, slim):
+            # mu only moves the whole distribution (NO, SHASH, TF, ...): subtracting the
+            # site effect from y is exact, and is what this function has always done
+            adjusted_data[y_col] = adjusted_data[y_col] - deltas['mu']
+            method = "shift"
+        elif moved.any():
+            # any other case (log link, mu a scale parameter as in GA or BCT, effects in
+            # sigma/nu/tau): keep each person's centile and read the value at the
+            # reference site, y_adj = F_ref^-1(F_own(y)); this needs the person's own
+            # predicted distribution
+            rows = adjusted_data.loc[moved]
+            if slim:
+                own = self.predict_all(rows, None, transform=True)
+            else:
+                n_model = int(robjects.r(f"{self.model_name}$N")[0])
+                if model_train_data is None and len(train_data) != n_model:
+                    raise ValueError(
+                        f"create_site_adjusted_data: for a {family} model with these site effects the "
+                        f"adjustment needs each row's predicted distribution, and predicting from the full "
+                        f"model needs its training data. train_data has {len(train_data)} rows but the "
+                        f"model was fitted on {n_model}: pass the model's training data as model_train_data.")
+                own = self.predict_all(rows, train_data if model_train_data is None else model_train_data,
+                                       transform=True)
+            own_r = robjects.ListVector({c.replace('_pred', ''): robjects.FloatVector(own[c].values.astype(float))
+                                         for c in own.columns})
+            delta_r = robjects.ListVector({p: robjects.FloatVector(d[moved]) for p, d in deltas.items()})
+            y_rows = robjects.FloatVector(pd.to_numeric(rows[self.y_val], errors='coerce').values.astype(float))
+            mapped = np.array(robjects.r['.normgamlss_site_map'](
+                family, y_rows, own_r, delta_r, robjects.ListVector(link_of)), dtype=float)
+            unmapped = np.isnan(mapped) & np.isfinite(np.asarray(y_rows, dtype=float)) & ~own.isna().any(axis=1).values
+            if unmapped.any():
+                converged = bool(robjects.r(f"isTRUE({self.model_name}$converged)")[0])
+                warnings.warn(
+                    f"create_site_adjusted_data: {int(unmapped.sum())} row(s) could not be moved to the reference "
+                    f"site: the {family} model's own distribution functions do not give back their observed values "
+                    f"(q(p(y)) != y), as happens with non-converged or degenerate fits (this model converged: "
+                    f"{converged}). Their "
+                    f"'{y_col}' values are NaN; check the fit.", stacklevel=2)
+            adjusted_data[y_col] = adjusted_data[y_col].astype(float)
+            adjusted_data.loc[moved, y_col] = mapped
+            method = "centile-preserving"
+        else:
+            method = "none needed"
+        
+        print(f"\n Site correction completed ({method}). Added column '{y_col}'")
         
         # Verification step
         print(f"\n Verification:")
         original_mean = adjusted_data[self.y_val].mean()
-        adjusted_mean = adjusted_data[f'{self.y_val}_adjusted'].mean()
+        adjusted_mean = adjusted_data[y_col].mean()
         print(f"  Original mean: {original_mean:.6f}")
         print(f"  Adjusted mean: {adjusted_mean:.6f}")
         print(f"  Mean difference: {adjusted_mean - original_mean:.6f}")
         
         return adjusted_data
+
+    def _mu_shifts_distribution(self, family, data, slim):
+        """
+        True if changing mu moves the whole distribution by the same amount at the
+        model's own parameter values (location families such as NO, SHASH, TF), so
+        that removing a site effect on mu is a plain shift of y.
+        """
+        if slim:
+            pars = self.predict_all(data.head(20), None, transform=True)
+            pars = robjects.ListVector({c.replace('_pred', ''): robjects.FloatVector(pars[c].values.astype(float))
+                                        for c in pars.columns})
+        else:
+            pars = robjects.r(f'local({{ m <- {self.model_name}; k <- seq_len(min(20, m$N))\n'
+                              f'  setNames(lapply(m$parameters, function(p) m[[paste0(p, ".fv")]][k]), m$parameters) }})')
+        return bool(robjects.r['.normgamlss_mu_shifts'](family, pars)[0])
+
+    def _model_factor_vars(self):
+        """
+        Variables the model formulas use as a factor or grouping variable
+        (as.factor(x), factor(x), re(...|x), random(x)), even when stored as numbers.
+        """
+        txt = str(robjects.r(f'''local({{ m <- {self.model_name}
+            fo <- lapply(m$parameters, function(p) tryCatch(formula(m, what = p), error = function(e) NULL))
+            paste(unlist(lapply(Filter(Negate(is.null), fo), deparse, width.cutoff = 500L)), collapse = " ") }})''')[0])
+        out = set()
+        for v in self.x_vals:
+            ev = re.escape(v)
+            if re.search(rf'(?:as\.)?factor\(\s*{ev}\s*\)|random\(\s*{ev}\b|\|\s*{ev}\b', txt):
+                out.add(v)
+        return out
 
     ## Function to correct the name of centiles in the plot_centile function
     def _get_ordinal_suffix(self, number):
@@ -2008,7 +2513,7 @@ class Gamlss:
 
 
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
-                    func_name='SHASH', affected=None, variables_to_split=None, 
+                    func_name=None, affected=None, variables_to_split=None, 
                     x_axis={'age': 'Age'}, additional_global_vars=None, 
                     plot_scatter=True, plot_all_data=False, subset_scatter=None, site_correction=False, 
                     correction_col_name='site', figsize=(8, 5), save_image=None, file_name=None, 
@@ -2024,7 +2529,7 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - centiles (list): List of centiles to plot (default is [3, 10, 25, 50, 75, 90, 97])
-        - func_name (str): Distribution type (default is SHASH)
+        - func_name (str): Distribution type (default None: the model's own family)
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
@@ -2074,6 +2579,7 @@ class Gamlss:
         - If variables_to_split produced multiple plots: a dict mapping a
           string description of each combination to its own (fig, ax) pair.
         """
+        func_name = self._func_name(func_name)
         import os
         
         # Validate transfer parameters
@@ -2090,8 +2596,12 @@ class Gamlss:
         if site_correction and correction_col_name not in test_data.columns:
             raise ValueError(f"site_correction=True requires a '{correction_col_name}' column in test_data. Either set site_correction=False or ensure your data has a '{correction_col_name}' column")
 
+        factor_vars = self._model_factor_vars()
+
         def is_categorical(series):
-            return series.dtype == 'object' or series.nunique() < 10
+            # also a numeric code the model uses as a factor (e.g. integer site in re(...|as.factor(site))):
+            # its mean is not a level the model knows
+            return series.dtype == 'object' or series.nunique() < 10 or series.name in factor_vars
 
         # Calculate global stats for all variables in self.x_vals except x-axis variable
         x_col = list(x_axis.keys())[0]
@@ -2173,7 +2683,8 @@ class Gamlss:
                     # Get reference site from grid_data
                     reference_site = grid_data[correction_col_name].iloc[0]
                     # Apply site correction
-                    scatter_data = self.create_site_adjusted_data(scatter_data, reference_site, correction_col_name)
+                    scatter_data = self.create_site_adjusted_data(scatter_data, reference_site, correction_col_name,
+                                                                  model_train_data=train_data)
                     # Use the adjusted y values
                     scatter_data = scatter_data.copy()
                     scatter_data[self.y_val] = scatter_data[f'{self.y_val}_adjusted']
@@ -2418,7 +2929,7 @@ class Gamlss:
             return results
 
     def plot_continuous_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
-                    func_name='SHASH', discrete_split=None, continuous_split=None, 
+                    func_name=None, discrete_split=None, continuous_split=None, 
                     approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None, 
                     additional_global_vars=None, figsize=None, save_image=None, file_name=None,
                     dpi=300, font_size=[16, 14, 14, 12],
@@ -2430,7 +2941,7 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data
         - train_data (pandas.DataFrame): DataFrame containing the training data
         - centiles (list): List of centiles to plot (default is [3, 10, 25, 50, 75, 90, 97])
-        - func_name (str): Distribution type (default is SHASH)
+        - func_name (str): Distribution type (default None: the model's own family)
         - discrete_split (dict, optional): Dictionary with column name as key and list of values to split by
         - continuous_split (dict, optional): Dictionary with column name as key and tuple of (display_name, n_splits) as value
         - approximated (dict, optional): Dictionary of variables with their fixed values to use instead of mean/mode
@@ -2453,6 +2964,7 @@ class Gamlss:
           for the subplot grid, so you can keep customizing after this call
           (e.g. axes[0, 0].set_ylim(...), fig.savefig(...)).
         """
+        func_name = self._func_name(func_name)
 
         if y_axis is None:
             y_axis = self.y_val
@@ -2465,7 +2977,7 @@ class Gamlss:
 
         # First calculate or get the global values
         x_col = list(x_axis.keys())[0]
-        train_columns = train_data.columns.tolist()
+        train_columns = train_data.columns.tolist() if train_data is not None else [c for c in self.x_vals + [self.y_val] if c in test_data.columns]
         
         # Modified global stats calculation
         global_stats = {}
@@ -2478,7 +2990,8 @@ class Gamlss:
             for col in additional_global_vars:
                 if col in train_columns and col != x_col and col != self.y_val:
                     if col not in global_stats:  # Skip if already in approximated
-                        if pd.api.types.is_numeric_dtype(test_data[col]):
+                        # mode, not mean, for a numeric code the model uses as a factor (e.g. integer site)
+                        if pd.api.types.is_numeric_dtype(test_data[col]) and col not in self._model_factor_vars():
                             global_stats[col] = test_data[col].mean()
                             print(f"{col}: mean = {global_stats[col]}")
                         else:
@@ -2640,7 +3153,7 @@ class Gamlss:
                         # Checking if the columns of grid_data and train_data are the same and in same order
 
                         # Check if columns are exactly the same (including order)
-                        columns_match = (grid_data.columns == train_data.columns).all()
+                        columns_match = None if train_data is None else (grid_data.columns == train_data.columns).all()
                         # print("Grid data", grid_data.head())
                         # print("Train data", train_data.head())
                         # For more detailed comparison:
@@ -2739,7 +3252,7 @@ class Gamlss:
 
         # Make axes 2D if needed
         if n_rows == 1 and n_cols == 1:
-            axes = np.array([[axes]])
+            axes = axes.reshape(1, 1)   # already 2-D; wrapping again gave a 4-D array
         elif n_rows == 1:
             axes = axes.reshape(1, -1)
         elif n_cols == 1:
@@ -2915,6 +3428,9 @@ class Gamlss:
         # Ensure the file has .rds extension
         if not file_path.endswith('.rds'):
             file_path += '.rds'
+        folder = os.path.dirname(file_path)
+        if folder and not os.path.isdir(os.path.expanduser(folder)):   # R expands ~ too
+            raise FileNotFoundError(f"Cannot save the model: folder '{folder}' does not exist.")
 
         r_code = f"""
         saveRDS({self.model_name}, file="{file_path}")
@@ -2922,6 +3438,27 @@ class Gamlss:
         robjects.r(r_code)
         print(f"Model saved to {file_path}")
 
+
+    def export_slim(self, train_data, file_path, grid_step=0.01):
+        """
+        Write a slim, data-free copy of this model to file_path (.rds), for sharing it
+        or predicting without the training data. Run it once, with the data the model was
+        fitted on; the file stores the coefficients, site effects and each smooth curve read
+        off a grid of the continuous variable, and no row of the data. Load it with
+        load_model() (it loads as '<model_name>_slim') and pass train_data=None.
+        Diagnostics (residuals, fitted values, QQ/worm plots) need the full model.
+
+        Parameters:
+        - train_data (pd.DataFrame): the data the model was fitted on.
+        - file_path (str): where to write the file (.rds is added if missing).
+        - grid_step (float): spacing of the grid of the continuous variable (default 0.01).
+
+        Returns:
+        - dict: the self-check, for each parameter the largest difference between the
+          rebuilt and the fitted linear predictor on the training rows.
+        """
+        from normgamlss import direct_predict as _direct
+        return _direct.export_slim(self, train_data, file_path, grid_step=grid_step)
 
     @classmethod
     def load_model(cls, file_path):
@@ -2937,7 +3474,11 @@ class Gamlss:
         # Ensure the file has .rds extension
         if not file_path.endswith('.rds'):
             file_path += '.rds'
+        if not os.path.isfile(os.path.expanduser(file_path)):   # R expands ~ too
+            raise FileNotFoundError(f"Model file not found: '{file_path}'")
 
+        from normgamlss import direct_predict as _direct
+        _direct.ensure_r_code()
         # Load the model
         r_code = f"""
         loaded_model <- readRDS("{file_path}")
@@ -2945,6 +3486,10 @@ class Gamlss:
         assign("temp_loaded_model", loaded_model)
         """
         robjects.r(r_code)
+        if not robjects.r('inherits(temp_loaded_model, c("gamlss", "normgamlss_slim"))')[0]:
+            robjects.r('rm(temp_loaded_model)')
+            raise ValueError(f"'{file_path}' does not contain a GAMLSS model "
+                             f"(a file written by save_model() or export_slim()).")
 
         # Extract model call
         model_call = robjects.r('model_call')[0]
@@ -2956,15 +3501,28 @@ class Gamlss:
         else:
             model_name = "unknown_model"
 
-        # Reassign the loaded model to the correct name in R
+        # Reassign the loaded model to the correct name in R. If a model of this session
+        # already has that name, use a new one (name_2, name_3, ...): binding to it replaced
+        # that model, and its Gamlss object then silently used the loaded one.
+        if robjects.r(f'exists("{model_name}", envir = globalenv(), inherits = FALSE)')[0]:
+            k = 2
+            while robjects.r(f'exists("{model_name}_{k}", envir = globalenv(), inherits = FALSE)')[0]:
+                k += 1
+            model_name = f"{model_name}_{k}"
+            if match:   # its training data goes by the new name; gamlss's summary() looks it up in the call
+                robjects.r(f'temp_loaded_model$call$data <- as.name("{model_name}_traindata")')
         robjects.r(f'{model_name} <- temp_loaded_model')
         robjects.r('rm(temp_loaded_model)')
 
-        # Extract the formula
-        formula = stats.formula(robjects.r[model_name])
-        
-        # Extract y_val and x_vals from the formula
-        all_vars = robjects.r(f"all.vars({formula})")
+        # Extract y_val and x_vals from the formula. A family that keeps mu fixed
+        # (e.g. PARETO1o) has no mu formula; the response is then read from the
+        # call (a slim model stores its name).
+        if robjects.r(f'is.null(tryCatch(formula({model_name}), error = function(e) NULL))')[0]:
+            all_vars = robjects.r(f'if (inherits({model_name}, "normgamlss_slim")) {model_name}$response '
+                                  f'else all.vars(eval({model_name}$call$formula)[[2]])')
+        else:
+            formula = stats.formula(robjects.r[model_name])
+            all_vars = robjects.r(f"all.vars({formula})")
         y_val = str(all_vars[0])
         x_vals = [str(var) for var in all_vars[1:]]
 
@@ -2975,7 +3533,9 @@ class Gamlss:
         for param in robjects.r(f"{model_name}$parameters"):
             if param == 'mu':
                 continue
-            for var in robjects.r(f'all.vars(formula({model_name}, what="{param}"))'):
+            # a parameter the family keeps fixed (e.g. nu and tau of NET, nu of LNO) has no formula
+            for var in robjects.r(f'tryCatch(all.vars(formula({model_name}, what="{param}")), '
+                                  f'error = function(e) character(0))'):
                 if str(var) != y_val and str(var) not in x_vals:
                     x_vals.append(str(var))
 
@@ -2985,6 +3545,8 @@ class Gamlss:
         # Store the loaded R model object in the Gamlss instance
         model.r_model = robjects.r[model_name]
         model._claim_ownership()
+        if _direct.is_slim(model_name):
+            _direct.warn_if_gap(model_name)
 
         print(f"Model '{model_name}' loaded from {file_path}")
 
@@ -3006,6 +3568,8 @@ class Gamlss:
         Returns:
         - numpy.ndarray: Fitted values for the mu parameter.
         """
+        from normgamlss import direct_predict as _direct
+        _direct.require_full_model(self, 'get_fitted_values')
         model = robjects.r[self.model_name]
         fitted_values = model.rx2('mu.fv')
         return self._convert_to_numpy(fitted_values)
@@ -3017,6 +3581,8 @@ class Gamlss:
         Returns:
         - numpy.ndarray: Residuals as computed by R's GAMLSS.
         """
+        from normgamlss import direct_predict as _direct
+        _direct.require_full_model(self, 'get_residuals')
         model = robjects.r[self.model_name]
         residuals = model.rx2('residuals')
         return self._convert_to_numpy(residuals)
@@ -3029,6 +3595,8 @@ class Gamlss:
         Returns:
         - pandas.DataFrame: Columns 'theoretical_quantiles' and 'sample_quantiles'.
         """
+        from normgamlss import direct_predict as _direct
+        _direct.require_full_model(self, 'get_qq_data')
         model = robjects.r[self.model_name]
         residuals_py = self._convert_to_numpy(model.rx2('residuals'))
         n = len(residuals_py)
@@ -3049,6 +3617,8 @@ class Gamlss:
             at each point).
         - residuals (numpy.ndarray): The raw residuals the KDE was fit to.
         """
+        from normgamlss import direct_predict as _direct
+        _direct.require_full_model(self, 'get_density_data')
         model = robjects.r[self.model_name]
         residuals_py = self._convert_to_numpy(model.rx2('residuals'))
         kde = gaussian_kde(residuals_py, bw_method='silverman')
@@ -3072,6 +3642,9 @@ class Gamlss:
         - None
         """
 
+        from normgamlss import direct_predict as _direct
+        _direct.require_full_model(self, 'gamlss_diagnostic_plot')
+        before = os.path.getmtime('plot.png') if os.path.isfile('plot.png') else None
         # Initialize an R graphics device
         grdevices.png(file="plot.png", width=600, height=400)
         # Plot the diagnostic plots 
@@ -3079,6 +3652,10 @@ class Gamlss:
 
         # Close the graphics device
         grdevices.dev_off()
+        if not os.path.isfile('plot.png') or os.path.getmtime('plot.png') == before:
+            raise RuntimeError("R did not write 'plot.png': the png() graphics device of this R "
+                               "installation is not working. plot_diagnostics() draws the same "
+                               "panels with matplotlib.")
 
         # Display the generated plot in the notebook
         display(Image(filename='plot.png'))
@@ -3261,9 +3838,12 @@ def permutation_test(m_target_func, m_base_func, data, target_var, n_permutation
     
     # Calculate the p-values: In a non-parametric fashion. With diff = target -
     # base, "at least as good for the target" is a diff <= the real one (the
-    # earlier >= gave p ~ 1 for a real effect).
-    p_value_aic = np.mean(permutation_diff_aic <= real_diff_aic)
-    p_value_bic = np.mean(permutation_diff_bic <= real_diff_bic)
+    # earlier >= gave p ~ 1 for a real effect). The real data count as one of the
+    # arrangements (+1), so p is never 0 (Phipson and Smyth, 2010). No permutations
+    # run: no p-value (NaN), as in model_utils.
+    n_perm = len(permutation_diff_aic)
+    p_value_aic = (1 + int(np.sum(permutation_diff_aic <= real_diff_aic))) / (1 + n_perm) if n_perm else np.nan
+    p_value_bic = (1 + int(np.sum(permutation_diff_bic <= real_diff_bic))) / (1 + n_perm) if n_perm else np.nan
     
     # Calculate the convergence rates
     convergence_rate_target = np.mean(permutation_results['Converged_target'])
