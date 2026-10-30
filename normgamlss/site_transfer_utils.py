@@ -1601,7 +1601,9 @@ def centiles_transfer(main_model, gam_refit_path, test_data, train_data,
     - test_data (pandas.DataFrame): DataFrame with test data
     - train_data (pandas.DataFrame): DataFrame with training data
     - centiles (list): List of centiles to calculate (default=[3,10,25,50,75,90,97])
-    - func_name (str): Distribution type (default None: the main model's own family)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
     - params_to_adjust (list, optional): Which parameters were adjusted.
         If None (default), read from the adjustment model (the parameters
         site_transfer actually adjusted).
@@ -1704,7 +1706,9 @@ def z_score_transfer(main_model, gam_refit_path, test_data, train_data,
     - gam_refit_path (str): Path to the saved adjustment model (.rds file)
     - test_data (pandas.DataFrame): DataFrame with test data
     - train_data (pandas.DataFrame): DataFrame with training data
-    - func_name (str): Distribution type (default None: the main model's own family)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
     - params_to_adjust (list, optional): Which parameters were adjusted.
         If None (default), read from the adjustment model (the parameters
         site_transfer actually adjusted).
@@ -1827,7 +1831,9 @@ def get_transfer_predictions_and_zscores(main_model, gam_refit_path, test_data,
     - gam_refit_path (str): Path to adjustment model
     - test_data (pandas.DataFrame): Test data
     - train_data (pandas.DataFrame): Training data
-    - func_name (str): Distribution type (for z-scores)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
     - transform (bool): Whether to apply transformations
     - params_to_adjust (list, optional): Which parameters were adjusted.
         If None (default), read from the adjustment model (the parameters

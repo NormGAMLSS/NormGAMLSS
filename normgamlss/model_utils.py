@@ -76,7 +76,11 @@ def _cache_plan(cache_dir, y_vals, stem, result_files, settings_of, use_eval, fo
             with open(path) as f:
                 saved = json.load(f)
             changed = [k for k in settings['fit'] if saved.get('fit', {}).get(k) != settings['fit'][k]]
-            if use_eval and saved.get('eval') != settings['eval']:
+            # func_name is left out of the comparison: the model's own family is always used
+            # (another family raises), so leaving out a func_name that was passed before does
+            # not change the results and is no reason to compute them again
+            no_func = lambda s: {k: v for k, v in s.items() if k != 'func_name'} if isinstance(s, dict) else s
+            if use_eval and no_func(saved.get('eval')) != no_func(settings['eval']):
                 changed.append('evaluation data or settings')
             plan[y_val] = ("stale", settings, changed) if changed else ("use", settings, [])
     return plan
@@ -395,13 +399,17 @@ def run_combined_evaluation(model, test_data, affected=None, train_data=None, fu
     - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
     - affected (array-like, optional): Array indicating affected status. If None, assumes all subjects are healthy (default is None)
     - train_data (pandas.DataFrame, optional): DataFrame containing the training data. If None, uses test_data
-    - func_name (str): Distribution family name (default None: the model's own family)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
     - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
     - transform (bool): Whether to apply transformations for predictions (default is True)
     
     Returns:
     - pandas.DataFrame: DataFrame containing all evaluation metrics organized by category
     """
+    from normgamlss.gamlss_main import _warn_func_name_passed
+    _warn_func_name_passed(func_name, 2)   # this function <- the user's call (silent when the package calls it)
     try:
         if train_data is None:
             train_data = test_data
@@ -450,11 +458,15 @@ def run_models_with_eval(create_model_func, y_val, df_train, additional_features
     - save_dir (str, optional): Directory to save models (default: None)
     - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None)
     - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
-    - func_name (str, optional): Distribution family name for evaluation (default: None)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
     
     Returns:
     - dict: Dictionary containing results, summary, and evaluation results
     """
+    from normgamlss.gamlss_main import _warn_func_name_passed
+    _warn_func_name_passed(func_name, 2)   # this function <- the user's call (silent when the package calls it)
     
     logging.info(f"Running models for y_val: {y_val}")
 
@@ -666,7 +678,9 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
     - use_multiprocessing (bool): Whether to use multiprocessing (default: True)
     - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None, no evaluation performed)
     - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
-    - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
 
     Returns:
     - tuple: (comparison_df, summary_df) or (comparison_df, summary_df, eval_results) if eval_data provided
@@ -674,6 +688,8 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
         summary_df (pd.DataFrame): Summary of best models and their differences.
         eval_results (dict): Evaluation results for each y_val (only if eval_data provided)
     """
+    from normgamlss.gamlss_main import _warn_func_name_passed
+    _warn_func_name_passed(func_name, 2)   # this function <- the user's call (silent when the package calls it)
 
     # one outcome given as a string is one outcome (before, it was read letter by letter:
     # 'thick' -> 't', 'h', ...)
@@ -1029,11 +1045,15 @@ def run_multiple_formula_models(create_model_func, y_val_columns, df_train, form
     - formula_names (list, optional): List of names for the formulas (default: None, uses "formula1", "formula2", etc.)
     - eval_data (pandas.DataFrame, optional): DataFrame for evaluation (default: None, no evaluation performed)
     - affected (array-like, optional): Array indicating affected status for evaluation. If None, assumes all subjects are healthy (default is None)
-    - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
     
     Returns:
     - tuple: (comparison_df, convergence_df, summary_df) or (comparison_df, convergence_df, summary_df, eval_results) if eval_data provided
     """
+    from normgamlss.gamlss_main import _warn_func_name_passed
+    _warn_func_name_passed(func_name, 2)   # this function <- the user's call (silent when the package calls it)
 
     # one outcome given as a string is one outcome (before, it was read letter by letter:
     # 'thick' -> 't', 'h', ...)
@@ -1523,13 +1543,17 @@ def run_models_with_permutation(create_model_func, y_val_columns, df_train, addi
         Evaluating the permuted models on eval_data was removed: models fitted to a permuted outcome also lose
         the effect of age, sex, site and the other base terms, so the real models beat them on test data even
         when the added features carry no information. The p-values come from the permuted AIC/BIC differences.
-    - func_name (str, optional): Name of the distribution family to use for evaluation (default: None, auto-detected from model)
+    - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+        older code keeps working (a different family raises an error); passing it shows a FutureWarning
+        and it will be removed in the next version.
 
     Returns:
     - tuple: Variable length tuple depending on what evaluations were performed:
         - permutation_df: DataFrame with permutation test results
         - eval_results: Dictionary with unshuffled evaluation results (only if eval_data provided)
     """
+    from normgamlss.gamlss_main import _warn_func_name_passed
+    _warn_func_name_passed(func_name, 2)   # this function <- the user's call (silent when the package calls it)
     if eval_permutations:
         raise ValueError("eval_permutations=True was removed. The models fitted to a permuted outcome also lose "
                          "the effect of age, sex, site and the other base terms, so their test-set metrics are no "

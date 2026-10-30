@@ -622,6 +622,25 @@ def _controls_as_none(affected):
     return np.array(['None' if is_control(v) else v for v in arr], dtype=object)
 
 
+FUNC_NAME_NOT_NEEDED = ("func_name is no longer needed: the model's own family is always used. "
+                        "Leave it out; it will be removed in the next version.")
+
+
+def _warn_func_name_passed(func_name, level):
+    """
+    FutureWarning when the user passes func_name. `level` is how many frames above
+    this function the user's call is (2 for a public function calling this directly).
+    The package passes func_name between its own functions, so a call from inside
+    normgamlss stays silent and each user call warns once.
+    """
+    if func_name is None:
+        return
+    caller = sys._getframe(level).f_globals.get('__name__', '')
+    if caller == 'normgamlss' or caller.startswith('normgamlss.'):
+        return
+    warnings.warn(FUNC_NAME_NOT_NEEDED, FutureWarning, stacklevel=level + 1)
+
+
 class Gamlss:
     # instances that have claimed an R object, so __del__ can tell whether
     # another live instance still uses the same R name
@@ -737,7 +756,9 @@ class Gamlss:
         func_name is None. A func_name that differs from the model's family raises
         (it used to give wrong z-scores and centiles without any warning), unless it
         names another version of the same family (ST3C is stored as 'ST3').
+        Passing func_name shows a FutureWarning: it is no longer needed.
         """
+        _warn_func_name_passed(func_name, 3)   # this <- public method <- the user's call
         family = str(robjects.r(f'{self.model_name}$family[1]')[0])
         if func_name is None:
             return family
@@ -945,7 +966,9 @@ class Gamlss:
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
-        - func_name (str): Distribution type (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
 
         Returns:
         - numpy.ndarray: Z-scores for the test data.
@@ -1022,7 +1045,9 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - affected (numpy.ndarray, optional): Array of labels indicating affected status.
-        - func_name (str): Distribution type (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
         - x_var (str): Name of the column to use for the x-axis (default is 'age')
         - x_var_name (str): Label for the x-axis (default is 'Age')
         - figsize (tuple, optional): Figure size as (width, height). If
@@ -1378,7 +1403,9 @@ class Gamlss:
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
-        - func_name (str): Distribution family name (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
         - handle_outliers (bool): Whether to apply censoring for extreme values (default is True)
         - affected (array-like, optional): Array indicating affected status. If None, attempts to use column specified by `affected_col_name` from test_data (default is None)
         - affected_col_name (str): Name of the column in test_data to use for identifying healthy subjects. Only used if `affected` parameter is None (default is 'affected')
@@ -1698,7 +1725,9 @@ class Gamlss:
         Parameters:
         - test_data (pandas.DataFrame): DataFrame containing the test data for evaluation
         - train_data (pandas.DataFrame): DataFrame containing the training data used for model fitting
-        - func_name (str): Distribution family name (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
         - handle_outliers (bool): Whether to apply censoring for extreme values in GAMLSS metrics (default is True)
         - transform (bool): Whether to apply transformations for predictions (default is True)
         - verbose (bool): Whether to print detailed information (default is False)
@@ -1916,7 +1945,9 @@ class Gamlss:
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - observed_values (array-like, optional): Observed values to calculate centiles for. 
         If None, uses test_data[self.y_val].
-        - func_name (str): Distribution type (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
         - mode (str): How to calculate percentiles:
         - 'individual': Each test data row gets its own percentile
         - 'matrix': Calculate percentiles of each observed value against each parameter set
@@ -2104,7 +2135,9 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - centiles (list): List of centiles to calculate (default is [3, 10, 25, 50, 75, 90, 97])
-        - func_name (str): Distribution type (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
 
         Returns:
         - numpy.ndarray: Centile values for the test data.
@@ -2529,7 +2562,9 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - centiles (list): List of centiles to plot (default is [3, 10, 25, 50, 75, 90, 97])
-        - func_name (str): Distribution type (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
         - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
@@ -2941,7 +2976,9 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data
         - train_data (pandas.DataFrame): DataFrame containing the training data
         - centiles (list): List of centiles to plot (default is [3, 10, 25, 50, 75, 90, 97])
-        - func_name (str): Distribution type (default None: the model's own family)
+        - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
+            older code keeps working (a different family raises an error); passing it shows a FutureWarning
+            and it will be removed in the next version.
         - discrete_split (dict, optional): Dictionary with column name as key and list of values to split by
         - continuous_split (dict, optional): Dictionary with column name as key and tuple of (display_name, n_splits) as value
         - approximated (dict, optional): Dictionary of variables with their fixed values to use instead of mean/mode
