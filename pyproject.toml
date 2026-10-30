@@ -25,6 +25,9 @@ dependencies = [
   "rpy2>=3.5,<3.6"
 ]
 
+[project.optional-dependencies]
+test = ["pytest"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["normgamlss", "normgamlss.*", "gamlss_python"]
@@ -35,3 +38,6 @@ include = ["normgamlss", "normgamlss.*", "gamlss_python"]
 [project.urls]
 "Repository" = "https://github.com/NormGAMLSS/NormGAMLSS"
 "Documentation" = "https://normgamlss.github.io/NormGAMLSS/"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
