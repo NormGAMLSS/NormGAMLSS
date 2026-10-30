@@ -18,10 +18,11 @@ The framework captures age-dependent, nonlinear, and heteroscedastic population 
 
 If this package is useful in your work, please consider citing:
 
-1. Sharma et al., *in preparation*  
-2. Yanwu et al., *in preparation*  
-3. Sicheng et al., *in preparation*  
-4. Mallus et al., *in preparation*  
+1. Sharma et al., (2026). [Transferable conditional brain charts link cortico-subcortical structure to Alzheimer's disease progression](https://arxiv.org/abs/2610.21660). arXiv:2610.21660  
+2. Yanwu et al., (2026). [A normative reference for large-scale human brain dynamics across the lifespan](https://www.biorxiv.org/content/10.64898/2026.03.06.710057v1.abstract). bioRxiv  
+3. Yanwu et al., (2026). [Lamellar Normative Modelling of the Hippocampus Across the Human Lifespan](https://www.biorxiv.org/content/10.64898/2026.05.02.722431v2.abstract). bioRxiv  
+4. Sicheng et al., *in preparation*  
+5. Mallus et al., (2026). [A Lifespan Normative Reference for Spectral Signatures of Brain Activity](https://doi.org/10.21203/rs.3.rs-9544150/v1). Research Square  
 
 For general background on normative modeling, we recommend:
 
