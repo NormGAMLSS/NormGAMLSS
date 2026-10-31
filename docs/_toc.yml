@@ -19,8 +19,6 @@ parts:
   - file: gamlss_theory
   - file: formulas_and_syntax
   - file: notebooks/fitting_models
-  - file: notebooks/saving_loading_models
-  - file: notebooks/deleting_model
   - file: notebooks/model_diagnostics
   - file: diagnostics_summary
   - file: diagnostic_plot_summary
@@ -36,7 +34,7 @@ parts:
   - file: notebooks/continuous_centiles
   - file: notebooks/centile_positions
 
-- caption: Model Management and Comparison
+- caption: Comparing Models and Groups
   chapters:
   - file: notebooks/multiple_formula_comparison
   - file: notebooks/base_target_comparison
@@ -44,8 +42,10 @@ parts:
   - file: notebooks/permutation_testing
   - file: notebooks/brain_surface_visualization
 
-- caption: Advanced Applications
+- caption: Saving, Sharing and Transfer
   chapters:
+  - file: notebooks/saving_loading_models
+  - file: notebooks/deleting_model
   - file: notebooks/multisite_transfer
 
 - caption: Reference and Troubleshooting
