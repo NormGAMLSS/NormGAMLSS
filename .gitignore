@@ -51,3 +51,7 @@ docs/run_log.txt
 
 # Other files
 Rplots.pdf
+
+# Build caches (only docs/_build/html is deployed)
+docs/_build/.doctrees/
+docs/_build/jupyter_execute/
