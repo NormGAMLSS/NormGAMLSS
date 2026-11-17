@@ -4,19 +4,15 @@ from rpy2.robjects import pandas2ri
 from rpy2.robjects.conversion import localconverter
 from rpy2.robjects.packages import importr
 from rpy2.rinterface_lib.callbacks import logger as rpy2_logger
-from rpy2.rinterface_lib import callbacks
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
 from scipy.stats import gaussian_kde
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 from IPython.display import display, Image
 import logging
-import traceback
 import sys
-import pickle
 import os
 import re
 import gc
@@ -37,33 +33,18 @@ rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 # =============================================================================
 # Formula compatibility checks (pb()/pvc() by= pitfalls)
 # =============================================================================
-# Static (text-only) checks on GAMLSS R formula strings, run by Gamlss.fit()
-# before the formula is ever sent to R. Pure text analysis -- never evaluates
-# or executes R code -- looking for two confirmed GAMLSS smoother issues:
+# Text-only checks on the R formula strings, run by Gamlss.fit() before
+# anything is sent to R (no R code is evaluated). They warn about two GAMLSS
+# smoother pitfalls:
 #
-# 1. pb(x, by=...) -- pb() has no `by` parameter. Traced against the actual
-#    CRAN source (R/pb.R): pb()'s only use of its own `...` is to build
-#    control=pb.control(...), and pb.control()'s own `...` is captured but
-#    never read anywhere in its body. So `by=` is silently discarded -- no
-#    error, no warning from R itself -- and pb() fits ONE shared smooth
-#    curve, not a separate curve per group. pvc(x, by=...) is the smoother
-#    GAMLSS actually designed for factor-varying (by-group) smooths.
+# 1. pb(x, by=...): pb() has no `by` argument. R drops it without a warning
+#    and fits one shared curve, not one per group. pvc(x, by=...) is the
+#    smoother for by-group curves.
 #
-# 2. pvc(x, by=..., df=<fixed>) -- combining a factor `by=` with a fixed
-#    `df=` hits a confirmed GAMLSS 5.4-22 bug: predict_all() on new data
-#    raises "$ operator is invalid for atomic vectors", because the
-#    fixed-df fitting branch (regpenByFactor()) returns one combined
-#    fit$beta spanning all factor levels, while the native prediction
-#    branch assumes a per-level list (fit[[i]]$beta) -- the shape only the
-#    automatic ML branch produces. See the "PVC fixed-structure
-#    prediction patch" section below in this file for the full diagnosis
-#    and the process-local runtime patch that fixes prediction for models
-#    already fit this way.
-#
-# Both checks are deliberately warnings, not hard blocks: a pvc(by=, df=)
-# model can still be predicted on successfully once the patch below runs,
-# and there's no reason to prevent someone who already knows about it from
-# fitting the model.
+# 2. pvc(x, by=<factor>, df=<fixed>): with GAMLSS 5.4-22, prediction on new
+#    data fails with "$ operator is invalid for atomic vectors". The patch in
+#    "PVC fixed-structure prediction patch" below fixes prediction for such
+#    models, so this is a warning, not an error.
 # =============================================================================
 
 def _find_matching_paren(s, open_idx):
@@ -166,9 +147,9 @@ def check_formula_compatibility(r_code):
 # =============================================================================
 # Column checks (run by Gamlss.fit() before anything is fitted)
 # =============================================================================
-# A typo in x_vals, or a formula variable that is not in x_vals, used to fit
-# fine and only failed later, in predict_all()/z_score()/centiles(), which pass
-# only the x_vals columns to R. fit() now stops on both before fitting.
+# fit() stops on a typo in x_vals, or a formula variable that is not in x_vals,
+# before fitting; otherwise these would fail later in predict_all()/z_score()/
+# centiles(), which pass only the x_vals columns to R.
 # Check-only mode (_fit_check_only) runs the same checks and stops before the
 # fit, so model_utils can check every model of a run before fitting any.
 
@@ -237,56 +218,28 @@ def _fit_check_only():
 # =============================================================================
 # PVC fixed-structure prediction patch
 # =============================================================================
-# Process-local, in-memory patch for a confirmed GAMLSS 5.4-22 bug in
-# gamlss.pvc()'s prediction branch.
+# In-memory fix for two bugs in the prediction branch of gamlss.pvc()
+# (GAMLSS 5.4-22, R/pvc.R) for pvc(x, by=<factor>) terms:
 #
-# Root cause (confirmed against the actual CRAN source of R/pvc.R):
-# gamlss.pvc()'s factor-by prediction branch does:
+# 1. The branch computes
+#        longbeta <- as.vector(sapply(fit, function(l) l$beta))
+#    which assumes one fit per factor level, as made by the default
+#    method="ML". A fixed lambda, a fixed df= or method="GAIC"/"GCV" go
+#    through regpenByFactor(), which returns a single fit with one stacked
+#    beta vector, and the line fails with "$ operator is invalid for atomic
+#    vectors". The patch splits that beta into per-level blocks (in
+#    levels(by.var) order), first checking the level count, coefficient count
+#    and design dimensions, and keeps the original line when the fit is
+#    already per level.
 #
-#     longbeta <- as.vector(sapply(fit, function(l) l$beta))
+# 2. With exactly one new row,
+#        nx <- as.matrix(attr(x,"X"))[seq(length(y)+1,ll),]
+#    drops to a vector and BX %*% longbeta fails with "non-conformable
+#    arguments". The patch keeps nx a one-row matrix; with two or more rows
+#    nothing changes.
 #
-# This assumes `fit` is always a per-level list -- the shape produced only
-# by the default method="ML" fitting branch (fit[[i]] <- regpen(...) inside
-# a loop over factor levels). But any fitting path that goes through
-# regpenByFactor() -- a fixed lambda, a fixed df=, or method="GAIC"/"GCV" --
-# returns ONE combined list (fit$beta, fit$edf, fit$fv) with a single
-# stacked beta vector spanning every factor level. sapply() then iterates
-# that combined list's own top-level elements (beta, edf, fv) instead of
-# per-level sub-lists, and `l$beta` fails on the numeric vector/scalar it
-# lands on with: "$ operator is invalid for atomic vectors"
-#
-# This patch splits that combined fit$beta into per-level blocks (in the
-# actual levels(by.var) order, not a hardcoded one), with three fail-fast
-# checks (factor level count, coefficient count, prediction-design
-# dimension) before ever computing BX %*% longbeta, and falls back to the
-# original, unmodified line whenever `fit` is already the correct per-level
-# list (i.e. the default method="ML" path is left untouched).
-#
-# The same injected block also repairs a second, independent upstream bug
-# in the same prediction branch: with exactly ONE new prediction row,
-#     nx <- as.matrix(attr(x,"X"))[seq(length(y)+1,ll),]
-# drops to a plain vector (R's default drop=TRUE on single-row subsetting),
-# so FbyX(fac, nx) builds a p-by-nlev matrix instead of 1-by-(p*nlev) and
-# BX %*% longbeta fails with "non-conformable arguments" -- for BOTH the
-# per-level ML path and the combined-structure path. (pb() never hits this
-# because its prediction is drop(nx %*% beta), and vector %*% vector is a
-# valid inner product in R.) The fix restores nx to a 1-row matrix and
-# recomputes BX before any beta handling, and is a no-op whenever two or
-# more rows are being predicted.
-#
-# This does NOT modify the installed gamlss package files -- it only
-# patches the in-memory R session for the current process, via
-# assignInNamespace, and only for as long as that process is running.
-#
-# Independently validated end-to-end: 11/11 checks passed, covering the raw
-# crash reproduction, patched-prediction finiteness, a real nonzero
-# female/male gap (i.e. not collapsed to one shared curve), single-sex
-# batch consistency with mixed-sex batches, reversed factor level order,
-# the automatic ML branch being left bit-for-bit unaffected, the separate
-# pb()-by= no-op finding, and the method="GAIC" case (which also goes
-# through the combined-structure path, despite using no fixed df at all).
-# Also confirmed end-to-end through Gamlss.fit()/.predict_all() directly
-# (not just raw rpy2 calls).
+# The installed gamlss package is not modified: the function is replaced in
+# the running R session only (assignInNamespace).
 # =============================================================================
 
 _PVC_PATCH_R_CODE = r'''
@@ -754,8 +707,8 @@ class Gamlss:
         """
         The distribution name for the p/q/d functions: the model's own family when
         func_name is None. A func_name that differs from the model's family raises
-        (it used to give wrong z-scores and centiles without any warning), unless it
-        names another version of the same family (ST3C is stored as 'ST3').
+        (it would give wrong z-scores and centiles), unless it names another
+        version of the same family (ST3C is stored as 'ST3').
         Passing func_name shows a FutureWarning: it is no longer needed.
         """
         _warn_func_name_passed(func_name, 3)   # this <- public method <- the user's call
@@ -901,12 +854,6 @@ class Gamlss:
             r_test_data = robjects.conversion.py2rpy(test_data.loc[:,x_vals])
             robjects.globalenv[train_data_name] = r_train_data
             robjects.globalenv[test_data_name] = r_test_data
-
-            # # Update model's data reference
-            # robjects.r(f"""
-            #     {self.model_name}$data <- {train_data_name}
-            #     {self.model_name}$call$data <- as.name("{train_data_name}")
-            # """)
 
             # Suppress R output
             captured_output = io.StringIO()
@@ -1249,9 +1196,7 @@ class Gamlss:
             ax_scatter.set_title(title_text, fontsize=font_size[0])
             ax_scatter.set_xlabel(x_var_name, fontsize=font_size[1])
             ax_scatter.set_ylabel('Z-score', fontsize=font_size[2])
-            # Exact same external placement as every other single-panel
-            # plot in this package -- unaffected by panels='both', since
-            # this is now always its own independent figure.
+            # Legend outside the axes, as in every other single-panel plot.
             ax_scatter.legend(loc='upper left', bbox_to_anchor=(1.02, 1),
                               fontsize=font_size[3], frameon=False)
             fig_scatter.tight_layout()
@@ -1423,7 +1368,6 @@ class Gamlss:
         """
         func_name = self._func_name(func_name)
         import io
-        import math
         from contextlib import redirect_stdout, redirect_stderr
         
         # Validate transfer parameters
@@ -1487,8 +1431,6 @@ class Gamlss:
             param_names_clean = [name.replace('_pred', '') for name in param_names]
             param_inputs = ", ".join([f"{param} = {param}_pred" for param in param_names_clean])
             
-            # Calculate number of samples for normality test selection
-            n_samples = len(z_scores)
             _ensure_safe_dist()
             
             # Suppress R output
@@ -1597,9 +1539,6 @@ class Gamlss:
         Returns:
         - pandas.DataFrame: DataFrame containing the ML evaluation metrics
         """
-        import io
-        from contextlib import redirect_stdout, redirect_stderr
-        
         # Validate transfer parameters
         if use_transfer:
             if gam_refit_path is None:
@@ -2404,8 +2343,7 @@ class Gamlss:
                 return str(int(v))
             return str(v)
 
-        # Get reference site offset; a reference the model does not have is an error (it
-        # used to fall back to the first site without a warning)
+        # Get the reference site offset; a reference the model does not have is an error
         first = next(iter(site_effects.values()))
         ref = level(reference_site)
         if any(ref not in eff for eff in site_effects.values()):
@@ -2418,7 +2356,7 @@ class Gamlss:
         
         # Per-row site effect relative to the reference, on each parameter's link scale
         # (0 for a group the model does not have: no adjustment, as before)
-        print(f"\n Applying site corrections:")
+        print("\n Applying site corrections:")
         sites = adjusted_data[correction_col_name].values
         deltas = {param: np.zeros(len(adjusted_data)) for param in site_effects}
         for group in adjusted_data[correction_col_name].unique():
@@ -2488,7 +2426,7 @@ class Gamlss:
         print(f"\n Site correction completed ({method}). Added column '{y_col}'")
         
         # Verification step
-        print(f"\n Verification:")
+        print("\n Verification:")
         original_mean = adjusted_data[self.y_val].mean()
         adjusted_mean = adjusted_data[y_col].mean()
         print(f"  Original mean: {original_mean:.6f}")
@@ -2526,23 +2464,6 @@ class Gamlss:
             if re.search(rf'(?:as\.)?factor\(\s*{ev}\s*\)|random\(\s*{ev}\b|\|\s*{ev}\b', txt):
                 out.add(v)
         return out
-
-    ## Function to correct the name of centiles in the plot_centile function
-    def _get_ordinal_suffix(self, number):
-        """
-        Get the correct ordinal suffix for a number.
-        
-        Parameters:
-        - number (int): The number to get ordinal suffix for
-        
-        Returns:
-        - str: The number with correct ordinal suffix (e.g., '1st', '2nd', '3rd', '4th')
-        """
-        if 10 <= number % 100 <= 20:  # Special case for 11th, 12th, 13th
-            suffix = 'th'
-        else:
-            suffix = {1: 'st', 2: 'nd', 3: 'rd'}.get(number % 10, 'th')
-        return f'{number}{suffix}'
 
 
     def plot_centiles(self, test_data, train_data, centiles=[3, 10, 25, 50, 75, 90, 97], 
@@ -2756,7 +2677,7 @@ class Gamlss:
 
 
             from normgamlss.plot_style import (
-                apply_publication_style, draw_centile_fan, qualitative_styles,
+                apply_publication_style, draw_centile_fan,
                 save_figure, BLUE,
             )
             apply_publication_style()
@@ -2887,14 +2808,14 @@ class Gamlss:
             
             # Print scatter filtering info if plot_all_data is False
             if not plot_all_data and plot_scatter:
-                print(f"\nScatter data filtered by:")
+                print("\nScatter data filtered by:")
                 if subset_scatter:
                     print(f"  subset_scatter variables: {subset_scatter}")
                     for var in subset_scatter:
                         if var in global_stats:
                             print(f"    {var}: {global_stats[var]}")
                 if combination:
-                    print(f"  variables_to_split:")
+                    print("  variables_to_split:")
                     for var, val in combination.items():
                         print(f"    {var}: {val}")
                 if not subset_scatter and not combination:
@@ -3112,7 +3033,7 @@ class Gamlss:
             
             return grid_data[train_columns], original_indices
 
-        # Now use filtered_test_data instead of test_data for all subsequent operations
+        # From here on, use filtered_test_data
         results = {}
         
         # Get discrete variable and its values
@@ -3132,23 +3053,16 @@ class Gamlss:
         # Create plots for each combination
         for discrete_val in discrete_values:
             subset_data = filtered_test_data.copy()
-            # print(f"subset data before {subset_data}")
             if discrete_val is not None:
                 subset_data = subset_data[subset_data[discrete_var] == discrete_val]
-                # print(f"subset data after {subset_data}")
-                # print(f"\nFor {discrete_var}={discrete_val}:")
                 key = f"{discrete_var}_{discrete_val}"
                     
             else:
                 key = "all"
 
             
-            # print(f"length o subset data: {subset_data.shape}")
             if len(subset_data) > 0:
-                # print("Inside subset data > 0")
                 results[key] = {}
-                summed_range_data_len = 0
-                # In the main function:
                 for range_idx, range_tuple in enumerate(ranges):
                     if range_tuple:
                         range_min, range_max = range_tuple
@@ -3162,20 +3076,14 @@ class Gamlss:
                              else (subset_data[cont_var] < range_max))
                         ]
                         
-                        # print(f"\nDEBUG - Range {range_min:.2f} to {range_max:.2f}:")
-                        # print(f"Range data indices: {range_data.index.tolist()[:5]}...")
-                        # print(f"Number of points in range: {len(range_data)}")
                         
                         if affected is not None:
-                            # print("Affected distribution in range data:")
                             range_affected = affected[range_data.index]
-                            #print(np.unique(range_affected, return_counts=True))
                     else:
                         range_data = subset_data
                         range_affected = affected[range_data.index] if affected is not None else None
 
                     if len(range_data) > 0:
-                        # print("Inside range data > 0")
                         grid_data, original_indices = get_grid_data(
                             range_data, 
                             filtered_test_data,
@@ -3184,21 +3092,7 @@ class Gamlss:
                         )
                         
                         # Calculate centiles using grid_data
-                        # print("Before centiles")
-                        # print(f"grid_data shape: {grid_data.shape}")
-                        # print(f"train_data shape: {train_data.shape}")
-                        # Checking if the columns of grid_data and train_data are the same and in same order
-
-                        # Check if columns are exactly the same (including order)
-                        columns_match = None if train_data is None else (grid_data.columns == train_data.columns).all()
-                        # print("Grid data", grid_data.head())
-                        # print("Train data", train_data.head())
-                        # For more detailed comparison:
-                        # print("Columns are identical and in same order:", columns_match)
-                        ############################################################
-
                         centile_values = self.centiles(grid_data, train_data, centiles, func_name)
-                        # print(f"After cetile values")
                         # Convert to numpy arrays for easier manipulation
                         x_values = grid_data[x_col].values
                         centile_values = np.array(centile_values)
@@ -3236,14 +3130,10 @@ class Gamlss:
                                 'indices': range_data.index.tolist()
                             }
                         }
-                        # print("Inside results", results)
                         
                         if affected is not None:
-                            # print("\nDEBUG - Storing affected data:")
-                            # print(f"Original indices range: {min(original_indices)} to {max(original_indices)}")
                             range_affected = affected[original_indices]
                             non_none_mask = (range_affected != 'None')
-                            # print(f"Number of non-None affected: {non_none_mask.sum()}")
                             
                             if non_none_mask.any():
                                 results[key][str(range_idx)]['affected_data'] = {
@@ -3252,8 +3142,6 @@ class Gamlss:
                                     'affected': range_affected[non_none_mask].tolist(),
                                     'indices': original_indices[non_none_mask].tolist()
                                 }
-                                # print("Stored affected data distribution:")
-                                #print(np.unique(range_affected[non_none_mask], return_counts=True))
                             
                         if range_tuple:
                             results[key][str(range_idx)]['range_info'] = {
@@ -3312,12 +3200,9 @@ class Gamlss:
             global_affected_colors = dict(zip(all_unique_labels, global_styles))
 
         for col_idx, discrete_val in enumerate(discrete_values):
-            # print(f"Discrete value: {discrete_val}")
             key = f"{discrete_var}_{discrete_val}" if discrete_val is not None else "all"
             
-            # print(f"results: {results}")
             if key in results:
-                # print(f"Key: {key}")
                 for row_idx in range(n_rows):
                     if str(row_idx) in results[key]:
                         ax = axes[row_idx, col_idx]
@@ -3726,7 +3611,7 @@ class Gamlss:
         apply_publication_style()
 
         fitted_values = self.get_fitted_values()
-        residuals = self.get_residuals()   # now uses _convert_to_numpy internally
+        residuals = self.get_residuals()
         qq_data = self.get_qq_data()
         density_data, residuals_py = self.get_density_data()
         plt.ion()
@@ -3788,112 +3673,3 @@ class Gamlss:
         print(base.plot(robjects.r[self.model_name])[0][0])
 
         return fig, axs
-
-
-
-
-######### Permutation testing
-
-def permutation_test(m_target_func, m_base_func, data, target_var, n_permutations=1000):
-    """
-    Simple sequential permutation test comparing a target and base model's
-    AIC/BIC under random permutations of target_var.
-
-    Note: this function is not called anywhere else in this package or in
-    tutorial.ipynb. model_utils.run_models_with_permutation() /
-    run_permutation_test_with_eval() are the versions actually used in the
-    tutorial's Permutation Testing section -- they add multiprocessing,
-    evaluation metrics, and seed management on top of the same core idea.
-    This function is kept as-is rather than removed, in case it's used
-    directly elsewhere outside this package's own docs/tutorial.
-
-    Parameters:
-    - m_target_func (callable): Function that fits and returns the target
-        (more complex) Gamlss model given a DataFrame.
-    - m_base_func (callable): Function that fits and returns the base
-        (simpler) Gamlss model given a DataFrame.
-    - data (pandas.DataFrame): Data to fit the real (unpermuted) models on,
-        and to draw permutations from.
-    - target_var (str): Column name to permute.
-    - n_permutations (int): Number of permutations to run (default is 1000).
-
-    Returns:
-    - summary_df (pandas.DataFrame): AIC/BIC for both models, p-values
-        (target row only), and convergence rate across permutations.
-    - permutation_results (pandas.DataFrame): Per-permutation AIC/BIC/
-        convergence for both models (one row per permutation).
-    """
-    # Create a DataFrame to store the permutation results
-    permutation_results = pd.DataFrame(columns=['AIC_target', 'AIC_base', 'BIC_target', 'BIC_base',
-                                                'Converged_target', 'Converged_base'])
-    
-    # Fit the original target model
-    m_target = m_target_func(data)
-    
-    # Fit the original base model
-    m_base = m_base_func(data)
-
-    # Record the real fits' criteria NOW. The permuted fits below usually reuse
-    # the same model_name, so they overwrite these R objects; reading AIC/BIC
-    # after the loop (as before) returned the LAST PERMUTED fit's values.
-    aic_target_real = stats.AIC(robjects.r[m_target.model_name])[0]
-    aic_base_real = stats.AIC(robjects.r[m_base.model_name])[0]
-    bic_target_real = stats.BIC(robjects.r[m_target.model_name])[0]
-    bic_base_real = stats.BIC(robjects.r[m_base.model_name])[0]
-    
-    # Perform permutations
-    for i in range(n_permutations):
-        # Permute the target variable
-        permuted_target = np.random.permutation(data[target_var])
-        permuted_data = data.copy()
-        permuted_data[target_var] = permuted_target
-        
-        # Fit the target model with permuted data
-        m_target_permuted = m_target_func(permuted_data)
-        
-        # Fit the base model with permuted data
-        m_base_permuted = m_base_func(permuted_data)
-        
-        # Store the permutation results
-        permutation_results.loc[i] = [
-            stats.AIC(robjects.r[m_target_permuted.model_name])[0],
-            stats.AIC(robjects.r[m_base_permuted.model_name])[0],
-            stats.BIC(robjects.r[m_target_permuted.model_name])[0],
-            stats.BIC(robjects.r[m_base_permuted.model_name])[0],
-            robjects.r[m_target_permuted.model_name].rx2('converged')[0],
-            robjects.r[m_base_permuted.model_name].rx2('converged')[0]
-        ]
-    
-    # Calculate the real differences in AIC and BIC (target - base: negative
-    # means the target model is better)
-    real_diff_aic = aic_target_real - aic_base_real
-    real_diff_bic = bic_target_real - bic_base_real
-    
-    # Calculate the permutation differences in AIC and BIC
-    permutation_diff_aic = permutation_results['AIC_target'] - permutation_results['AIC_base']
-    permutation_diff_bic = permutation_results['BIC_target'] - permutation_results['BIC_base']
-    
-    # Calculate the p-values: In a non-parametric fashion. With diff = target -
-    # base, "at least as good for the target" is a diff <= the real one (the
-    # earlier >= gave p ~ 1 for a real effect). The real data count as one of the
-    # arrangements (+1), so p is never 0 (Phipson and Smyth, 2010). No permutations
-    # run: no p-value (NaN), as in model_utils.
-    n_perm = len(permutation_diff_aic)
-    p_value_aic = (1 + int(np.sum(permutation_diff_aic <= real_diff_aic))) / (1 + n_perm) if n_perm else np.nan
-    p_value_bic = (1 + int(np.sum(permutation_diff_bic <= real_diff_bic))) / (1 + n_perm) if n_perm else np.nan
-    
-    # Calculate the convergence rates
-    convergence_rate_target = np.mean(permutation_results['Converged_target'])
-    convergence_rate_base = np.mean(permutation_results['Converged_base'])
-    
-    # Create a summary DataFrame
-    summary_df = pd.DataFrame({
-        'Model': ['Target', 'Base'],
-        'AIC': [aic_target_real, aic_base_real],
-        'BIC': [bic_target_real, bic_base_real],
-        'P-value (AIC)': [p_value_aic, np.nan],
-        'P-value (BIC)': [p_value_bic, np.nan],
-        'Convergence Rate': [convergence_rate_target, convergence_rate_base]
-    })
-    
-    return summary_df, permutation_results

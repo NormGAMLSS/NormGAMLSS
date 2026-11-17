@@ -1,7 +1,5 @@
 ### model_utils.py
 import rpy2.robjects as robjects
-from rpy2.robjects import pandas2ri
-from rpy2.robjects.conversion import localconverter
 from rpy2.robjects.packages import importr
 import numpy as np
 import pandas as pd
@@ -29,10 +27,9 @@ rpy2_logger.setLevel(logging.WARNING)  # restore to Python's default
 
 # ── saved pipeline results ────────────────────────────────────────────────────
 # model_comparison, run_multiple_formula_models and run_models_with_permutation save each
-# outcome's result in main_folder/model_cache and reuse it on the next run. A saved result
-# was found by the outcome's name alone, so a run with other formulas, model code, data,
-# permutations or evaluation data silently returned the old numbers. Each result now has a
-# <name>_settings.json beside it, and is reused only when this run's settings are the same.
+# outcome's result in main_folder/model_cache and reuse it on the next run. Each result has a
+# <name>_settings.json beside it, and is reused only when this run's settings (formulas, model
+# code, data, permutations, evaluation data) are the same.
 
 def _data_fingerprint(df, columns):
     """The columns the models see and a hash of their values (row order counts, the index does not)."""
@@ -429,7 +426,7 @@ def run_combined_evaluation(model, test_data, affected=None, train_data=None, fu
         
     except Exception as e:
         logging.error(f"Error in combined evaluation: {e}")
-        # Create dummy results with all expected metrics (now 14 total)
+        # Placeholder results with every expected metric (14)
         dummy_metrics = ['Z_Scores_Mean', 'Z_Scores_SD', 'Logarithmic_Score', 'Skewness', 'Kurtosis', 'Normality_Test_Statistic',
                         'MAE', 'MSE', 'RMSE', 'R_Squared', 'MAPE', 'Mean_Error', 'AIC', 'BIC']
         dummy_categories = ['GAMLSS'] * 6 + ['ML'] * 6 + ['Information_Criteria'] * 2
@@ -841,35 +838,6 @@ def model_comparison(create_model_func, y_val_columns, df_train, additional_feat
 
 
 ##################### Code for comparing multiple formulas
-import re
-import inspect
-
-def extract_func_name_from_model(create_model_func):
-    """
-    Extract the family/distribution name from the create_model_func by inspecting its source code.
-    """
-    try:
-        # Get the source code of the create_model_func
-        source = inspect.getsource(create_model_func)
-        
-        # Use regex to find family = NAME( ... ). Family names can contain lower
-        # case and digits (SHASHo, SHASHo2, BCCGo, exGAUS) and may take arguments,
-        # e.g. SHASH(mu.link = "identity"); the old [A-Z]+\(\) pattern missed all
-        # of these and silently fell back to SHASH.
-        pattern = r'family\s*=\s*([A-Za-z][A-Za-z0-9._]*)\s*\('
-        match = re.search(pattern, source)
-
-        if match:
-            return match.group(1)
-        else:
-            logging.warning("Could not detect the distribution family from "
-                            "create_model_func; falling back to 'SHASH'. Pass "
-                            "func_name explicitly if the model uses another family.")
-            return 'SHASH'  # Default fallback
-            
-    except Exception as e:
-        logging.warning(f"Could not extract func_name automatically: {e}")
-        return 'SHASH'  # Default fallback
 
 
 def run_single_y_val_with_eval(args):

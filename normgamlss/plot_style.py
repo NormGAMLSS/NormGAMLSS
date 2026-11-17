@@ -323,30 +323,6 @@ def draw_centile_fan(ax, x, centile_values, centiles, color=BLUE,
     return legend_entries
 
 
-def centile_line_shades(centiles, alpha_inner=0.95, alpha_outer=0.40,
-                         lw_inner=2.0, lw_outer=1.1):
-    """
-    For plots that draw one line (+ its own uncertainty band) per centile
-    -- e.g. plot_continuous_centiles, where the shading is uncertainty of
-    the centile *estimate* itself rather than the spread between centiles
-    -- return a per-centile (alpha, linewidth) pair so lines fade from
-    bold (median) to faint (extreme centiles), matching draw_centile_fan's
-    visual hierarchy but in a single consistent color rather than a
-    rainbow colormap.
-
-    Returns a list aligned with the input `centiles` order (not sorted).
-    """
-    order = np.argsort(centiles)
-    n = len(centiles)
-    styles = [None] * n
-    for rank, idx in enumerate(order):
-        dist = abs(rank - (n - 1) / 2.0) / max((n - 1) / 2.0, 1e-9)  # 0=center, 1=edges
-        alpha = alpha_inner - dist * (alpha_inner - alpha_outer)
-        lw = lw_inner - dist * (lw_inner - lw_outer)
-        styles[idx] = (alpha, lw)
-    return styles
-
-
 def draw_zscore_calibration_band(ax, x_values, z_scores, color=BLUE,
                                   n_bins=30, smooth_sigma=2.0, min_per_bin=3):
     """

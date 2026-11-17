@@ -5,8 +5,6 @@ from rpy2.robjects.packages import importr
 import numpy as np
 import pandas as pd
 import logging
-import sys
-import shutil
 import os
 import pickle
 from tqdm import tqdm
@@ -42,9 +40,8 @@ def _resolve_n_samples(data, sample_size):
     if sample_size <= 0:
         raise ValueError("sample_size must be positive.")
     if 0 < sample_size < 1:
-        # FIX (T10): the fraction branch had no floor. int(40 * 0.01) == 0, and the
-        # samplers then failed downstream with an unhelpful ZeroDivisionError or
-        # returned an empty frame. Fail here, where the cause is visible.
+        # A small fraction can round down to 0 samples (int(40 * 0.01) == 0);
+        # stop here with a clear message instead of failing later in a sampler.
         n = int(len(data) * sample_size)
         if n < 1:
             raise ValueError(
@@ -73,13 +70,12 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
 
     'None' sentinel vs. genuinely missing status
     ----------------------------------------------
-    These are two different things, previously conflated:
-      - The literal STRING 'None' is this library's documented sentinel meaning
+    These are two different things:
+      - The literal string 'None' is this library's documented label meaning
         "this subject is healthy" (e.g. `df[df['affected']=='None']`). It is
-        always treated as healthy - unconditionally, unchanged from the original
-        behavior. It is a valid value, not missing data.
-      - NaN (a genuinely missing entry) is UNKNOWN status, not healthy status.
-        Including it silently contaminates the calibration sample used to
+        always treated as healthy. It is a valid value, not missing data.
+      - NaN (a missing entry) is unknown status, not healthy status.
+        Including it would contaminate the calibration sample used to
         estimate the site adjustment, so it is rejected unless
         treat_missing_as_healthy=True.
 
@@ -100,9 +96,8 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
             print(f"No 'affected' array provided. Using '{affected_col_name}' column from data.")
             affected = data[affected_col_name].values
         else:
-            # FIX (T08): a print cannot be filtered, escalated, or recovered from a
-            # cleared notebook. Every patient becomes calibration-eligible here, so
-            # this needs to be a real warning.
+            # Every subject becomes eligible for calibration here, so warn (a
+            # warning can be filtered or turned into an error; a print cannot).
             warnings.warn(
                 f"No 'affected' array provided and no '{affected_col_name}' column "
                 f"found. Treating all {len(data)} subjects as healthy - patients may "
@@ -126,11 +121,9 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
     # This is a valid, intentional value, not missing data. Always healthy.
     explicit_none_mask = (affected_series == 'None')
 
-    # Case 1b: genuinely missing status (NaN). Unknown status is not healthy
-    # status - contaminates the calibration sample if silently included, so it
-    # is rejected by default rather than assumed. FIX (T08) target: this half
-    # only. The 'None' sentinel above was incorrectly swept into the same gate
-    # in an earlier version of this fix and has been split back out.
+    # Case 1b: missing status (NaN). Unknown status is not healthy status and
+    # would contaminate the calibration sample, so it is rejected by default.
+    # This does not apply to the string 'None' (case 1a).
     missing_mask = affected_series.isna()
     n_missing = int(missing_mask.sum())
     if n_missing and not treat_missing_as_healthy:
@@ -151,9 +144,8 @@ def _filter_healthy_subjects(data, affected=None, affected_col_name='affected',
             binary_mask = (affected_series == 0) | (affected_series == 0.0)
             healthy_mask = healthy_mask | binary_mask
         else:
-            # FIX (T09): non-binary numeric codes (e.g. diagnosis 0/1/2) skipped both
-            # this branch and the string branch, leaving an all-False mask and a
-            # downstream "No healthy subjects" error that named nothing useful.
+            # Non-binary numeric codes (e.g. diagnosis 0/1/2) cannot be read as
+            # healthy/affected, so reject them here with a clear message.
             raise ValueError(
                 f"Numeric 'affected' must be binary (0 = healthy, 1 = affected). "
                 f"Observed values: {sorted(unique_vals.tolist())}. Recode before "
@@ -328,10 +320,8 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
     available_params = robjects.r(f"{gam_refit_name}$parameters")
     param_names = list(available_params)
     
-    # None -> the parameters the refit actually adjusted. It used to mean "every
-    # parameter in the refit", which applied a free-constant (params_to_adjust
-    # subset) refit's raw sigma/nu/tau as if it were an adjustment, and crashed
-    # on pinned parameters (they have no coefficient).
+    # None -> the parameters the refit actually adjusted. The refit's other
+    # parameters are free constants or pinned (no coefficient), not adjustments.
     params_to_adjust = _resolve_params_to_adjust(gam_refit_name, params_to_adjust)
 
     for param in params_to_adjust:
@@ -401,11 +391,9 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
             
             
         elif link == "logit":
-            # FIX (T03): this branch previously computed the INVERSE-link algebra
-            # mu_pred / (1 + b0 * mu_pred). create_offset_term() builds
-            # offset(log(p / (1 - p))) for a logit link, so the refit is on the logit
-            # scale and the correct inverse is plogis(logit(p) + b0).
-            # Measured on the old code: pred 0.4, b0 0.5 -> 0.3333 instead of 0.5236.
+            # create_offset_term() builds offset(log(p / (1 - p))) for a logit link,
+            # so the refit is on the logit scale: p_adj = plogis(logit(p) + b0).
+            # Example: p 0.4, b0 0.5 -> 0.5236.
             if np.any((pred_values <= 0) | (pred_values >= 1)):
                 raise ValueError(
                     f"logit-link adjustment for '{param}' requires predictions "
@@ -419,9 +407,6 @@ def adjust_predictions(predictions, gam_refit_name, params_to_adjust=None):
             adjusted_predictions[f'{param}_pred'] = adjusted
 
         elif link == "inverse":
-            # FIX (T04): there was no inverse branch at all - a genuine inverse link
-            # fell through to "Unsupported link function" while its correct
-            # implementation sat above it, mislabelled as logit.
             # Inverse: 1/mu = b0 + 1/mu_pred  ->  mu = mu_pred / (1 + b0 * mu_pred)
             denominator = 1 + intercept * pred_values
             n_unstable = int(np.sum(np.abs(denominator) < 1e-6))
@@ -564,11 +549,9 @@ def adjust_predictions_covariate(predictions, gam_refit_name, covariate_data,
                 continue
             matched = False
             for col in cov_cols_sorted:          # longest name first
-                # FIX (T01): the exact-match case must be tested BEFORE startswith.
-                # For a continuous covariate R names the coefficient exactly the
-                # column name, so the old startswith branch produced level_val = ''
-                # and an all-False mask - the covariate contributed exactly zero to
-                # every adjustment, with no error and no warning.
+                # Test the exact match first: R names a continuous covariate's
+                # coefficient exactly after the column, which the startswith
+                # branch below would read as a factor level ''.
                 if coef_name == col:
                     per_subject_lp += (covariate_data[col].astype(float).values
                                        * coef_val)
@@ -660,10 +643,8 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
     if y_val not in test_data.columns:
         raise ValueError(f"The column '{y_val}' is not present in the test data: z-scores need the observed values.")
 
-    # FIX (T18): previously `param_names = adjusted_predictions.columns`, which
-    # treated ANY column as a distribution parameter. Attaching a covariate column
-    # to the predictions frame turned it into a phantom parameter and the call died
-    # inside rpy2 with an opaque conversion error. Select on the suffix explicitly.
+    # Only the '<param>_pred' columns are distribution parameters; any other
+    # column (e.g. an attached covariate) is ignored.
     param_names = [c for c in adjusted_predictions.columns if c.endswith('_pred')]
     if not param_names:
         raise ValueError(
@@ -705,8 +686,8 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
             z_scores = robjects.r(r_code)
             z_scores = np.array(z_scores)
     finally:
-        # FIX (T16): cleanup was unconditional before, so any failure in the R call
-        # left `newdata` and the parameter vectors in globalenv for the next site.
+        # Always remove the R globals, also when the R call failed, so nothing is
+        # left behind for the next site.
         for nm in pushed:
             robjects.r(f"if (exists('{nm}')) rm({nm})")
         robjects.r("if (exists('m_quantiles')) rm(m_quantiles)")
@@ -719,11 +700,10 @@ def calculate_z_score_transfer(adjusted_predictions, test_data, y_val, func_name
 class SiteTransferResult(tuple):
     """Return value of site_transfer().
 
-    Behaves exactly like the original 5-tuple
+    Behaves exactly like the 5-tuple
         (predictions_df, adjusted_predictions, z_scores,
          train_set_index, gam_refit_model_path)
-    so existing unpacking keeps working, and carries the information that could
-    not previously be recovered from the return values:
+    so unpacking works, and also carries:
 
     train_set_positions : ndarray
         Positions of the calibration subjects within z_scores / predictions_df.
@@ -980,9 +960,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     if len(site_data) == 0:
         raise ValueError(f"No rows in df2 for site '{new_site}'.")
 
-    # FIX (T07): `affected` is documented as covering all of df2, but site_data is a
-    # subset, so _filter_healthy_subjects raised a length mismatch on every
-    # multi-site call that passed the array explicitly. Subset it alongside the data.
+    # `affected` covers all of df2, but site_data is a subset: subset it the same way.
     if affected is not None:
         affected = np.asarray(affected)
         if len(affected) == len(df2):
@@ -993,14 +971,11 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
                 f"({len(df2)}) nor the '{new_site}' subset ({len(site_data)})."
             )
 
-    # FIX (T14/T15): record each row's POSITION within site_data before sampling.
-    # z_scores and predictions_df are positional over site_data while
-    # train_set_index holds df2 labels, and the two cannot be bridged from the
-    # return values alone. A column survives any index reset a sampler performs.
-    #
-    # NOTE: the name must NOT start with '_'. stratified_multifeature_sampling
-    # drops every underscore-prefixed column as a helper on the way out, which
-    # silently ate an earlier '_pos_tmp' and produced a KeyError here.
+    # Record each row's position within site_data before sampling: z_scores and
+    # predictions_df are positional over site_data, while train_set_index holds
+    # df2 labels. A column survives any index reset a sampler performs.
+    # The name must not start with '_': stratified_multifeature_sampling drops
+    # underscore-prefixed helper columns from its result.
     _POS = 'sitepos_tmp'
     if _POS in site_data.columns:
         raise ValueError(
@@ -1028,9 +1003,8 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     train_set_positions = site_sub_data[_POS].to_numpy()
     site_sub_data       = site_sub_data.drop(columns=[_POS]).reset_index(drop=True)
 
-    # FIX (T12): stratified samplers can return a different count than requested
-    # (max(1, ...) per stratum is a floor, and the top-up only adds). Surface it
-    # rather than leaving the realised n only in a print.
+    # Stratified samplers can return a different count than requested
+    # (max(1, ...) per stratum is a floor, and the top-up only adds): warn.
     n_requested = _resolve_n_samples(healthy_samples, sample_size)
     n_realised  = len(site_sub_data)
     if n_realised != n_requested:
@@ -1074,11 +1048,10 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     site_sub_data1          = site_sub_data.loc[:, calib_cols].copy()
     site_sub_data1['site']  = selected_site
 
-    # FIX (T02): a factor level present when scoring but absent from the calibration
-    # fit gets no coefficient, so adjust_predictions_covariate silently gives those
-    # subjects the REFERENCE level's adjustment. The check has to live here - the
-    # prediction-side function never sees the calibration frame, and the reference
-    # level is by definition the one with no coefficient.
+    # A factor level present when scoring but absent from the calibration fit has
+    # no coefficient, so adjust_predictions_covariate would give those subjects the
+    # reference level's adjustment. Checked here, because the prediction side never
+    # sees the calibration data.
     if adjustment_covariates:
         for _c in adjustment_covariates:
             if not str(_c).isidentifier():
@@ -1174,12 +1147,9 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
  
     # Covariate terms are added per parameter, controlled by covariate_params
     # (resolved above; defaults to every adjusted parameter, empty when
-    # adjustment_covariates is None). FIX (T20): cov_str used to be spliced
-    # unconditionally into every parameter's formula with no way to restrict it,
-    # so e.g. field_strength always picked up its own fitted coefficient in
-    # sigma.formula and was applied as a per-subject sigma adjustment via
-    # adjust_predictions_covariate's coefficient loop - silently, since that
-    # function just consumes whatever coef() returns per parameter.
+    # adjustment_covariates is None). adjust_predictions_covariate applies every
+    # covariate coefficient a parameter's formula has as a per-subject adjustment,
+    # so only the chosen parameters get the terms.
     _cov_terms = ' + '.join(adjustment_covariates) if adjustment_covariates else ''
 
     def _cov_str(param):
@@ -1194,7 +1164,7 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     else:
         # mu is not being adjusted, so it cannot be in covariate_params either
         # (rejected above) - the base formula is a bare intercept.
-        r_code = f"model <- gamlss(y ~ 1,\n"
+        r_code = "model <- gamlss(y ~ 1,\n"
 
     for param in [p for p in param_names if p != 'mu']:   # sigma, nu, tau (mu may be fixed, e.g. PARETO1o)
         _link = find_link(main_model.model_name, param)
@@ -1202,16 +1172,13 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         if param in params_to_adjust:
             r_code += f"{param}.formula = ~ {_cov_str(param)}{_off},\n"
         elif pin_unadjusted_params:
-            # FIX (T05), OPT-IN. A parameter omitted from params_to_adjust gets no
-            # .formula, so gamlss defaults it to ~1 and fits a free constant on the
-            # calibration subjects, discarding the main model's per-subject values.
-            # '-1 +' suppresses the intercept so the offset alone determines the
-            # parameter, pinning it at the main model's predictions.
-            #
-            # Default is False deliberately. In a SHASH simulation at n=48 the pinned
-            # fit was MORE biased than the free one (-0.063 vs -0.026 on a true 0.600)
-            # with 7/20 replicates failing to converge, so this is not established as
-            # an improvement. Enable only after checking it on your own data.
+            # Opt-in. A parameter left out of params_to_adjust gets no .formula, so
+            # gamlss fits it as a free constant (~1) on the calibration subjects.
+            # '-1 +' drops the intercept so the offset alone sets the parameter,
+            # pinning it at the main model's predictions.
+            # Off by default: in a SHASH simulation (n=48) the pinned fit was more
+            # biased than the free one (-0.063 vs -0.026 on a true 0.600) and 7 of
+            # 20 replicates did not converge.
             r_code += f"{param}.formula = ~ -1 + {_off},\n"
  
     r_code = r_code.rstrip('\n')
@@ -1244,17 +1211,14 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             gamlss_model_refit.fit(r_code=r_code.replace("\n    family = ", f"\n    {starts},\n    family = ", 1),
                                    data=site_sub_data1)
     finally:
-        # FIX (T16): cleanup used to be unconditional, so a failed fit left the
-        # {param}_pred_temp vectors in globalenv for the next site to trip over.
-        # predict_all() also leaves m_predicted behind on every call (root cause is
-        # in gamlss_main.predict_all); swept here so it does not accumulate.
+        # Always remove the {param}_pred_temp vectors, also after a failed fit.
+        # predict_all() leaves m_predicted behind on every call; remove it too.
         for _p in param_names:
             robjects.r(f"if (exists('{_p}_pred_temp')) rm({_p}_pred_temp)")
         robjects.r("if (exists('m_predicted')) rm(m_predicted)")
 
-    # FIX (T06): the adjustment intercept was used regardless of whether the refit
-    # converged. This must run BEFORE `del gamlss_model_refit`, which removes the R
-    # object (Gamlss.__del__ rm()s any object still carrying its ownership tag).
+    # Check that the refit converged before its intercept is used. This must run
+    # before `del gamlss_model_refit`, which removes the R object.
     converged = None
     try:
         converged = bool(robjects.r(f'{gam_refit_name}$converged')[0])
@@ -1268,9 +1232,6 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             f"raise `iterations` or exclude this cell.",
             RuntimeWarning
         )
- 
-    # ── Clean up R temp variables (unchanged) ────────────────────────────────
-    # (temp globals are now removed in the finally block above)
  
     # ── Apply adjustments (covariate-aware version when set) ────────────────
     if adjustment_covariates:
@@ -1311,13 +1272,12 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
         os.makedirs(save_folder, exist_ok=True)
         gam_refit_model_path = os.path.join(save_folder, f'{gam_refit_name}.rds')
         gamlss_model_refit.save_model(gam_refit_model_path)
-        print(f"✓ Adjustment model saved: {gam_refit_model_path}")
+        print(f"Adjustment model saved: {gam_refit_model_path}")
  
     del gamlss_model_refit
 
-    # FIX (T14/T15): still a 5-tuple, so every existing
-    #     a, b, c, train_set_index, path = site_transfer(...)
-    # keeps working unchanged. The extra information is exposed as attributes:
+    # A 5-tuple, so `a, b, c, train_set_index, path = site_transfer(...)` works;
+    # extra information is exposed as attributes:
     #     res.train_set_positions -> positions into z_scores / predictions_df
     #     res.z_scores_heldout    -> z_scores with calibration subjects removed
     return SiteTransferResult(
@@ -1408,11 +1368,11 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
         models_folder = os.path.join(save_folder, 'adjustment_models')
         if not os.path.exists(models_folder):
             os.makedirs(models_folder)
-        print(f"=" * 70)
+        print("=" * 70)
         print(f"Adjustment models will be saved to: {models_folder}")
         print(f"Sampling strategy: {sampling_strategy}")
         print(f"Sampling parameters: {sampling_params}")
-        print(f"=" * 70)
+        print("=" * 70)
         print()
     
     results = {}
@@ -1448,8 +1408,7 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
             "adjusted_predictions": adjusted_predictions,
             "z_scores": z_scores,
             "train_set_index": train_set_index,
-            # FIX (T14/T15): positions into z_scores, and the held-out array, so a
-            # caller never has to reconstruct the mapping from df2 labels.
+            # positions into z_scores, and z_scores without the calibration subjects
             "train_set_positions": _res.train_set_positions,
             "z_scores_heldout": _res.z_scores_heldout,
             "site_index": _res.site_index,
@@ -1477,7 +1436,7 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
         with open(file_path, 'wb') as f:
             pickle.dump(results, f)
         print(f"\n{'='*70}")
-        print(f"✓ Results dictionary saved to: {file_path}")
+        print(f"Results dictionary saved to: {file_path}")
         print(f"{'='*70}")
     
     return results
@@ -1793,9 +1752,7 @@ def get_transfer_predictions(main_model, gam_refit_path, test_data, train_data, 
  
     try:
         # The adjustment is defined on the response scale, so always predict
-        # there, adjust, and only then move to the link scale if asked. (Passing
-        # transform through used to feed link-scale values into the response-
-        # scale adjustment, e.g. log(sigma) * exp(b0) instead of log(sigma*exp(b0)).)
+        # there, adjust, and only then move to the link scale if asked.
         predictions = main_model.predict_all(test_data, train_data,
                                               transform=True)
  
@@ -1912,7 +1869,7 @@ def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_
     
     data = data.copy()
     num_samples = _resolve_n_samples(data, sample_size)
-    data['_pos_sampler_tmp'] = np.arange(len(data))   # positional bookkeeping (T17)
+    data['_pos_sampler_tmp'] = np.arange(len(data))   # positional bookkeeping
 
     # Adjust number of bins if we don't have enough samples
     n_bins = min(n_bins, num_samples, len(data))
@@ -1949,10 +1906,8 @@ def stratified_age_sampling(data, sample_size, age_col='age', n_bins=10, random_
     result = pd.concat(sampled_dfs)
 
     # If we still don't have enough samples (edge case), fill from remaining data.
-    # FIX (T17): `~data.index.isin(result.index)` is LABEL based, so with a
-    # duplicated index it evicts every row sharing a label with a selected row and
-    # starves the top-up. Measured before the fix: requesting 130 of 200 returned 84.
-    # Track positions instead.
+    # Use positions, not index labels: with a duplicated index, label matching
+    # would also drop unselected rows that share a label with a selected one.
     if len(result) < num_samples:
         remaining_needed = num_samples - len(result)
         avail_mask = np.ones(len(data), dtype=bool)
@@ -1985,10 +1940,8 @@ def uniform_age_sampling(data, sample_size, age_col='age', jitter_range=2, rando
     
     num_samples = _resolve_n_samples(data, sample_size)
     
-    # Sort by age
-    # FIX (T13): reset_index(drop=True) returned labels 0..n-1, which site_transfer
-    # then saved as train_set_index - labels that look valid in the caller's frame
-    # but point at the wrong rows. .iloc below is positional either way.
+    # Sort by age. Keep the original index labels (no reset_index): site_transfer
+    # saves them as train_set_index. .iloc below is positional.
     data_sorted = data.sort_values(age_col)
     
     # Create evenly spaced indices
@@ -2045,7 +1998,7 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
     
     data_copy = data.copy()
     num_samples = _resolve_n_samples(data, sample_size)
-    data_copy['_pos_sampler_tmp'] = np.arange(len(data_copy))   # positional (T17)
+    data_copy['_pos_sampler_tmp'] = np.arange(len(data_copy))   # positional bookkeeping
 
     # Create stratification variable
     strat_parts = []
@@ -2073,11 +2026,7 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
             # Use categorical variables directly
             strat_parts.append(data_copy[col].astype(str))
     
-    # FIX (T11): was `'_'.join([s for s in strat_parts[0]])`, which joined EVERY
-    # row's value of the first stratifier into one giant string and assigned that
-    # same constant to every row - so the first column contributed nothing. With
-    # the default stratify_cols=['age','sex'] this collapsed 10 strata to 2 and
-    # stratified on sex alone. Measured: num_samples=1 returned 2 rows, not 10.
+    # Combine the stratifiers row by row into one group label.
     data_copy['_strat_group'] = strat_parts[0]
     for i in range(1, len(strat_parts)):
         data_copy['_strat_group'] = data_copy['_strat_group'] + '_' + strat_parts[i]
@@ -2097,7 +2046,7 @@ def stratified_multifeature_sampling(data, sample_size, stratify_cols, age_col='
     result = pd.concat(sampled_dfs) if sampled_dfs else data_copy.iloc[:0].copy()
     
     # If we didn't get enough samples, add more from largest groups.
-    # FIX (T17): label-based isin starves the top-up on a duplicated index.
+    # Use positions, not index labels (see stratified_age_sampling).
     if len(result) < num_samples:
         remaining = num_samples - len(result)
         avail_mask = np.ones(len(data_copy), dtype=bool)
@@ -2146,8 +2095,7 @@ def _apply_sampling_strategy(data, sample_size, strategy, sampling_params):
     Returns:
     - pandas.DataFrame: Sampled data
     """
-    # FIX (T19): `**None` is a TypeError. site_transfer and multisite_transfer
-    # normalise this upstream, so it only bit direct calls to the helper.
+    # Direct calls may pass None (site_transfer and multisite_transfer pass a dict).
     if sampling_params is None:
         sampling_params = {}
 

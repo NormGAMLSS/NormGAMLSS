@@ -1,16 +1,12 @@
 ### utils.py
-import rpy2.robjects as robjects
-from rpy2.robjects import pandas2ri
-from rpy2.robjects.conversion import localconverter
 from rpy2.robjects.packages import importr
 import numpy as np
 import pandas as pd
 from IPython.display import display
 import logging
-import shutil
 import os
 from nilearn import datasets
-from difflib import get_close_matches, SequenceMatcher
+from difflib import SequenceMatcher
 import ast
 import warnings
 import re
@@ -271,10 +267,9 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
         m = re.match(r'(?i)(lh|rh|left|right|l|r)(?=[\s_.\-])', str(name))
         return None if m is None else m.group(1)[0].upper()
 
-    # Load the destrieux_2009 surface atlas unless one was passed in (the
-    # argument used to be overwritten unconditionally)
     if df.empty:
         raise ValueError("df is empty: there are no regions to match.")
+    # Load the destrieux_2009 surface atlas unless one was passed in
     if atlas is None:
         atlas = datasets.fetch_atlas_surf_destrieux()
 
@@ -464,21 +459,3 @@ def remove_special_characters(dataframes):
         name_maps.append(name_mapping)
     
     return modified_dfs, name_maps
-
-# Loading all the csv files in the particular folder and naming them as the file name using pandas csv
-def load_csv_files(folder_path):
-    # Initialize an empty dictionary to store DataFrames
-    csv_dict = {}
-    
-    # Get all files in the directory
-    for filename in os.listdir(folder_path):
-        # Check if the file is a CSV
-        if filename.endswith('.csv'):
-            # Get the filename without extension to use as key
-            file_key = filename.replace('.csv', '')
-            
-            # Load the CSV file into a pandas DataFrame
-            file_path = os.path.join(folder_path, filename)
-            csv_dict[file_key] = pd.read_csv(file_path)
-    
-    return csv_dict

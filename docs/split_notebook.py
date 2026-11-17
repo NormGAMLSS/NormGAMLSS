@@ -150,29 +150,29 @@ def split_notebook_by_tags(notebook_path="tutorial.ipynb", output_dir="notebooks
         if section['filename'] not in existing_files:
             new_files.append(file_info)
         
-        print(f"📓 {section['filename']} - {section['title']} ({len(section_cells)} cells)")
+        print(f"{section['filename']} - {section['title']} ({len(section_cells)} cells)")
     
     # Summary
-    print(f"\n✅ Created/Updated {len(created_files)} notebook files in '{output_dir}/' directory")
+    print(f"\nCreated/Updated {len(created_files)} notebook files in '{output_dir}/' directory")
     
     if new_files:
         print(f"\n🆕 NEW files that weren't there before ({len(new_files)}):")
         for file_info in new_files:
-            print(f"   ⭐ {file_info['filename']} - {file_info['title']}")
-        print(f"\n📝 You'll need to add these {len(new_files)} new files to your _toc.yml")
+            print(f"   {file_info['filename']} - {file_info['title']}")
+        print(f"\nYou'll need to add these {len(new_files)} new files to your _toc.yml")
     else:
-        print("\n📄 No new files - all notebooks already existed (just updated content)")
+        print("\nNo new files - all notebooks already existed (just updated content)")
     
     return created_files, new_files
 
 # Main execution
 if __name__ == "__main__":
     n_shortened = shorten_local_paths("tutorial.ipynb")
-    print(f"🧹 Shortened local paths in {n_shortened} output(s) of tutorial.ipynb\n")
+    print(f"Shortened local paths in {n_shortened} output(s) of tutorial.ipynb\n")
 
-    print("🔄 Splitting tutorial.ipynb by tags...\n")
+    print("Splitting tutorial.ipynb by tags...\n")
 
     created_files, new_files = split_notebook_by_tags("tutorial.ipynb", "notebooks")
     
-    print(f"\n🎉 Done! Build the book with './build_docs.sh' (it runs this script and a clean build)")
-    print("📝 To update in the future, just modify tutorial.ipynb and re-run this script!")
+    print("\nDone! Build the book with './build_docs.sh' (it runs this script and a clean build)")
+    print("To update in the future, just modify tutorial.ipynb and re-run this script!")
