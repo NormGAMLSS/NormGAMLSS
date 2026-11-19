@@ -1941,8 +1941,9 @@ def uniform_age_sampling(data, sample_size, age_col='age', jitter_range=2, rando
     num_samples = _resolve_n_samples(data, sample_size)
     
     # Sort by age. Keep the original index labels (no reset_index): site_transfer
-    # saves them as train_set_index. .iloc below is positional.
-    data_sorted = data.sort_values(age_col)
+    # saves them as train_set_index. .iloc below is positional. A stable sort keeps
+    # tied ages in data order, so the same seed picks the same rows on every numpy version.
+    data_sorted = data.sort_values(age_col, kind='stable')
     
     # Create evenly spaced indices
     indices = np.linspace(0, len(data_sorted) - 1, num_samples).astype(int)

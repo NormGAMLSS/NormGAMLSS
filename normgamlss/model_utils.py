@@ -1410,8 +1410,8 @@ def run_permutation_test_with_eval(create_model_func, y_val, df_train, additiona
         p_value_aic = _permutation_p(permutation_diff_aic, aic_diff_unshuffled)
         p_value_bic = _permutation_p(permutation_diff_bic, bic_diff_unshuffled)
         
-        convergence_rate_target = np.mean(permutation_df['Converged_target'])
-        convergence_rate_base = np.mean(permutation_df['Converged_base'])
+        convergence_rate_target = float(np.mean(permutation_df['Converged_target']))
+        convergence_rate_base = float(np.mean(permutation_df['Converged_base']))
         
         perm_result = {
             'y_val': y_val,

@@ -475,9 +475,9 @@ def _check_centiles(centiles):
     c = np.atleast_1d(np.asarray(centiles, dtype=float))
     if c.size == 0 or not np.all(np.isfinite(c)) or np.any(c <= 0) or np.any(c >= 100):
         raise ValueError(f"centiles must be percentages between 0 and 100 (not 0 or 100 themselves), "
-                         f"e.g. [3, 50, 97]; got {list(np.atleast_1d(centiles))}")
+                         f"e.g. [3, 50, 97]; got {np.atleast_1d(centiles).tolist()}")
     if np.all(c < 1):
-        warnings.warn(f"All centiles are below 1 ({list(c)}). They are percentages: the 3rd centile is 3, "
+        warnings.warn(f"All centiles are below 1 ({c.tolist()}). They are percentages: the 3rd centile is 3, "
                       f"not 0.03.", UserWarning, stacklevel=3)
 
 
@@ -2927,6 +2927,11 @@ class Gamlss:
         if y_axis is None:
             y_axis = self.y_val
 
+        missing = [c for c in list(self.x_vals) + [self.y_val] if c not in test_data.columns]
+        if missing:
+            raise ValueError(f"{_names(missing)} (from x_vals / y_val) "
+                             f"{'is not a column' if len(missing) == 1 else 'are not columns'} of test_data.")
+
         def create_ranges(data, var_name, n_splits):
             min_val = data[var_name].min()
             max_val = data[var_name].max()
@@ -2947,6 +2952,8 @@ class Gamlss:
         if additional_global_vars:
             for col in additional_global_vars:
                 if col in train_columns and col != x_col and col != self.y_val:
+                    if col not in test_data.columns:
+                        raise ValueError(f"additional_global_vars column '{col}' not found in test_data.")
                     if col not in global_stats:  # Skip if already in approximated
                         # mode, not mean, for a numeric code the model uses as a factor (e.g. integer site)
                         if pd.api.types.is_numeric_dtype(test_data[col]) and col not in self._model_factor_vars():
@@ -3031,7 +3038,8 @@ class Gamlss:
                 for col, val in global_stats.items():
                     grid_data[col] = val
             
-            return grid_data[train_columns], original_indices
+            # train-only columns the grid lacks (e.g. site) are not needed: the model reads its x_vals
+            return grid_data[[c for c in train_columns if c in grid_data.columns]], original_indices
 
         # From here on, use filtered_test_data
         results = {}

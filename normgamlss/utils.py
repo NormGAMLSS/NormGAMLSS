@@ -152,7 +152,7 @@ def add_extra_site_data(train_data, test_data, fraction=0.2):
     extra_sites = sorted(test_sites - train_sites)
 
     if extra_sites:
-        print(f"Extra sites found in the test set: {list(extra_sites)}")
+        print(f"Extra sites found in the test set: {np.asarray(extra_sites).tolist()}")
         for site in extra_sites:
             site_data = test_data[test_data['site'] == site]
             none_samples = site_data[site_data['affected'] == 'None']
@@ -195,7 +195,7 @@ def check_test_sites(train_data, test_data):
     # as seeded permutations) change from run to run.
     extra_sites = sorted(test_sites - train_sites)
     if extra_sites:
-        print(f"Test sites not present in the training set: {list(extra_sites)}")
+        print(f"Test sites not present in the training set: {np.asarray(extra_sites).tolist()}")
         print(f"Number of extra sites: {len(extra_sites)}")
 
         site_record = []
@@ -280,7 +280,7 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     all_matches = []
 
     for region in atlas.labels:
-        region_name = region.decode('utf-8')
+        region_name = region.decode('utf-8') if isinstance(region, bytes) else region  # str in newer nilearn
         if region_name == 'Unknown':
             continue
 
@@ -333,7 +333,7 @@ def match_regions(df, atlas=None, column='AIC_diff', region_column='y_val'):
     value_of = {} if closest_match_df.empty else dict(zip(closest_match_df['Region'], closest_match_df[column]))
 
     for i, region in enumerate(atlas.labels):
-        region_name = region.decode('utf-8')
+        region_name = region.decode('utf-8') if isinstance(region, bytes) else region  # str in newer nilearn
         if region_name == 'Unknown':
             continue
         lookup_array_left[i] = value_of.get(f"L {region_name}", 0)
