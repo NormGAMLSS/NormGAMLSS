@@ -826,7 +826,10 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     iterations : int, default=100
         Number of iterations for the adjustment model.
     save_folder : str, optional
-        Folder to save the adjustment model and results.
+        Folder to save the adjustment model and results. The model is saved as
+        gam_refit_<new_site>_<size>.rds, where <size> is the percentage for a fraction
+        (0.2 -> 20) or 'n' and the count (20 -> n20). The name does not include the proxy
+        site or other settings: use a separate save_folder for each setting.
     affected : array-like, optional
         Array indicating affected status for all of df2.
     affected_col_name : str, default='affected'
@@ -1125,7 +1128,9 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
             robjects.globalenv[f'{param}_pred_temp'] = r_data
  
     # ── Build R formula ──────────────────────────────────────────────────────
-    sample_size_label = int(sample_size * 100) if sample_size < 1 else int(sample_size)
+    # a fraction is its percentage (0.29 -> '29', 0.125 -> '12.5'), a count is 'n' + the count
+    # ('n20'), so a fraction and a count never give the same name
+    sample_size_label = f'{sample_size * 100:.10g}' if sample_size < 1 else f'n{int(sample_size)}'
     gam_refit_name    = f'gam_refit_{new_site}_{sample_size_label}'
  
     print(f"Creating adjustment model: {gam_refit_name}")
@@ -1315,7 +1320,9 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     - y_val (str): Name of the target variable
     - x_vals (list of str): List of predictor variable names
     - iterations (int): Number of iterations for adjustment model (default=100)
-    - save_folder (str, optional): Folder to save models and results
+    - save_folder (str, optional): Folder to save models and results. Adjustment models go to
+        <save_folder>/adjustment_models/gam_refit_<site>_<size>.rds (see site_transfer); the name
+        does not include the proxy site or other settings, so use a separate save_folder for each setting.
     - file_name (str, optional): File name to save results dictionary
     - affected (array-like, optional): Array indicating affected status for all of df2
     - affected_col_name (str): Column name for affected status (default='affected')
@@ -1349,6 +1356,12 @@ def multisite_transfer(main_model_path, main_traindata, df2, new_sites, selected
     
     assert len(new_sites) == len(selected_sites) == len(sample_sizes), \
         "Length mismatch: new_sites, selected_sites, and sample_sizes must have same length"
+    # results are keyed by site, and a site's adjustment model file is named by site and size
+    repeated = sorted({str(s) for s in new_sites if list(new_sites).count(s) > 1})
+    if repeated:
+        raise ValueError(f"multisite_transfer: {repeated} listed more than once in new_sites; each "
+                         f"site's results (and its saved adjustment model) would overwrite the "
+                         f"previous one. Run other settings in a separate call with their own save_folder.")
     
     # Set default sampling parameters if not provided
     if sampling_params is None:

@@ -551,19 +551,22 @@ def _check_missing_status(values, treat_missing_as_healthy=False):
         )
 
 
-def _controls_as_none(affected):
+def _controls_as_none(affected, treat_missing_as_healthy=False):
     """
     For the plotting methods only: map every label that means "healthy
     control" to the string 'None', the label the plots draw as Controls.
 
-    Controls are NaN/None, the string 'None', and the labels in HEALTHY_LABELS
+    Controls are the string 'None' and the labels in HEALTHY_LABELS
     (e.g. 'healthy', 'Healthy Control') - the same string rule
-    _filter_healthy_subjects uses.
+    _filter_healthy_subjects uses. A missing status (NaN or None) raises a
+    ValueError, as in evaluate and site transfer, unless treat_missing_as_healthy
+    is True; then it is drawn as Controls.
     Every other label is kept as its own group. Labels that mention 'healthy'
     or 'control' but are not in HEALTHY_LABELS raise a ValueError. Returns the
     same kind of container it was given (a Series keeps its index).
     """
     _check_unclear_healthy_labels(np.asarray(affected, dtype=object).ravel())
+    _check_missing_status(np.asarray(affected, dtype=object).ravel(), treat_missing_as_healthy)
     def is_control(v):
         if v is None or (isinstance(v, float) and np.isnan(v)) or v is pd.NA:
             return True
@@ -979,7 +982,8 @@ class Gamlss:
                     plot_scatter=True, show_calibration_band=False,
                     panels='both',
                     point_color=None, save_pdf=False, ax=None,
-                    params_to_adjust=None, adjustment_covariates=None):
+                    params_to_adjust=None, adjustment_covariates=None,
+                    treat_missing_as_healthy=False):
         """
         Plot z-scores with reference lines at +/-1.96 and 0. By default,
         produces two independent figures: z-scores against x_var, and
@@ -992,6 +996,8 @@ class Gamlss:
         - test_data (pandas.DataFrame): DataFrame containing the test data.
         - train_data (pandas.DataFrame): DataFrame containing the training data.
         - affected (numpy.ndarray, optional): Array of labels indicating affected status.
+        - treat_missing_as_healthy (bool): Draw subjects with a missing status (NaN or None) as
+          Controls. Default False, which raises a ValueError instead (as evaluate and site transfer do)
         - func_name: not needed; leave it out (the model's own family is always used). Still accepted so that
             older code keeps working (a different family raises an error); passing it shows a FutureWarning
             and it will be removed in the next version.
@@ -1092,7 +1098,7 @@ class Gamlss:
         # panels -- so the scatter panel's colors and the distribution
         # panel's violins always agree on who belongs to which group.
         if affected is not None:
-            affected = _controls_as_none(affected)   # 'healthy' labels -> Controls
+            affected = _controls_as_none(affected, treat_missing_as_healthy)   # 'healthy' labels -> Controls
             affected_arr = pd.Series(np.asarray(affected))
             unaffected_mask = (affected_arr.isna() | (affected_arr == 'None')).to_numpy()
             base_label = 'Controls'
@@ -2474,7 +2480,8 @@ class Gamlss:
                     dpi=300, font_size=[15, 13, 13, 11],
                     use_transfer=False, gam_refit_path=None,
                     centile_color=None, save_pdf=False, ax=None,
-                    params_to_adjust=None, adjustment_covariates=None):
+                    params_to_adjust=None, adjustment_covariates=None,
+                    treat_missing_as_healthy=False):
 
         """ 
         Plot centiles against age with centile lines and optional outlier identification.
@@ -2487,6 +2494,8 @@ class Gamlss:
             older code keeps working (a different family raises an error); passing it shows a FutureWarning
             and it will be removed in the next version.
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status.
+        - treat_missing_as_healthy (bool): Draw subjects with a missing status (NaN or None) as
+          Controls. Default False, which raises a ValueError instead (as evaluate and site transfer do)
         - variables_to_split (dict, optional): Dictionary of variables and their values to split the plot by.
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis.
         - additional_global_vars (dict, optional): Dictionary of variables with their fixed values to use instead of mean/mode (e.g., {'site': 'ABCD', 'scanner': 'XYZ'})
@@ -2827,7 +2836,7 @@ class Gamlss:
         if affected is not None:
             if len(test_data) != len(affected):
                 raise ValueError("Length mismatch: 'affected' array length must match test_data length")
-            affected = _controls_as_none(affected)   # 'healthy' labels -> Controls
+            affected = _controls_as_none(affected, treat_missing_as_healthy)   # 'healthy' labels -> Controls
 
         # Compute the affected-group color/marker assignment ONCE from the
         # full affected array, so every combination figure (when
@@ -2889,7 +2898,8 @@ class Gamlss:
                     approximated=None, x_axis={'age': 'Age'}, y_axis=None, affected=None, 
                     additional_global_vars=None, figsize=None, save_image=None, file_name=None,
                     dpi=300, font_size=[16, 14, 14, 12],
-                    centile_color=None, save_pdf=False):
+                    centile_color=None, save_pdf=False,
+                    treat_missing_as_healthy=False):
         """
         Plot centiles against age with support for both discrete and continuous variable splitting. Draws the same shaded centile fan as plot_centiles, plus a soft feathered halo past the outermost centiles showing estimation uncertainty (95% CI).
 
@@ -2906,6 +2916,8 @@ class Gamlss:
         - x_axis (dict): Dictionary with column name as key and display name as value for x-axis
         - y_axis (str, optional): Name of y-axis variable (defaults to self.y_val)
         - affected (numpy.ndarray, optional): Array of binary values indicating affected status
+        - treat_missing_as_healthy (bool): Draw subjects with a missing status (NaN or None) as
+          Controls. Default False, which raises a ValueError instead (as evaluate and site transfer do)
         - additional_global_vars (list): List of column names to include in global stats calculation
         - figsize (tuple, optional): Figure size as (width, height) (default is calculated based on grid size)
         - save_image (str, optional): Folder path to save the image (default is None)
@@ -2975,7 +2987,7 @@ class Gamlss:
             if not isinstance(affected, pd.Series):
                 affected = pd.Series(np.asarray(affected, dtype=object), index=test_data.index)
             print("Affected distribution after filtering:")
-            affected = _controls_as_none(affected.fillna("None"))   # 'healthy' labels -> Controls
+            affected = _controls_as_none(affected, treat_missing_as_healthy)   # 'healthy' labels -> Controls
             print(np.unique(affected[filtered_test_data.index], return_counts=True))
 
 

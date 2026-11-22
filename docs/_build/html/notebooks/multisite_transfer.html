@@ -502,7 +502,7 @@ document.write(`
             - <strong>‘sampling_params’</strong>: <em>dict</em> - Parameters used for sampling <br>
             - <strong>‘params_to_adjust’</strong>: <em>list or None</em> - Distribution parameters that were adjusted <br>
             - <strong>‘gam_refit_model_path’</strong>: <em>str</em> or <em>None</em> - Path to saved adjustment model <br>
-                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{sample_size_label}.rds</span></code> <br>
+                Format: <code class="docutils literal notranslate"><span class="pre">{save_folder}/adjustment_models/gam_refit_{site}_{sample_size_label}.rds</span></code>: the percentage for a fractional sample_size (<code class="docutils literal notranslate"><span class="pre">_20</span></code> for 0.2), or <code class="docutils literal notranslate"><span class="pre">n</span></code> and the count for an absolute one (<code class="docutils literal notranslate"><span class="pre">_n20</span></code> for 20). The name does not include the proxy site or other settings, so use a separate <code class="docutils literal notranslate"><span class="pre">save_folder</span></code> for each setting. <br>
             - <strong>‘train_set_positions’</strong>: <em>ndarray</em> - Positions of the calibration subjects within <br>
                 ‘z_scores’ (train_set_index above is a row LABEL; z_scores is POSITIONAL - use this, <br>
                 not train_set_index, to mask z_scores) <br>
@@ -514,10 +514,10 @@ document.write(`
 <p>    <span style="background-color: #f5f5f5; padding: 4px 8px; display: inline-block; width: 90%;"><strong>File Structure Created:</strong></span></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>save_folder/
 ├── adjustment_models/                    # Auto-created subfolder
-│   ├── gam_refit_OTLIE_20.rds           # Site: OTLIE, sample_size: 0.2 or 20
-│   ├── gam_refit_KEMUB_20.rds           # Site: KEMUB, sample_size: 0.2 or 20
-│   ├── gam_refit_ZSCPY_20.rds           # Site: ZSCPY, sample_size: 0.2 or 20
-│   └── gam_refit_HLMEG_20.rds           # Site: HLMEG, sample_size: 0.2 or 20
+│   ├── gam_refit_OTLIE_20.rds           # Site: OTLIE, sample_size: 0.2 (a count of 20 gives _n20)
+│   ├── gam_refit_KEMUB_20.rds           # Site: KEMUB, sample_size: 0.2 (a count of 20 gives _n20)
+│   ├── gam_refit_ZSCPY_20.rds           # Site: ZSCPY, sample_size: 0.2 (a count of 20 gives _n20)
+│   └── gam_refit_HLMEG_20.rds           # Site: HLMEG, sample_size: 0.2 (a count of 20 gives _n20)
 └── multi_site_transfer_results.pkl      # Results dictionary
 </pre></div>
 </div>
