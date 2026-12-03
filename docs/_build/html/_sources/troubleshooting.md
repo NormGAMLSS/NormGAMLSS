@@ -84,6 +84,8 @@ y ~ pvc(age) + as.factor(scanner_id)
 **Common causes and solutions:**
 
 - **Insufficient iterations**: Increase iteration count
+- **Stopped at the iteration limit**: not necessarily a wrong fit; refit with more iterations
+  and compare the z-scores (see [Convergence Problems](convergence_problems.md))
 - **Poorly scaled predictors**: Standardize continuous variables
 - **Overly complex model**: Reduce number of parameters relative to sample size
 - **Numerical instability**: Check for perfect collinearity between predictors

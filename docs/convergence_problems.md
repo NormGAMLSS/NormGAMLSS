@@ -54,6 +54,43 @@ wins: on a toy SHASH model RS(300) needed 207 iterations and `mixed(10, 100)` 47
 Quick Start data RS converged in 56 and `mixed(10, 100)` did not converge. Check `converged`
 after each.
 
+### When the fit stops at the iteration limit
+
+`converged = False` means the fitting stopped at the maximum number of cycles, not necessarily
+that the fit is wrong. Scale and shape parameters often lie on a flat likelihood, where the
+algorithm keeps creeping while the fitted distribution barely changes.
+
+1. Refit with more cycles. Often this is enough.
+2. If it still does not converge, compare the two fits. If the z-scores are practically the
+   same, the fit has settled and can be used. Scale and shape coefficients may still move
+   together, so do not interpret them on their own.
+3. If the z-scores change noticeably, or the global deviance goes up and down instead of
+   steadily down, do not use the fit. Simplify the model; for site transfer, use a larger
+   calibration sample or adjust `mu` only (`params_to_adjust=['mu']`).
+
+Slow convergence is common and usually harmless with larger samples. With small samples,
+especially when all four parameters are adjusted, a fit that does not converge is more often
+really unstable, so the comparison in step 2 matters most there.
+
+For site transfer, the same settings select the same calibration subjects, so the two fits can
+be compared directly. Use a separate `save_folder` for each, because the adjustment model's
+file name does not include the number of iterations:
+
+```python
+import numpy as np
+from normgamlss.site_transfer_utils import site_transfer
+
+settings = dict(main_model_path=main_model_path, main_traindata=train_data1, df2=test_data1,
+                new_site="S1", selected_site="S2", sample_size=0.2, y_val=y_val, x_vals=x_vals)
+first = site_transfer(**settings, iterations=200, save_folder="transfer_first")
+if not first.converged:
+    second = site_transfer(**settings, iterations=500, save_folder="transfer_second")
+    same_subjects = list(first.train_set_index) == list(second.train_set_index)
+    z_change = np.abs(np.asarray(first.z_scores_heldout) - np.asarray(second.z_scores_heldout))
+    print(f"Same calibration subjects: {same_subjects}; second fit converged: {second.converged}; "
+          f"largest z-score change: {np.nanmax(z_change):.4f}")
+```
+
 ## Step 4: Check Data Scaling Issues
 
 **If model still won't converge, or R reports numerical errors, check variable ranges.**

@@ -1230,11 +1230,15 @@ def site_transfer(main_model_path, main_traindata, df2, new_site, selected_site,
     except Exception:
         pass
     if converged is False:
+        # adjusting mu only is the simpler fallback, so suggest it only when more is adjusted
+        simpler = " or params_to_adjust=['mu']" if list(params_to_adjust) != ['mu'] else ""
         warnings.warn(
             f"site_transfer [{new_site}]: adjustment model did not converge in "
             f"{iterations} RS cycles (n={len(site_sub_data1)}, "
-            f"params={params_to_adjust}). Adjustment intercepts are unreliable; "
-            f"raise `iterations` or exclude this cell.",
+            f"params={params_to_adjust}). Refit with more `iterations` on the same calibration "
+            f"subjects (same sampling_params, separate save_folder). If it still does not converge, "
+            f"use it only if its z-scores barely change between the two fits; otherwise use a larger "
+            f"calibration sample{simpler}.",
             RuntimeWarning
         )
  

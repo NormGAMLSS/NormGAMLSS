@@ -508,6 +508,8 @@ around 9,500 and a predictor around 60,000 did not change convergence):</p>
 <p><strong>Common causes and solutions:</strong></p>
 <ul class="simple">
 <li><p><strong>Insufficient iterations</strong>: Increase iteration count</p></li>
+<li><p><strong>Stopped at the iteration limit</strong>: not necessarily a wrong fit; refit with more iterations
+and compare the z-scores (see <a class="reference internal" href="convergence_problems.html"><span class="std std-doc">Convergence Problems</span></a>)</p></li>
 <li><p><strong>Poorly scaled predictors</strong>: Standardize continuous variables</p></li>
 <li><p><strong>Overly complex model</strong>: Reduce number of parameters relative to sample size</p></li>
 <li><p><strong>Numerical instability</strong>: Check for perfect collinearity between predictors</p></li>

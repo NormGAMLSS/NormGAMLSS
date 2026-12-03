@@ -374,7 +374,10 @@ document.write(`
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-check-if-your-model-actually-converged">Step 1: Check if Your Model Actually Converged</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-handle-runtime-nan-errors">Step 2: Handle Runtime/NaN Errors</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-increase-iterations">Step 3: Increase Iterations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-increase-iterations">Step 3: Increase Iterations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#when-the-fit-stops-at-the-iteration-limit">When the fit stops at the iteration limit</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-check-data-scaling-issues">Step 4: Check Data Scaling Issues</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#simple-scaling-solution">Simple Scaling Solution</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#critical-consistency-with-test-data">⚠️ Critical: Consistency with Test Data</a></li>
@@ -457,6 +460,41 @@ document.write(`
 wins: on a toy SHASH model RS(300) needed 207 iterations and <code class="docutils literal notranslate"><span class="pre">mixed(10,</span> <span class="pre">100)</span></code> 47, while on the
 Quick Start data RS converged in 56 and <code class="docutils literal notranslate"><span class="pre">mixed(10,</span> <span class="pre">100)</span></code> did not converge. Check <code class="docutils literal notranslate"><span class="pre">converged</span></code>
 after each.</p>
+<section id="when-the-fit-stops-at-the-iteration-limit">
+<h3>When the fit stops at the iteration limit<a class="headerlink" href="#when-the-fit-stops-at-the-iteration-limit" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">=</span> <span class="pre">False</span></code> means the fitting stopped at the maximum number of cycles, not necessarily
+that the fit is wrong. Scale and shape parameters often lie on a flat likelihood, where the
+algorithm keeps creeping while the fitted distribution barely changes.</p>
+<ol class="arabic simple">
+<li><p>Refit with more cycles. Often this is enough.</p></li>
+<li><p>If it still does not converge, compare the two fits. If the z-scores are practically the
+same, the fit has settled and can be used. Scale and shape coefficients may still move
+together, so do not interpret them on their own.</p></li>
+<li><p>If the z-scores change noticeably, or the global deviance goes up and down instead of
+steadily down, do not use the fit. Simplify the model; for site transfer, use a larger
+calibration sample or adjust <code class="docutils literal notranslate"><span class="pre">mu</span></code> only (<code class="docutils literal notranslate"><span class="pre">params_to_adjust=['mu']</span></code>).</p></li>
+</ol>
+<p>Slow convergence is common and usually harmless with larger samples. With small samples,
+especially when all four parameters are adjusted, a fit that does not converge is more often
+really unstable, so the comparison in step 2 matters most there.</p>
+<p>For site transfer, the same settings select the same calibration subjects, so the two fits can
+be compared directly. Use a separate <code class="docutils literal notranslate"><span class="pre">save_folder</span></code> for each, because the adjustment model’s
+file name does not include the number of iterations:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">site_transfer</span>
+
+<span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">main_model_path</span><span class="o">=</span><span class="n">main_model_path</span><span class="p">,</span> <span class="n">main_traindata</span><span class="o">=</span><span class="n">train_data1</span><span class="p">,</span> <span class="n">df2</span><span class="o">=</span><span class="n">test_data1</span><span class="p">,</span>
+                <span class="n">new_site</span><span class="o">=</span><span class="s2">&quot;S1&quot;</span><span class="p">,</span> <span class="n">selected_site</span><span class="o">=</span><span class="s2">&quot;S2&quot;</span><span class="p">,</span> <span class="n">sample_size</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">y_val</span><span class="o">=</span><span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="o">=</span><span class="n">x_vals</span><span class="p">)</span>
+<span class="n">first</span> <span class="o">=</span> <span class="n">site_transfer</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="s2">&quot;transfer_first&quot;</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">first</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+    <span class="n">second</span> <span class="o">=</span> <span class="n">site_transfer</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="s2">&quot;transfer_second&quot;</span><span class="p">)</span>
+    <span class="n">same_subjects</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">train_set_index</span><span class="p">)</span> <span class="o">==</span> <span class="nb">list</span><span class="p">(</span><span class="n">second</span><span class="o">.</span><span class="n">train_set_index</span><span class="p">)</span>
+    <span class="n">z_change</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">z_scores_heldout</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">second</span><span class="o">.</span><span class="n">z_scores_heldout</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Same calibration subjects: </span><span class="si">{</span><span class="n">same_subjects</span><span class="si">}</span><span class="s2">; second fit converged: </span><span class="si">{</span><span class="n">second</span><span class="o">.</span><span class="n">converged</span><span class="si">}</span><span class="s2">; &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;largest z-score change: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">z_change</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
 </section>
 <section id="step-4-check-data-scaling-issues">
 <h2>Step 4: Check Data Scaling Issues<a class="headerlink" href="#step-4-check-data-scaling-issues" title="Link to this heading">#</a></h2>
@@ -805,7 +843,10 @@ status, formula complexity, iterations and method, scaling, model structure) cov
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-check-if-your-model-actually-converged">Step 1: Check if Your Model Actually Converged</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-handle-runtime-nan-errors">Step 2: Handle Runtime/NaN Errors</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-increase-iterations">Step 3: Increase Iterations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-increase-iterations">Step 3: Increase Iterations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#when-the-fit-stops-at-the-iteration-limit">When the fit stops at the iteration limit</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-check-data-scaling-issues">Step 4: Check Data Scaling Issues</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#simple-scaling-solution">Simple Scaling Solution</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#critical-consistency-with-test-data">⚠️ Critical: Consistency with Test Data</a></li>
