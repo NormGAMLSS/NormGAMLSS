@@ -33,6 +33,13 @@ For general background on normative modeling, we recommend:
 
 ## Installation
 
+### Quick install with pip
+```bash
+pip install normgamlss
+```
+
+pip installs only the Python side. R (4.1.2 or newer) and the R package `gamlss` must be installed separately, and they must be the R that `rpy2` uses. If you are setting up from scratch, the conda method below gives you a matching R, Python and `rpy2` in one step.
+
 ### Recommended: Conda Environment Method
 
 This method ensures R, Python, and rpy2 are all from the same environment, preventing compatibility issues.

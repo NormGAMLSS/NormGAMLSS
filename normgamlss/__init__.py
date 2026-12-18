@@ -1,7 +1,7 @@
 # Public API of the package
 __all__ = ["__version__", "Gamlss"]
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 
 def __getattr__(name):
