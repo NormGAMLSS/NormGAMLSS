@@ -1,0 +1,983 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Protocol: fitting, evaluating and transferring a normative model (v0.2.2) &#8212; NormGAMLSS Documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=04637fd3" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=4a39c7ea"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'protocol_v0.2.2';</script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="R Integration Reference" href="r_integration_reference.html" />
+    <link rel="prev" title="Multisite Model Transfer" href="notebooks/multisite_transfer.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="intro.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo.png" class="logo__image only-light" alt="NormGAMLSS Documentation - Home"/>
+    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="NormGAMLSS Documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="quick_start.html">Quick Start Guide</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Data Setup and Preprocessing</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="notebooks/setup_imports.html">Setup and Imports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data_and_setup_theory.html">Understanding R Integration and External Packages</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/structuring_data.html">Structuring Data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/data_preprocessing.html">Data Preprocessing</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Specification and Fitting</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="gamlss_theory.html">GAMLSS Theory and Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="formulas_and_syntax.html">GAMLSS Formula Reference and Syntax</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/fitting_models.html">Fitting GAMLSS Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/model_diagnostics.html">Model Diagnostics and Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostics_summary.html">Comprehensive Model Diagnostics Interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic_plot_summary.html">Diagnostic Plots Interpretation</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Model Evaluation and Predictions</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="notebooks/model_predictions.html">Model Predictions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/model_evaluation.html">Model Evaluation Metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/z_score_calculation.html">Z-Score Calculation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/z_score_plotting.html">Z-Score Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/centiles_calculation.html">Centiles Calculation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/centiles_plotting.html">Centiles Plotting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/continuous_centiles.html">Continuous Centiles with Uncertainty</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/centile_positions.html">Centile Position Calculation</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Comparing Models and Groups</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="notebooks/multiple_formula_comparison.html">Multiple Formula Model Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_comparison.html">Base vs Target Model Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/base_target_visualization.html">Visualization of Effective Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/permutation_testing.html">Permutation Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/brain_surface_visualization.html">Brain Surface Visualization</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Saving, Sharing and Transfer</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="notebooks/saving_loading_models.html">Saving and Loading Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/deleting_model.html">Deleting Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="notebooks/multisite_transfer.html">Multisite Model Transfer</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Paper Protocol</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Protocol: fitting, evaluating and transferring a normative model (v0.2.2)</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference and Troubleshooting</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="r_integration_reference.html">R Integration Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting and Common Issues</a></li>
+<li class="toctree-l1"><a class="reference internal" href="convergence_problems.html">Convergence Problems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="faq.html">Frequently Asked Questions</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/protocol_v0.2.2.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Protocol: fitting, evaluating and transferring a normative model (v0.2.2)</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#purpose-and-scope">Purpose and scope</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#procedure">Procedure</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extending-the-use-case">Extending the use case</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#expected-outputs">Expected outputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="protocol-fitting-evaluating-and-transferring-a-normative-model-v0-2-2">
+<h1>Protocol: fitting, evaluating and transferring a normative model (v0.2.2)<a class="headerlink" href="#protocol-fitting-evaluating-and-transferring-a-normative-model-v0-2-2" title="Link to this heading">#</a></h1>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This is the full protocol of Sharma et al. (2026), <a class="reference external" href="https://arxiv.org/abs/2610.21660">Transferable conditional brain charts link cortico-subcortical structure to Alzheimer’s disease progression</a>, for NormGAMLSS release v0.2.2 (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">normgamlss==0.2.2</span></code>). It is kept unchanged at this address; a later version of the protocol would get its own page. References to “the paper” refer to that article. For the general, step-by-step use of each function, see the tutorial pages, for example <a class="reference internal" href="notebooks/fitting_models.html"><span class="doc std std-doc">Fitting models</span></a>, <a class="reference internal" href="notebooks/model_evaluation.html"><span class="doc std std-doc">Model evaluation</span></a>, <a class="reference internal" href="notebooks/centiles_plotting.html"><span class="doc std std-doc">Centiles plotting</span></a> and <a class="reference internal" href="notebooks/multisite_transfer.html"><span class="doc std std-doc">Multisite transfer</span></a>.</p>
+</div>
+<section id="purpose-and-scope">
+<h2>Purpose and scope<a class="headerlink" href="#purpose-and-scope" title="Link to this heading">#</a></h2>
+<p>This protocol demonstrates a typical normative-modelling workflow using the NormGAMLSS wrapper: how to specify and compare reference models, analyse their fit, obtain individual deviation scores and centiles, visualize trajectories, save a fitted model, and transfer it to new sites.</p>
+<p>The procedure applies to any continuous outcome and any site structure; the paper’s data serve only as the worked example. In the example, the outcome is FreeSurfer’s <code class="docutils literal notranslate"><span class="pre">EstimatedTotalIntraCranialVol</span></code> (eTIV), in mm<sup>3</sup>, and age, sex, and site are the predictors.</p>
+<p>Use the Python/R environment supplied with the wrapper and follow its installation instructions (<a class="reference external" href="https://github.com/NormGAMLSS/NormGAMLSS">NormGAMLSS repository</a>). Python, R, <code class="docutils literal notranslate"><span class="pre">rpy2</span></code>, and the R GAMLSS packages must all come from that one environment. The example uses the data from the paper and assumes that they are already preprocessed. Readers without access to these data can create a synthetic data set with the same columns, <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">docs/example_data/make_example_data.py</span> <span class="pre">path/to/data</span></code> in the wrapper’s repository, and run every step on it. The Python package is imported as <code class="docutils literal notranslate"><span class="pre">normgamlss</span></code>. NormGAMLSS (Python package <code class="docutils literal notranslate"><span class="pre">normgamlss</span></code>), software implementation and usage documentation: https://github.com/NormGAMLSS/NormGAMLSS (documentation: https://normgamlss.github.io/NormGAMLSS/); release v0.2.2.</p>
+</section>
+<section id="procedure">
+<h2>Procedure<a class="headerlink" href="#procedure" title="Link to this heading">#</a></h2>
+<p><strong>Step 1. Load the prepared data</strong></p>
+<p>Import the wrapper and set the settings block, which holds every data-specific choice; adapt it to your data, and the rest of the code runs unchanged. The extraction from <code class="docutils literal notranslate"><span class="pre">aseg.stats</span></code> reads an existing measurement; it does not perform image preprocessing. If the numeric outcome is already present, the extraction function is not needed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">platform</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">rpy2.robjects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ro</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.gamlss_main</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gamlss</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.model_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">compare_models_and_save</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">normgamlss.site_transfer_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">site_transfer</span><span class="p">,</span> <span class="n">z_score_transfer</span>
+</pre></div>
+</div>
+<p>The settings block below is the only place that refers to the example data.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># ---- Settings: every data-specific choice -------------------------------</span>
+<span class="n">data_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&quot;path/to/data&quot;</span><span class="p">)</span>
+<span class="n">reference_file</span> <span class="o">=</span> <span class="s2">&quot;reference.csv&quot;</span>     <span class="c1"># training sites</span>
+<span class="n">new_site_file</span> <span class="o">=</span> <span class="s2">&quot;new_site.csv&quot;</span>       <span class="c1"># sites to transfer to (Steps 10-11)</span>
+<span class="n">out_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&quot;gamlss_example&quot;</span><span class="p">)</span>
+<span class="n">columns</span> <span class="o">=</span> <span class="p">{</span>                          <span class="c1"># name used below: column name in your files</span>
+    <span class="s2">&quot;subject_id&quot;</span><span class="p">:</span> <span class="s2">&quot;subject_id&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;age&quot;</span><span class="p">:</span> <span class="s2">&quot;age&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sex&quot;</span><span class="p">:</span> <span class="s2">&quot;sex&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;site&quot;</span><span class="p">:</span> <span class="s2">&quot;site&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;diagnosis&quot;</span><span class="p">:</span> <span class="s2">&quot;diagnosis&quot;</span><span class="p">,</span>        <span class="c1"># needed in the new-site table only</span>
+<span class="p">}</span>
+<span class="n">freesurfer_dir</span> <span class="o">=</span> <span class="s2">&quot;freesurfer_dir&quot;</span>    <span class="c1"># per-subject FreeSurfer folder; used only</span>
+                                     <span class="c1"># if the outcome column is missing</span>
+<span class="n">y_val</span> <span class="o">=</span> <span class="s2">&quot;EstimatedTotalIntraCranialVol&quot;</span>   <span class="c1"># outcome: eTIV in mm^3</span>
+<span class="n">y_scale</span> <span class="o">=</span> <span class="mf">1e-5</span>                       <span class="c1"># rescaling, as in the paper (see below)</span>
+<span class="n">reference_label</span> <span class="o">=</span> <span class="s2">&quot;CN&quot;</span>               <span class="c1"># set to the label your data uses</span>
+                                     <span class="c1"># for the healthy group</span>
+<span class="n">x_vals</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">,</span> <span class="s2">&quot;site&quot;</span><span class="p">]</span>
+<span class="n">family</span> <span class="o">=</span> <span class="s2">&quot;SHASH&quot;</span>
+<span class="n">calibration_size</span> <span class="o">=</span> <span class="mf">0.2</span>               <span class="c1"># fraction of each new site&#39;s healthy</span>
+                                     <span class="c1"># individuals, as in the paper</span>
+<span class="n">transfer_cycles</span> <span class="o">=</span> <span class="mi">200</span>                <span class="c1"># RS cycles of the adjustment model,</span>
+                                     <span class="c1"># as in the paper</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="n">out_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">read_etiv</span><span class="p">(</span><span class="n">subject_dir</span><span class="p">):</span>
+    <span class="n">stats_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">subject_dir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;stats&quot;</span> <span class="o">/</span> <span class="s2">&quot;aseg.stats&quot;</span>
+    <span class="k">with</span> <span class="n">stats_file</span><span class="o">.</span><span class="n">open</span><span class="p">()</span> <span class="k">as</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;# Measure &quot;</span><span class="p">):</span>
+                <span class="n">fields</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">([</span><span class="n">line</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">&quot;# Measure &quot;</span><span class="p">):]]))</span>
+                <span class="k">if</span> <span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="n">y_val</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;eTIV not found in </span><span class="si">{</span><span class="n">stats_file</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Record the software versions next to the results. GAMLSS fits can change between package versions, so this record is part of the result. Also note the wrapper’s release tag or commit (<a class="reference external" href="https://github.com/NormGAMLSS/NormGAMLSS">NormGAMLSS repository</a>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">versions</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;python&quot;</span><span class="p">:</span> <span class="n">platform</span><span class="o">.</span><span class="n">python_version</span><span class="p">(),</span>
+    <span class="s2">&quot;R&quot;</span><span class="p">:</span> <span class="n">ro</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s2">&quot;R.version.string&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
+    <span class="s2">&quot;rpy2&quot;</span><span class="p">:</span> <span class="n">version</span><span class="p">(</span><span class="s2">&quot;rpy2&quot;</span><span class="p">),</span>
+    <span class="s2">&quot;gamlss (R)&quot;</span><span class="p">:</span> <span class="n">ro</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;as.character(packageVersion(&quot;gamlss&quot;))&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
+    <span class="s2">&quot;gamlss.dist (R)&quot;</span><span class="p">:</span> <span class="n">ro</span><span class="o">.</span><span class="n">r</span><span class="p">(</span><span class="s1">&#39;as.character(packageVersion(&quot;gamlss.dist&quot;))&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
+    <span class="s2">&quot;wrapper&quot;</span><span class="p">:</span> <span class="n">version</span><span class="p">(</span><span class="s2">&quot;normgamlss&quot;</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">versions</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;version&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;software_versions.csv&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Then read the prepared tables, rename their columns to the names used below, and retain the identifiers alongside the model inputs. The new-site table also keeps its diagnosis column, which the transfer in Steps 10 and 11 needs. The checks below detect incomplete inputs rather than implement a quality-control or diagnostic-selection policy.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">load_prepared_table</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">extra_columns</span><span class="o">=</span><span class="p">()):</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">data_dir</span> <span class="o">/</span> <span class="n">filename</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+    <span class="k">if</span> <span class="n">y_val</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+        <span class="n">data</span><span class="p">[</span><span class="n">y_val</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">freesurfer_dir</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">read_etiv</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[[</span><span class="s2">&quot;subject_id&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="o">*</span><span class="n">extra_columns</span><span class="p">]]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">assert</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">any</span><span class="p">()</span><span class="o">.</span><span class="n">any</span><span class="p">(),</span> <span class="s2">&quot;Incomplete model inputs&quot;</span>
+    <span class="k">assert</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;subject_id&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">is_unique</span><span class="p">,</span> <span class="s2">&quot;Use a grouped split&quot;</span>
+
+    <span class="n">data</span><span class="p">[</span><span class="s2">&quot;age&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;age&quot;</span><span class="p">])</span>
+    <span class="n">data</span><span class="p">[</span><span class="n">y_val</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">y_val</span><span class="p">])</span>
+    <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">data</span><span class="p">[[</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">y_val</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="k">assert</span> <span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">y_val</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="n">data</span><span class="p">[</span><span class="n">y_val</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">y_val</span><span class="p">]</span> <span class="o">*</span> <span class="n">y_scale</span>
+
+    <span class="n">data</span><span class="p">[</span><span class="s2">&quot;sex&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;sex&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+    <span class="n">data</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">data</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">reference</span> <span class="o">=</span> <span class="n">load_prepared_table</span><span class="p">(</span><span class="n">reference_file</span><span class="p">)</span>
+<span class="n">external</span> <span class="o">=</span> <span class="n">load_prepared_table</span><span class="p">(</span><span class="n">new_site_file</span><span class="p">,</span> <span class="n">extra_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;diagnosis&quot;</span><span class="p">])</span>
+<span class="k">assert</span> <span class="ow">not</span> <span class="nb">set</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">subject_id</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">external</span><span class="o">.</span><span class="n">subject_id</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The outcome is rescaled by 10<sup>−5</sup> (eTIV in units of 10<sup>5</sup> mm<sup>3</sup>), as in the paper. The rescaling is required: with eTIV in mm<sup>3</sup> (values around 1.5 × 10<sup>6</sup>), the site random intercepts estimated by <code class="docutils literal notranslate"><span class="pre">re()</span></code> collapse to zero without any warning, so the model silently ignores site differences. Model-scale outputs (predicted parameters, centiles) are in units of 10<sup>5</sup> mm<sup>3</sup>; divide by <code class="docutils literal notranslate"><span class="pre">y_scale</span></code> to return to mm<sup>3</sup>. Percentiles and z-scores do not depend on the unit.</p>
+<p>The site labels are used in saved adjustment-model names (Step 10). For a portable example, assign self-set identifiers while retaining the original labels. This mapping must be reused when applying the saved reference model, so that site coding is consistent in training and prediction.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">labels</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">site</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">external</span><span class="o">.</span><span class="n">site</span><span class="p">))</span>
+<span class="n">site_codes</span> <span class="o">=</span> <span class="p">{</span><span class="n">label</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;s</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">04d</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">labels</span><span class="p">)}</span>
+<span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">external</span><span class="p">):</span>
+    <span class="n">data</span><span class="p">[</span><span class="s2">&quot;site_label&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">]</span>
+    <span class="n">data</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">site_codes</span><span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;site_label&quot;</span><span class="p">:</span> <span class="n">labels</span><span class="p">,</span>
+              <span class="s2">&quot;site&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">site_codes</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">]})</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+    <span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;site_codes.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>Step 2. Separate fitting, evaluation, and external data</strong></p>
+<p>In this example, we reserve 20% of the prepared reference data within each site for evaluation on known sites. The other 80% supplies the fitting data for all candidate models. The external table remains separate and will be used for transfer. The proportions are illustrative and are not a requirement of the code.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fit_data</span> <span class="o">=</span> <span class="n">reference</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;site&quot;</span><span class="p">,</span> <span class="n">group_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span>
+    <span class="n">frac</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">known_test</span> <span class="o">=</span> <span class="n">reference</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">fit_data</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+<span class="n">fit_data</span> <span class="o">=</span> <span class="n">fit_data</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">known_test</span> <span class="o">=</span> <span class="n">known_test</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">known_test</span><span class="o">.</span><span class="n">site</span><span class="p">)</span> <span class="o">==</span> <span class="nb">set</span><span class="p">(</span><span class="n">fit_data</span><span class="o">.</span><span class="n">site</span><span class="p">)</span>
+<span class="k">assert</span> <span class="ow">not</span> <span class="nb">set</span><span class="p">(</span><span class="n">fit_data</span><span class="o">.</span><span class="n">subject_id</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">known_test</span><span class="o">.</span><span class="n">subject_id</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;fit&quot;</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;known_test&quot;</span><span class="p">,</span> <span class="n">known_test</span><span class="p">)]:</span>
+    <span class="n">data</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_data.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Ensure that each site has sufficient observations for fitting and held-out evaluation. Additionally, the evaluation individuals’ age and sex distributions should be represented in the fitting data. During the final evaluation, do not use the held-out scores to repeatedly tune the reference model. A separate validation subset can be used when more extensive model selection is necessary.</p>
+<p><strong>Step 3. Specify the distributional model</strong></p>
+<p>For individual <em>i</em> with rescaled outcome <em>Y</em><sub><em>i</em></sub> (eTIV in units of 10<sup>5</sup> mm<sup>3</sup>), define the conditional reference distribution as</p>
+<p><em>Y</em><sub><em>i</em></sub> ∣ <em><strong>x</strong></em><sub><em>i</em></sub>, <em>s</em><sub><em>i</em></sub> ∼ SHASH(<em>μ</em><sub><em>i</em></sub>, <em>σ</em><sub><em>i</em></sub>, <em>ν</em><sub><em>i</em></sub>, <em>τ</em><sub><em>i</em></sub>). (1)</p>
+<p>The specification has smooth age effects on location and, optionally, scale; a categorical sex effect on location; and site random intercepts on location and scale. Its link-scale structure is</p>
+<p><em>μ</em><sub><em>i</em></sub> = <em>β</em><sub><em>μ</em>,0</sub> + <em>f</em><sub><em>μ</em></sub>(age<sub><em>i</em></sub>) + <em><strong>x</strong></em><sub>sex,<em>i</em></sub><sup>T</sup><em><strong>β</strong></em><sub><em>μ</em></sub> + <em>b</em><sub><em>μ</em>,<em>s</em>(<em>i</em>)</sub>, (2)</p>
+<p>log <em>σ</em><sub><em>i</em></sub> = <em>β</em><sub><em>σ</em>,0</sub> + <em>f</em><sub><em>σ</em></sub>(age<sub><em>i</em></sub>) + <em>b</em><sub><em>σ</em>,<em>s</em>(<em>i</em>)</sub>, (3)</p>
+<p>log <em>ν</em><sub><em>i</em></sub> = <em>β</em><sub><em>ν</em>,0</sub>,  log <em>τ</em><sub><em>i</em></sub> = <em>β</em><sub><em>τ</em>,0</sub>. (4)</p>
+<p>Here <code class="docutils literal notranslate"><span class="pre">pb(age)</span></code> denotes a penalized spline and <code class="docutils literal notranslate"><span class="pre">re(random=~1|site)</span></code> specifies a random intercept. The simpler candidate omits <em>f</em><sub><em>σ</em></sub>. This example uses R’s <code class="docutils literal notranslate"><span class="pre">SHASH</span></code>, whose default links are identity for <em>μ</em> and log for <em>σ</em>, <em>ν</em>, and <em>τ</em>. Its shape parameters govern the left and right tails. The specified distribution determines the available parameterization (R package gamlss.dist, https://cran.r-project.org/package=gamlss.dist; see <code class="docutils literal notranslate"><span class="pre">SHASH</span></code> in its reference manual).</p>
+<p><strong>Step 4. Fit and compare candidate models</strong></p>
+<p>The wrapper accepts a GAMLSS model specification, written in R, through the method <code class="docutils literal notranslate"><span class="pre">fit</span></code>. The symbols <code class="docutils literal notranslate"><span class="pre">model</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code> in this specification are replaced by the model name and selected outcome. The following factory creates uniquely named models for the two candidate scale formulas.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">make_candidate</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">sigma_formula</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit_candidate</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+        <span class="n">candidate</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="p">(</span><span class="n">model_name</span><span class="p">,</span> <span class="n">x_vals</span><span class="p">,</span> <span class="n">y_val</span><span class="p">)</span>
+        <span class="n">candidate</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">r_code</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">            model &lt;- gamlss(</span>
+<span class="s2">                y ~ pb(age) + as.factor(sex) + re(random=~1|site),</span>
+<span class="s2">                sigma.formula = </span><span class="si">{</span><span class="n">sigma_formula</span><span class="si">}</span><span class="s2">,</span>
+<span class="s2">                nu.formula = ~ 1,</span>
+<span class="s2">                tau.formula = ~ 1,</span>
+<span class="s2">                family = </span><span class="si">{</span><span class="n">family</span><span class="si">}</span><span class="s2">(),</span>
+<span class="s2">                method = RS(50)</span>
+<span class="s2">            )</span>
+<span class="s2">        &quot;&quot;&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">candidate</span>
+    <span class="k">return</span> <span class="n">fit_candidate</span>
+
+<span class="n">site_scale</span> <span class="o">=</span> <span class="n">make_candidate</span><span class="p">(</span><span class="s2">&quot;etiv_site_scale&quot;</span><span class="p">,</span> <span class="s2">&quot;~ re(random=~1|site)&quot;</span><span class="p">)</span>
+<span class="n">age_scale</span> <span class="o">=</span> <span class="n">make_candidate</span><span class="p">(</span><span class="s2">&quot;etiv_age_scale&quot;</span><span class="p">,</span> <span class="s2">&quot;~ pb(age) + re(random=~1|site)&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Then, compare the candidates on the same fitting observations and save both models. Use convergence and diagnostic scores as prerequisites for the model selection (if no candidate converges, see Troubleshooting). In this example, the converged candidate with the lowest AIC is selected; BIC is also retained. The wrapper offers such diagnostic scores by default.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">comparison</span><span class="p">,</span> <span class="n">summary</span> <span class="o">=</span> <span class="n">compare_models_and_save</span><span class="p">(</span>
+    <span class="n">site_scale</span><span class="p">,</span> <span class="n">age_scale</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">fit_data</span><span class="p">,</span> <span class="n">save_models</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">save_dir</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">comparison</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;candidate_models.csv&quot;</span><span class="p">)</span>
+<span class="n">eligible</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">comparison</span><span class="p">[</span><span class="s2">&quot;Converged&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="kc">True</span><span class="p">)]</span>
+<span class="n">eligible</span> <span class="o">=</span> <span class="n">eligible</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;AIC&quot;</span><span class="p">,</span> <span class="s2">&quot;BIC&quot;</span><span class="p">])</span>
+<span class="k">if</span> <span class="n">eligible</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;No converged candidate model&quot;</span><span class="p">)</span>
+<span class="n">selected_name</span> <span class="o">=</span> <span class="n">eligible</span><span class="p">[</span><span class="s2">&quot;AIC&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">idxmin</span><span class="p">()</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">selected_name</span><span class="si">}</span><span class="s2">.rds&quot;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>Step 5. Inspect the fitted reference model</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">plot_diagnostics</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Use the diagnostic plots to compare normalized quantile residuals against the fitted values and observation order, their density, and their normal Q–Q plot. Under an adequate continuous reference model, these residuals should be approximately standard normal without systematic covariate-dependent patterns. Tails are especially relevant when interpreting extreme centiles. If the fitted distribution is inadequate, revise the candidate specification using fitting or validation data and document the change. Convergence alone is insufficient.</p>
+<p><strong>Step 6. Obtain individual predictions and deviation scores</strong></p>
+<p>Predict the available distributional parameters on the response scale with <code class="docutils literal notranslate"><span class="pre">transform=True</span></code>. Next, compute the percentile and normalized deviation score of each observed value. For fitted conditional CDF <em>F̂</em><sub><em>i</em></sub>,</p>
+<p><em>p</em><sub><em>i</em></sub> = <em>F̂</em><sub><em>i</em></sub>(<em>y</em><sub><em>i</em></sub>),  <em>z</em><sub><em>i</em></sub> = Φ<sup>−1</sup>(<em>p</em><sub><em>i</em></sub>),  <em>c</em><sub><em>i</em></sub>(<em>q</em>) = <em>F̂</em><sub><em>i</em></sub><sup>−1</sup>(<em>q</em>/100), (5)</p>
+<p>where Φ is the standard normal CDF and <em>c</em><sub><em>i</em></sub>(<em>q</em>) is the <em>q</em><sup>th</sup> centile. Centile positions are reported on the 0–100 scale. For numerical stability, the z-score implementation clips <em>p</em><sub><em>i</em></sub> to [10<sup>−6</sup>, 1 − 10<sup>−6</sup>], so that |<em>z</em><sub><em>i</em></sub>| ≤ 4.753.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">parameters</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_all</span><span class="p">(</span><span class="n">known_test</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">percentiles</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_centile_position</span><span class="p">(</span>
+    <span class="n">known_test</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span>
+<span class="p">)</span>
+<span class="n">z_scores</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">z_score</span><span class="p">(</span><span class="n">known_test</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">)</span>
+
+<span class="n">scores</span> <span class="o">=</span> <span class="n">known_test</span><span class="p">[[</span><span class="s2">&quot;subject_id&quot;</span><span class="p">,</span> <span class="s2">&quot;site_label&quot;</span><span class="p">,</span> <span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">,</span> <span class="n">y_val</span><span class="p">]]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">scores</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">scores</span><span class="p">,</span> <span class="n">parameters</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">scores</span><span class="p">[</span><span class="s2">&quot;percentile&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">percentiles</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+<span class="n">scores</span><span class="p">[</span><span class="s2">&quot;z_score&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">z_scores</span>
+<span class="n">scores</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;known_site_scores.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>Step 7. Evaluate held-out predictions</strong></p>
+<p>The distributional evaluation and point-prediction evaluation provide complementary information (Table 1). The helper below calls both. All individuals in this prepared reference example are explicitly treated as eligible reference individuals. When a held-out sample mixes healthy individuals and patients, pass their status instead. Every row must carry one: a missing status (NaN or None) stops the evaluation with an error, because a missing diagnosis is not a healthy one and counting it as healthy could put patients into the evaluation without notice. Label or remove such rows first, and pass <code class="docutils literal notranslate"><span class="pre">treat_missing_as_healthy=True</span></code> only if a missing status truly means healthy in your data. Set <code class="docutils literal notranslate"><span class="pre">handle_outliers=False</span></code> to obtain the uncensored average log density. Otherwise, the default outlier-handling option replaces selected extreme-observation log densities and changes the interpretation of that score.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_sample</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">adjustment_path</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;affected&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">sample</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)}</span>
+    <span class="k">if</span> <span class="n">adjustment_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">options</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">adjustment_path</span><span class="p">)</span>
+    <span class="n">distribution</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+        <span class="n">sample</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">handle_outliers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span>
+    <span class="p">)</span>
+    <span class="n">point</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate_ml</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+    <span class="n">distribution</span> <span class="o">=</span> <span class="n">distribution</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">Category</span><span class="o">=</span><span class="s2">&quot;Distribution&quot;</span><span class="p">)</span>
+    <span class="n">point</span> <span class="o">=</span> <span class="n">point</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">Category</span><span class="o">=</span><span class="s2">&quot;Point prediction&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">distribution</span><span class="p">,</span> <span class="n">point</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">overall</span> <span class="o">=</span> <span class="n">evaluate_sample</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">known_test</span><span class="p">)</span>
+<span class="n">overall</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;known_site_metrics.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">min_site_n</span> <span class="o">=</span> <span class="mi">10</span>   <span class="c1"># illustrative; see text</span>
+<span class="n">by_site</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span>
+    <span class="n">evaluate_sample</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">sample</span><span class="p">)</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">site</span><span class="o">=</span><span class="n">site</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">sample</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">site</span><span class="p">,</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">known_test</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;site&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">min_site_n</span>
+<span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">by_site</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;known_site_metrics_by_site.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>Table 1. Evaluation outputs and their intended interpretation.</strong> Point metrics use the predicted location parameter; distributional adequacy requires more than accurate point predictions.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Output</p></th>
+<th class="head"><p>Interpretation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Z-score mean, SD</p></td>
+<td><p>Values near 0 and 1 support reference-sample calibration.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Skewness, Kurtosis</p></td>
+<td><p>Summaries of Z-score asymmetry and excess kurtosis; normal-reference targets are 0 and 0.</p></td>
+</tr>
+<tr class="row-even"><td><p>Logarithmic score</p></td>
+<td><p>Mean predictive log density; higher is preferable for the same outcome, units, and evaluation observations.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Normality statistic</p></td>
+<td><p>Shapiro–Wilk or Anderson–Darling statistic depending on sample size; interpret according to the test used. This output is not a <em>P</em> value.</p></td>
+</tr>
+<tr class="row-even"><td><p>MAE, MSE, RMSE, MAPE</p></td>
+<td><p>Error summaries for the wrapper’s <code class="docutils literal notranslate"><span class="pre">mu_pred</span></code> point estimate; smaller is preferable.</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>R</em><sup>2</sup> and mean error</p></td>
+<td><p>Explained point-prediction variation and signed bias. Higher <em>R</em><sup>2</sup> and bias near 0 are desirable.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Then, assess site-specific calibration as well as the pooled summaries. Distributional evaluation requires enough held-out observations to estimate the reported statistics; small-site summaries, especially tail estimates, can be unstable otherwise. The code therefore skips sites with fewer than <code class="docutils literal notranslate"><span class="pre">min_site_n</span></code> held-out individuals. Below three individuals the normality test fails with an error, and below four the kurtosis is undefined; the threshold of ten is an illustrative choice. A combined <code class="docutils literal notranslate"><span class="pre">evaluate_detailed</span></code> interface is available in case a single table including information criteria is preferred. The information criteria also describe the fitted model, not the predictive performance on held-out individuals.</p>
+<p><strong>Step 8. Calculate and plot centile curves</strong></p>
+<p>Now, fix sex and a reference site, vary age within the observed support range, and obtain conditional centiles. We choose the largest fitting site as a reproducible reference site and pass it explicitly. If no site is given, the plotting method holds each covariate that is not on the x-axis at the most frequent value (or, for continuous covariates, the mean) of the data passed for plotting.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">reference_site</span> <span class="o">=</span> <span class="n">fit_data</span><span class="o">.</span><span class="n">site</span><span class="o">.</span><span class="n">value_counts</span><span class="p">()</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+<span class="n">plot_sex</span> <span class="o">=</span> <span class="n">fit_data</span><span class="o">.</span><span class="n">sex</span><span class="o">.</span><span class="n">mode</span><span class="p">()</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">plot_data</span> <span class="o">=</span> <span class="n">known_test</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">known_test</span><span class="o">.</span><span class="n">sex</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="n">plot_sex</span><span class="p">)]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">centile_levels</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">97</span><span class="p">]</span>
+<span class="n">grid</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">&quot;age&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">plot_data</span><span class="o">.</span><span class="n">age</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">plot_data</span><span class="o">.</span><span class="n">age</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mi">200</span><span class="p">),</span>
+    <span class="s2">&quot;sex&quot;</span><span class="p">:</span> <span class="n">plot_sex</span><span class="p">,</span> <span class="s2">&quot;site&quot;</span><span class="p">:</span> <span class="n">reference_site</span><span class="p">,</span>
+<span class="p">})</span>
+<span class="n">curves</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">centiles</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">centiles</span><span class="o">=</span><span class="n">centile_levels</span><span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">grid</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">curves</span><span class="p">)</span> <span class="o">/</span> <span class="n">y_scale</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span>
+        <span class="sa">f</span><span class="s2">&quot;centile_</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">_mm3&quot;</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centile_levels</span>
+    <span class="p">])],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;reference_centiles.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The wrapper can plot observations from known sites alongside the reference-site curves. Setting <code class="docutils literal notranslate"><span class="pre">site_correction=True</span></code> moves each observation from its own site to the reference site, using the site random effects of every distribution parameter. When site enters only the location parameter with an identity link, as in the paper’s model, this is a shift by the difference between the two site intercepts. When site also enters the scale, as in this example, each observation keeps its centile and is placed at that centile of the reference site’s distribution; this needs each individual’s predicted distribution, so <code class="docutils literal notranslate"><span class="pre">create_site_adjusted_data</span></code> is given the fitting table (<code class="docutils literal notranslate"><span class="pre">model_train_data</span></code>) when it is applied to other data. This correction is only for plotting and therefore separate from the scores calculated above and from transfer to new sites.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">adjusted</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">create_site_adjusted_data</span><span class="p">(</span>
+    <span class="n">plot_data</span><span class="p">,</span> <span class="n">reference_site</span><span class="o">=</span><span class="n">reference_site</span><span class="p">,</span> <span class="n">model_train_data</span><span class="o">=</span><span class="n">fit_data</span><span class="p">)</span>
+<span class="n">adjusted</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;site_adjusted_plot_data.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">plot_centiles</span><span class="p">(</span>
+    <span class="n">plot_data</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">centiles</span><span class="o">=</span><span class="n">centile_levels</span><span class="p">,</span>
+    <span class="n">additional_global_vars</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;sex&quot;</span><span class="p">:</span> <span class="n">plot_sex</span><span class="p">,</span> <span class="s2">&quot;site&quot;</span><span class="p">:</span> <span class="n">reference_site</span><span class="p">},</span>
+    <span class="n">plot_all_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">site_correction</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">save_image</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">),</span> <span class="n">file_name</span><span class="o">=</span><span class="s2">&quot;reference_centiles&quot;</span>
+<span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">plot_z_scores</span><span class="p">(</span>
+    <span class="n">known_test</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span>
+    <span class="n">save_image</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">),</span> <span class="n">file_name</span><span class="o">=</span><span class="s2">&quot;known_site_z_scores&quot;</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The correction uses random site effects (<code class="docutils literal notranslate"><span class="pre">re()</span></code>); a site entered as a fixed factor is not corrected, and the method then warns and returns the unadjusted outcome. Additionally, retain the original outcome column for statistical scoring. The plotted curves refer to the declared sex and site, and their y-axis is on the model scale (10<sup>5</sup> mm<sup>3</sup>).</p>
+<p><strong>Step 9. Save and reuse the reference model</strong></p>
+<p>Save the selected model and retain its exact fitting data, site-code mapping, family, and covariate definitions. The wrapper’s prediction methods require the fitting table as well as the saved R model; a data-free copy for sharing, written with <code class="docutils literal notranslate"><span class="pre">export_slim</span></code>, predicts without it but does not support the diagnostics. Use the <code class="docutils literal notranslate"><span class="pre">load_model</span></code> method to restore it. <code class="docutils literal notranslate"><span class="pre">load_model</span></code> recovers the model name and the predictors from the saved R object, reading the predictors from the formulas of all four distribution parameters.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">reference_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;reference_model.rds&quot;</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="n">reference_path</span><span class="p">)</span>
+<span class="k">del</span> <span class="n">model</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">Gamlss</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="n">reference_path</span><span class="p">)</span>
+<span class="n">reloaded</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_all</span><span class="p">(</span><span class="n">known_test</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">parameters</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">reloaded</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+</pre></div>
+</div>
+<p><strong>Step 10. Calibrate the model for unseen sites</strong></p>
+<p>The new sites are not part of the reference model. Site transfer keeps the reference model unchanged and calibrates it to each new site with a small sample of that site’s healthy individuals. Their observations are first predicted as if they came from a <em>proxy</em> site, i.e. a site of the fitting data. A small adjustment model, with the reference predictions as offsets, then estimates one intercept per distribution parameter (<em>μ</em>, <em>σ</em>, <em>ν</em>, <em>τ</em> by default) on the link scale. Because site enters the reference model only through random intercepts, these intercepts absorb the proxy site’s own offset, and the proxy is therefore a placeholder. This holds only when every parameter that carries a site effect is adjusted. In the example, site enters <em>μ</em> and <em>σ</em> (in the paper’s model, <em>μ</em> only); the default adjusts all four parameters, but with <code class="docutils literal notranslate"><span class="pre">params_to_adjust=['mu']</span></code> the proxy’s <em>σ</em> offset would remain and the results would depend on the proxy. Here the reference site of Step 8 is used.</p>
+<p>Only healthy individuals may enter the calibration sample. The diagnosis is therefore mapped to the status labels of the wrapper: <code class="docutils literal notranslate"><span class="pre">reference_label</span></code> becomes <code class="docutils literal notranslate"><span class="pre">'control'</span></code>, and every other diagnosis keeps its own label. The wrapper accepts as healthy only the text label <code class="docutils literal notranslate"><span class="pre">'None'</span></code>, a whole label of <code class="docutils literal notranslate"><span class="pre">'healthy'</span></code>, <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">control(s)'</span></code>, or <code class="docutils literal notranslate"><span class="pre">'control(s)'</span></code> (any case), or a binary status (0 = healthy, 1 = patient). Every other label counts as affected, and labels that only resemble a control label (e.g. <code class="docutils literal notranslate"><span class="pre">'healthy</span> <span class="pre">subject'</span></code>) stop the transfer with an error. Missing status also stops it, as it does in the evaluation and plotting methods (Steps 7 and 8). Note that <code class="docutils literal notranslate"><span class="pre">pd.read_csv</span></code> reads the text <code class="docutils literal notranslate"><span class="pre">None</span></code> as a missing value by default, so data that use <code class="docutils literal notranslate"><span class="pre">'None'</span></code> for healthy individuals must either be read with <code class="docutils literal notranslate"><span class="pre">keep_default_na=False,</span> <span class="pre">na_values=['']</span></code>, so that empty cells stay missing, or, preferably, be mapped through <code class="docutils literal notranslate"><span class="pre">reference_label</span></code> as in the code.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">external</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">external</span><span class="p">[</span><span class="s2">&quot;diagnosis&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+    <span class="n">external</span><span class="p">[</span><span class="s2">&quot;diagnosis&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">ne</span><span class="p">(</span><span class="n">reference_label</span><span class="p">),</span> <span class="s2">&quot;control&quot;</span><span class="p">)</span>
+<span class="n">new_sites</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">external</span><span class="o">.</span><span class="n">site</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">fit_data</span><span class="o">.</span><span class="n">site</span><span class="p">))</span>
+<span class="n">proxy_site</span> <span class="o">=</span> <span class="n">reference_site</span>
+<span class="n">transfer</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">site</span> <span class="ow">in</span> <span class="n">new_sites</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">site_transfer</span><span class="p">(</span>
+        <span class="n">reference_path</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">external</span><span class="p">,</span> <span class="n">new_site</span><span class="o">=</span><span class="n">site</span><span class="p">,</span>
+        <span class="n">selected_site</span><span class="o">=</span><span class="n">proxy_site</span><span class="p">,</span> <span class="n">sample_size</span><span class="o">=</span><span class="n">calibration_size</span><span class="p">,</span>
+        <span class="n">y_val</span><span class="o">=</span><span class="n">y_val</span><span class="p">,</span> <span class="n">x_vals</span><span class="o">=</span><span class="n">x_vals</span><span class="p">,</span> <span class="n">save_folder</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;transfer&quot;</span><span class="p">),</span>
+        <span class="n">affected</span><span class="o">=</span><span class="n">external</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">],</span> <span class="n">sampling_strategy</span><span class="o">=</span><span class="s2">&quot;stratified_age&quot;</span><span class="p">,</span>
+        <span class="n">iterations</span><span class="o">=</span><span class="n">transfer_cycles</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">site</span><span class="si">}</span><span class="s2">: adjustment model not converged in &quot;</span>
+              <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">transfer_cycles</span><span class="si">}</span><span class="s2"> cycles; raise the limit, refit &quot;</span>
+              <span class="s2">&quot;and compare the two fits (see Troubleshooting)&quot;</span><span class="p">)</span>
+    <span class="n">transfer</span><span class="p">[</span><span class="n">site</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">gam_refit_model_path</span><span class="p">,</span>
+                      <span class="s2">&quot;calibration&quot;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">train_set_index</span><span class="p">),</span>
+                      <span class="s2">&quot;converged&quot;</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">converged</span><span class="p">}</span>
+
+<span class="n">calibration_rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">transfer</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">t</span><span class="p">[</span><span class="s2">&quot;calibration&quot;</span><span class="p">]]</span>
+<span class="n">external</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">calibration_rows</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;subject_id&quot;</span><span class="p">,</span> <span class="s2">&quot;site_label&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+    <span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;calibration_subjects.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">sample_size</span></code> is a fraction of the site’s healthy individuals if it lies between 0 and 1, and a number of individuals otherwise. As in the paper’s external cohort, the example uses a fraction of 0.2 and up to 200 RS cycles, and a site needed at least 100 individuals. In the paper’s calibration-size sweep, which refits the location intercept only, about 20 calibration individuals sufficed at every site, whereas five helped at only half of them; the example keeps the default four-parameter refit, because its site effect also enters <em>σ</em> (see above). With <code class="docutils literal notranslate"><span class="pre">sampling_strategy=&quot;stratified_age&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">stratified_age_sampling</span></code> cuts the healthy individuals’ ages at quantiles into ten bins of equal count (one per individual when fewer than ten are drawn) and draws the same number from each (the youngest bins take one more when the sample does not divide evenly), with a fixed random seed. Each adjustment model is saved as <code class="docutils literal notranslate"><span class="pre">gam_refit_&lt;site&gt;_&lt;size&gt;.rds</span></code>, where <code class="docutils literal notranslate"><span class="pre">&lt;size&gt;</span></code> is the percentage for a fraction (e.g. <code class="docutils literal notranslate"><span class="pre">20</span></code> for 0.2) or <code class="docutils literal notranslate"><span class="pre">n</span></code> followed by the number of calibration individuals (e.g. <code class="docutils literal notranslate"><span class="pre">n20</span></code>). The adjustment model is needed, together with the reference model and the fitting table, whenever individuals of that site are scored. If an adjustment model has not converged, fit it again with the same sampling settings and a higher limit, for example 500 cycles, and save the refit to a separate <code class="docutils literal notranslate"><span class="pre">save_folder</span></code> so that both fits are kept. Some fits approach their optimum only slowly. If convergence is still not reached, compare the coefficients and z-scores of the two fits, and use the model only when they no longer differ materially (see Troubleshooting). The <code class="docutils literal notranslate"><span class="pre">converged</span></code> entry of <code class="docutils literal notranslate"><span class="pre">transfer</span></code> marks the sites that need this check before they are scored in Step 11.</p>
+<p><strong>Step 11. Score and evaluate held-out external individuals</strong></p>
+<p>Evaluate the transfer only on individuals who were not used for calibration. The reference model knows only the fitting sites, so the site of the held-out individuals is set to the proxy site before scoring; the adjustment model then replaces the proxy’s offsets with those of the new site. Without the adjustment (<code class="docutils literal notranslate"><span class="pre">proxy</span> <span class="pre">only</span></code>), the scores show how far the new site deviates from the proxy, which is the baseline the transfer should improve on.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">held_out</span> <span class="o">=</span> <span class="n">external</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">calibration_rows</span><span class="p">)</span>
+<span class="n">external_scores</span><span class="p">,</span> <span class="n">external_metrics</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">site</span> <span class="ow">in</span> <span class="n">new_sites</span><span class="p">:</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">transfer</span><span class="p">[</span><span class="n">site</span><span class="p">][</span><span class="s2">&quot;path&quot;</span><span class="p">]</span>
+    <span class="n">sample</span> <span class="o">=</span> <span class="n">held_out</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">held_out</span><span class="o">.</span><span class="n">site</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="n">site</span><span class="p">)]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">sample</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy_site</span>
+    <span class="n">percentiles</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_centile_position</span><span class="p">(</span>
+        <span class="n">sample</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;individual&quot;</span><span class="p">,</span>
+        <span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">external_scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sample</span><span class="p">[[</span>
+        <span class="s2">&quot;subject_id&quot;</span><span class="p">,</span> <span class="s2">&quot;site_label&quot;</span><span class="p">,</span> <span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">,</span> <span class="s2">&quot;diagnosis&quot;</span><span class="p">,</span> <span class="n">y_val</span>
+    <span class="p">]]</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span>
+        <span class="n">z_proxy_only</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">z_score</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">),</span>
+        <span class="n">z_transfer</span><span class="o">=</span><span class="n">z_score_transfer</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">sample</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">),</span>
+        <span class="n">percentile_transfer</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">percentiles</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()))</span>
+
+    <span class="n">controls</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">sample</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="s2">&quot;control&quot;</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">method</span><span class="p">,</span> <span class="n">adjustment</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;proxy only&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;transfer&quot;</span><span class="p">,</span> <span class="n">path</span><span class="p">)]:</span>
+        <span class="n">external_metrics</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">evaluate_sample</span><span class="p">(</span>
+            <span class="n">model</span><span class="p">,</span> <span class="n">controls</span><span class="p">,</span> <span class="n">adjustment_path</span><span class="o">=</span><span class="n">adjustment</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">site_label</span><span class="o">=</span><span class="n">controls</span><span class="o">.</span><span class="n">site_label</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span>
+                 <span class="n">n</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">controls</span><span class="p">)))</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">plot_z_scores</span><span class="p">(</span>
+        <span class="n">sample</span><span class="p">,</span> <span class="n">fit_data</span><span class="p">,</span> <span class="n">affected</span><span class="o">=</span><span class="n">sample</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">],</span>
+        <span class="n">use_transfer</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">gam_refit_path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span>
+        <span class="n">save_image</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">),</span> <span class="n">file_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;external_z_scores_</span><span class="si">{</span><span class="n">site</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">external_scores</span><span class="p">)</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;external_scores.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">external_metrics</span><span class="p">)</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="s2">&quot;external_metrics.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The calibration is judged on the held-out healthy individuals (Table 1): after transfer, their z-scores should have a mean near 0 and an SD near 1 at every new site, and their tails should match the normal reference. Patients are scored against the transferred norms but are not used to judge the calibration. As in Step 7, sites with few held-out healthy individuals give unstable summaries; the calibration sample is taken from the same healthy individuals, so the site needs enough of them for both. The adjustment is itself estimated from a sample: with about 20 calibration individuals, the held-out mean of a single outcome can differ from 0 by a few tenths for one draw, so judge the calibration across sites or outcomes rather than from one value. Do not tune <code class="docutils literal notranslate"><span class="pre">calibration_size</span></code>, the proxy site, or the adjusted parameters on these held-out scores.</p>
+</section>
+<section id="extending-the-use-case">
+<h2>Extending the use case<a class="headerlink" href="#extending-the-use-case" title="Link to this heading">#</a></h2>
+<p>Each outcome needs its own model, family check, and diagnostics. Rescale every outcome so that its values are of order 1–100, as with the paper’s factors (10 for cortical thickness, 0.01 for subcortical volumes, 10<sup>−5</sup> for intracranial volume), not in the thousands or millions. For many regions, <code class="docutils literal notranslate"><span class="pre">model_utils.run_multiple_formula_models</span></code> fits and compares the same candidate formulas across outcomes in parallel.</p>
+<p>Other families are used by changing <code class="docutils literal notranslate"><span class="pre">family</span></code> in the settings block (e.g. <code class="docutils literal notranslate"><span class="pre">BCT</span></code>, <code class="docutils literal notranslate"><span class="pre">NO</span></code>), which sets the family in the R formula; the scoring and plotting methods always use the fitted model’s own family.</p>
+<p>Additional covariates are added to <code class="docutils literal notranslate"><span class="pre">x_vals</span></code> and to the R formula. Whether a covariate improves the model beyond chance can be tested with <code class="docutils literal notranslate"><span class="pre">model_utils.run_models_with_permutation</span></code>: it compares the AIC and BIC gain from adding the covariate with the gains obtained after randomly permuting the outcome.</p>
+<p>For transfer, <code class="docutils literal notranslate"><span class="pre">params_to_adjust</span></code> restricts the adjustment to some parameters (e.g. <code class="docutils literal notranslate"><span class="pre">['mu']</span></code> for small calibration samples when, as in the paper’s model, site enters only the location), and <code class="docutils literal notranslate"><span class="pre">pin_unadjusted_params=True</span></code> holds the other parameters at the reference model’s values while the adjustment model is fitted. When the new site mixes acquisition settings, <code class="docutils literal notranslate"><span class="pre">adjustment_covariates</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">['field_strength']</span></code>) adds them to the adjustment model, and <code class="docutils literal notranslate"><span class="pre">covariate_params</span></code> chooses the parameters that receive them (all adjusted parameters by default). Every level of such a covariate must be present in the calibration sample, and the same columns must be passed again whenever this site is scored. <code class="docutils literal notranslate"><span class="pre">multisite_transfer</span></code> runs Step 10 for several sites at once; it saves the adjustment models in <code class="docutils literal notranslate"><span class="pre">&lt;save_folder&gt;/adjustment_models/</span></code> and returns, for each site, the same information as <code class="docutils literal notranslate"><span class="pre">site_transfer</span></code> (model path, calibration individuals, convergence). The file names give only the site and the calibration size, so runs with other settings (e.g. another proxy site or other adjusted parameters) need their own <code class="docutils literal notranslate"><span class="pre">save_folder</span></code>.</p>
+<p>For further plots, <code class="docutils literal notranslate"><span class="pre">plot_continuous_centiles</span></code> splits the curves by discrete or continuous covariates and shades the estimation uncertainty beyond the outermost centiles.</p>
+</section>
+<section id="expected-outputs">
+<h2>Expected outputs<a class="headerlink" href="#expected-outputs" title="Link to this heading">#</a></h2>
+<p>All files are written to <code class="docutils literal notranslate"><span class="pre">out_dir</span></code> (Table 2); model-scale values are in units of 10<sup>5</sup> mm<sup>3</sup> unless marked <code class="docutils literal notranslate"><span class="pre">_mm3</span></code>.</p>
+<p><strong>Table 2. Files written by the protocol.</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Content</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">software_versions.csv</span></code></p></td>
+<td><p>Python, R, rpy2, R gamlss and gamlss.dist, and wrapper versions (Step 1).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">site_codes.csv</span></code></p></td>
+<td><p>Original site labels and the codes used in the models (Step 1).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fit_data.csv</span></code><br><code class="docutils literal notranslate"><span class="pre">known_test_data.csv</span></code></p></td>
+<td><p>The fitting and known-site evaluation splits (Step 2).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">etiv_site_scale.rds</span></code><br><code class="docutils literal notranslate"><span class="pre">etiv_age_scale.rds</span></code><br><code class="docutils literal notranslate"><span class="pre">candidate_models.csv</span></code></p></td>
+<td><p>The candidate models and their AIC, BIC, and convergence (Step 4).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">known_site_scores.csv</span></code></p></td>
+<td><p>Predicted parameters, percentile, and z-score per held-out individual (Step 6).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">known_site_metrics.csv</span></code><br><code class="docutils literal notranslate"><span class="pre">known_site_metrics_by_site.csv</span></code></p></td>
+<td><p>Pooled and per-site evaluation (Step 7).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reference_centiles.csv</span></code><br><code class="docutils literal notranslate"><span class="pre">reference_centiles.png</span></code><br><code class="docutils literal notranslate"><span class="pre">site_adjusted_plot_data.csv</span></code><br><code class="docutils literal notranslate"><span class="pre">known_site_z_scores_*.png</span></code></p></td>
+<td><p>Centile curves in mm<sup>3</sup> and the plots (Step 8).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reference_model.rds</span></code></p></td>
+<td><p>The selected reference model (Step 9).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transfer/gam_refit_&lt;site&gt;_&lt;size&gt;.rds</span></code><br><code class="docutils literal notranslate"><span class="pre">calibration_subjects.csv</span></code></p></td>
+<td><p>One adjustment model per new site (<code class="docutils literal notranslate"><span class="pre">&lt;size&gt;</span></code>: the percentage for a fraction, e.g. <code class="docutils literal notranslate"><span class="pre">20</span></code> for 0.2, or <code class="docutils literal notranslate"><span class="pre">n</span></code> followed by the number of calibration individuals, e.g. <code class="docutils literal notranslate"><span class="pre">n20</span></code>) and the individuals used to fit it (Step 10).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">external_scores.csv</span></code><br><code class="docutils literal notranslate"><span class="pre">external_metrics.csv</span></code><br><code class="docutils literal notranslate"><span class="pre">external_z_scores_&lt;site&gt;_*.png</span></code></p></td>
+<td><p>Held-out external z-scores with and without transfer, the evaluation of the healthy individuals, and the plots (Step 11).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">#</a></h2>
+<p>Common problems and their solutions are listed in Table 3.</p>
+<p><strong>Table 3. Troubleshooting.</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Problem</p></th>
+<th class="head"><p>Cause and solution</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Site random effects are near zero, and <code class="docutils literal notranslate"><span class="pre">site_correction</span></code> hardly moves the points.</p></td>
+<td><p>The outcome values are too large for <code class="docutils literal notranslate"><span class="pre">re()</span></code> (thousands or millions). Rescale the outcome so that its values are of order 1–100 (Step 1).</p></td>
+</tr>
+<tr class="row-odd"><td><p>A candidate model does not converge.</p></td>
+<td><p>Increase the number of cycles (e.g. <code class="docutils literal notranslate"><span class="pre">RS(100)</span></code>), use <code class="docutils literal notranslate"><span class="pre">method=mixed(10,</span> <span class="pre">50)</span></code>, or simplify the <em>σ</em> formula. Prefer a converged candidate. If none converges even with a higher limit, the example code stops; select a candidate by hand, and only once its fit has stopped changing as the limit rises.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Error</span> <span class="pre">in</span> <span class="pre">shapiro.test(z_scores)</span> <span class="pre">:</span> <span class="pre">sample</span> <span class="pre">size</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">between</span> <span class="pre">3</span> <span class="pre">and</span> <span class="pre">5000</span></code></p></td>
+<td><p>Fewer than three individuals in an evaluated group. Skip or pool small sites (Step 7).</p></td>
+</tr>
+<tr class="row-odd"><td><p>NaN z-scores, percentiles or centiles with the warning <code class="docutils literal notranslate"><span class="pre">row(s)</span> <span class="pre">have</span> <span class="pre">no</span> <span class="pre">prediction</span> <span class="pre">(e.g.</span> <span class="pre">unseen</span> <span class="pre">site,</span> <span class="pre">missing</span> <span class="pre">input)</span></code>, or <code class="docutils literal notranslate"><span class="pre">evaluate:</span> <span class="pre">no</span> <span class="pre">healthy</span> <span class="pre">subject</span> <span class="pre">has</span> <span class="pre">a</span> <span class="pre">z-score</span></code>, when scoring external individuals</p></td>
+<td><p>The site of the individuals is not a fitting site. Set it to the proxy site and use the adjustment model (Step 11).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Unclear</span> <span class="pre">affected-status</span> <span class="pre">label(s)</span></code></p></td>
+<td><p>A status label resembles a control label but is not one. Rename it as the message describes (Step 10).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">missing</span> <span class="pre">(NaN)</span> <span class="pre">affected</span> <span class="pre">status</span></code> in the transfer</p></td>
+<td><p>Assign every external individual a status; use <code class="docutils literal notranslate"><span class="pre">treat_missing_as_healthy=True</span></code> only if missing status truly means healthy.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">subjects</span> <span class="pre">have</span> <span class="pre">a</span> <span class="pre">missing</span> <span class="pre">affected</span> <span class="pre">status</span> <span class="pre">(NaN</span> <span class="pre">or</span> <span class="pre">None)</span></code> in an evaluation or a plot</p></td>
+<td><p>Give every individual a status or drop the unlabelled rows; use <code class="docutils literal notranslate"><span class="pre">treat_missing_as_healthy=True</span></code> only if missing status truly means healthy (Steps 7 and 8).</p></td>
+</tr>
+<tr class="row-odd"><td><p>The adjustment model does not converge (<code class="docutils literal notranslate"><span class="pre">adjustment</span> <span class="pre">model</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">converge</span> <span class="pre">in</span> <span class="pre">…</span> <span class="pre">RS</span> <span class="pre">cycles</span></code>).</p></td>
+<td><p>The optimum may be reached only gradually, or there may be too few calibration individuals for the parameters adjusted. Refit first with a higher cycle limit (e.g. <code class="docutils literal notranslate"><span class="pre">iterations=500</span></code>, in a separate <code class="docutils literal notranslate"><span class="pre">save_folder</span></code>). If it still fails to converge, check whether the refit changes the coefficients or the resulting z-scores materially; if it does, increase the calibration sample if the site has enough healthy individuals, or adjust fewer parameters (e.g. <code class="docutils literal notranslate"><span class="pre">params_to_adjust=['mu']</span></code>; see Step 10 for when this is appropriate).</p></td>
+</tr>
+<tr class="row-even"><td><p>The transfer stops with <code class="docutils literal notranslate"><span class="pre">sample_size</span> <span class="pre">(…)</span> <span class="pre">exceeds</span> <span class="pre">available</span> <span class="pre">data</span> <span class="pre">(…)</span></code> or <code class="docutils literal notranslate"><span class="pre">…</span> <span class="pre">resolves</span> <span class="pre">to</span> <span class="pre">0</span> <span class="pre">samples</span></code>.</p></td>
+<td><p>The requested calibration sample does not fit the site’s healthy individuals. Request no more individuals than the site has or, for a small fraction, use a larger fraction or an absolute count.</p></td>
+</tr>
+<tr class="row-odd"><td><p>R prints <code class="docutils literal notranslate"><span class="pre">There</span> <span class="pre">is</span> <span class="pre">a</span> <span class="pre">discrepancy</span> <span class="pre">between</span> <span class="pre">the</span> <span class="pre">original</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">re-fit</span> <span class="pre">used</span> <span class="pre">to</span> <span class="pre">achieve</span> <span class="pre">'safe'</span> <span class="pre">predictions</span></code> when predicting for new data.</p></td>
+<td><p>An expected notice from the R function <code class="docutils literal notranslate"><span class="pre">predict.gamlss</span></code> about its refit for new data; it is not an error of the wrapper.</p></td>
+</tr>
+<tr class="row-even"><td><p>R crashes or <code class="docutils literal notranslate"><span class="pre">rpy2</span></code> raises import or segmentation errors.</p></td>
+<td><p>Python, R, and <code class="docutils literal notranslate"><span class="pre">rpy2</span></code> come from different installations. Use the environment supplied with the wrapper (<a class="reference external" href="https://github.com/NormGAMLSS/NormGAMLSS">NormGAMLSS repository</a>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="notebooks/multisite_transfer.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Multisite Model Transfer</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="r_integration_reference.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">R Integration Reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#purpose-and-scope">Purpose and scope</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#procedure">Procedure</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extending-the-use-case">Extending the use case</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#expected-outputs">Expected outputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Nitin Sharma
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

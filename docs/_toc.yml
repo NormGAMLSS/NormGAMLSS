@@ -48,6 +48,10 @@ parts:
   - file: notebooks/deleting_model
   - file: notebooks/multisite_transfer
 
+- caption: Paper Protocol
+  chapters:
+  - file: protocol_v0.2.2
+
 - caption: Reference and Troubleshooting
   chapters:
   - file: r_integration_reference
