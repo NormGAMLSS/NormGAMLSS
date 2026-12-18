@@ -8,9 +8,17 @@ This guide walks you through setting up the NormGAMLSS package and its dependenc
 - **R**: Version 4.1.2 or higher
 - **Operating System**: tested on Linux (macOS and Windows are untested)
 
+## Quick install with pip
+
+```bash
+pip install normgamlss
+```
+
+pip installs only the Python side. R (4.1.2 or newer) and the R package `gamlss` must be installed separately, and they must be the R that `rpy2` uses. For a fresh setup, Method 1 below gives you a matching R, Python and `rpy2` in one step.
+
 ---
 
-## Installation Method 1: Recommended — Conda Environment
+## Installation Method 1: Recommended, Conda Environment
 
 This is the only fully supported installation path. It ensures R, Python, and rpy2 are all compatible and sourced from conda-forge, which prevents the most common class of crashes (version conflicts between system R and Python-bound rpy2).
 
@@ -30,7 +38,7 @@ conda activate gamlss
 
 This installs:
 - Python 3.10
-- rpy2 3.5.11 from conda-forge (pinned to last compatible version — see note below)
+- rpy2 3.5.11 from conda-forge (pinned to the last compatible version; see the note below)
 - R from conda-forge, ensuring compatibility with rpy2
 - All required Python packages (numpy, pandas, scipy, matplotlib, etc.)
 
@@ -42,7 +50,7 @@ This installs:
 python -m pip install -e . --no-deps
 ```
 
-The `--no-deps` flag is important — it prevents pip from overwriting the dependency versions that conda already resolved.
+The `--no-deps` flag is important: it prevents pip from overwriting the dependency versions that conda already resolved.
 
 ### Step 4: Install the R GAMLSS Package
 
@@ -91,7 +99,7 @@ R version 4.x.x (...)
 >
 > Running `pip install -e .` in a shared environment can silently overwrite existing package versions and break other projects. If you are working in an environment used by multiple projects, use Method 1 instead and keep them isolated.
 >
-> If you encounter any issues with this method, switch to **Method 1 — it is the only fully supported path.**
+> If you encounter any issues with this method, switch to **Method 1. It is the only fully supported path.**
 
 ### Step 1: Download the Package
 
@@ -121,7 +129,7 @@ Before installing, confirm your rpy2 version is compatible:
 python -c "import rpy2; print(rpy2.__version__)"
 ```
 
-You should see `3.5.x`. If you have 3.6.x or later, the package may not work correctly — use Method 1 instead.
+You should see `3.5.x`. If you have 3.6.x or later, the package may not work correctly. Use Method 1 instead.
 
 ### Step 4: Install the Package
 
@@ -232,7 +240,7 @@ This error means you have rpy2 3.6.x or later installed. From that version, `pan
 # In your conda environment:
 conda install conda-forge::rpy2=3.5.11
 
-# Or with pip (not recommended — use conda for rpy2):
+# Or with pip (not recommended; use conda for rpy2):
 pip install rpy2==3.5.11
 ```
 
@@ -247,16 +255,16 @@ This occurs in `plot_diagnostics()` when rpy2 has already converted R objects to
 
 ### rpy2 installation fails
 
-**Best solution in all cases: use Method 1 (conda).** Conda installs a pre-built, compatible rpy2 binary alongside R — no compilation needed.
+**Best solution in all cases: use Method 1 (conda).** Conda installs a pre-built, compatible rpy2 binary alongside R, so no compilation is needed.
 
 If you must install via pip:
 
 ```bash
-# Windows — may need Visual Studio build tools first
+# Windows: may need Visual Studio build tools first
 pip install --upgrade setuptools wheel
 pip install rpy2==3.5.11
 
-# macOS — may need Xcode CLI tools first
+# macOS: may need Xcode CLI tools first
 xcode-select --install
 pip install rpy2==3.5.11
 
@@ -332,6 +340,6 @@ set R_LIBS_USER=C:\path\to\R\library
 
 ## Next Steps
 
-1. 📖 [Quick Start Guide](quick_start.md) — a 5-minute end-to-end example
+1. 📖 [Quick Start Guide](quick_start.md): a 5-minute end-to-end example
 2. 📊 [Data Setup and Preprocessing](data_and_setup_theory.md)
 3. 🔧 [Troubleshooting](troubleshooting.md) if you hit issues

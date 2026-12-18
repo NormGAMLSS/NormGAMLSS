@@ -373,7 +373,8 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-1-recommended-conda-environment">Installation Method 1: Recommended — Conda Environment</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-install-with-pip">Quick install with pip</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-1-recommended-conda-environment">Installation Method 1: Recommended, Conda Environment</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-download-the-package">Step 1: Download the Package</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-create-the-conda-environment">Step 2: Create the Conda Environment</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-install-the-package">Step 3: Install the Package</a></li>
@@ -429,9 +430,16 @@ document.write(`
 <li><p><strong>Operating System</strong>: tested on Linux (macOS and Windows are untested)</p></li>
 </ul>
 </section>
+<section id="quick-install-with-pip">
+<h2>Quick install with pip<a class="headerlink" href="#quick-install-with-pip" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>normgamlss
+</pre></div>
+</div>
+<p>pip installs only the Python side. R (4.1.2 or newer) and the R package <code class="docutils literal notranslate"><span class="pre">gamlss</span></code> must be installed separately, and they must be the R that <code class="docutils literal notranslate"><span class="pre">rpy2</span></code> uses. For a fresh setup, Method 1 below gives you a matching R, Python and <code class="docutils literal notranslate"><span class="pre">rpy2</span></code> in one step.</p>
+</section>
 <hr class="docutils" />
 <section id="installation-method-1-recommended-conda-environment">
-<h2>Installation Method 1: Recommended — Conda Environment<a class="headerlink" href="#installation-method-1-recommended-conda-environment" title="Link to this heading">#</a></h2>
+<h2>Installation Method 1: Recommended, Conda Environment<a class="headerlink" href="#installation-method-1-recommended-conda-environment" title="Link to this heading">#</a></h2>
 <p>This is the only fully supported installation path. It ensures R, Python, and rpy2 are all compatible and sourced from conda-forge, which prevents the most common class of crashes (version conflicts between system R and Python-bound rpy2).</p>
 <section id="step-1-download-the-package">
 <h3>Step 1: Download the Package<a class="headerlink" href="#step-1-download-the-package" title="Link to this heading">#</a></h3>
@@ -449,7 +457,7 @@ conda<span class="w"> </span>activate<span class="w"> </span>gamlss
 <p>This installs:</p>
 <ul class="simple">
 <li><p>Python 3.10</p></li>
-<li><p>rpy2 3.5.11 from conda-forge (pinned to last compatible version — see note below)</p></li>
+<li><p>rpy2 3.5.11 from conda-forge (pinned to the last compatible version; see the note below)</p></li>
 <li><p>R from conda-forge, ensuring compatibility with rpy2</p></li>
 <li><p>All required Python packages (numpy, pandas, scipy, matplotlib, etc.)</p></li>
 </ul>
@@ -462,7 +470,7 @@ conda<span class="w"> </span>activate<span class="w"> </span>gamlss
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>--no-deps
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> flag is important — it prevents pip from overwriting the dependency versions that conda already resolved.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> flag is important: it prevents pip from overwriting the dependency versions that conda already resolved.</p>
 </section>
 <section id="step-4-install-the-r-gamlss-package">
 <h3>Step 4: Install the R GAMLSS Package<a class="headerlink" href="#step-4-install-the-r-gamlss-package" title="Link to this heading">#</a></h3>
@@ -504,7 +512,7 @@ R version 4.x.x (...)
 <p>This method is intended for users who already have a working Python environment with a compatible rpy2 version installed. It is <strong>not a general-purpose alternative</strong> to Method 1.</p>
 <p><strong>Tested configuration:</strong> Python 3.10, rpy2 3.5.x (the conda environment pins 3.5.11; the package’s test suite ran on 3.5.17), R 4.1.2+. Other combinations are untested and may not work.</p>
 <p>Running <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">.</span></code> in a shared environment can silently overwrite existing package versions and break other projects. If you are working in an environment used by multiple projects, use Method 1 instead and keep them isolated.</p>
-<p>If you encounter any issues with this method, switch to <strong>Method 1 — it is the only fully supported path.</strong></p>
+<p>If you encounter any issues with this method, switch to <strong>Method 1. It is the only fully supported path.</strong></p>
 </div></blockquote>
 <section id="id1">
 <h3>Step 1: Download the Package<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
@@ -532,7 +540,7 @@ your_venv<span class="se">\S</span>cripts<span class="se">\a</span>ctivate
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import rpy2; print(rpy2.__version__)&quot;</span>
 </pre></div>
 </div>
-<p>You should see <code class="docutils literal notranslate"><span class="pre">3.5.x</span></code>. If you have 3.6.x or later, the package may not work correctly — use Method 1 instead.</p>
+<p>You should see <code class="docutils literal notranslate"><span class="pre">3.5.x</span></code>. If you have 3.6.x or later, the package may not work correctly. Use Method 1 instead.</p>
 </section>
 <section id="step-4-install-the-package">
 <h3>Step 4: Install the Package<a class="headerlink" href="#step-4-install-the-package" title="Link to this heading">#</a></h3>
@@ -656,7 +664,7 @@ your_venv<span class="se">\S</span>cripts<span class="se">\a</span>ctivate
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># In your conda environment:</span>
 conda<span class="w"> </span>install<span class="w"> </span>conda-forge::rpy2<span class="o">=</span><span class="m">3</span>.5.11
 
-<span class="c1"># Or with pip (not recommended — use conda for rpy2):</span>
+<span class="c1"># Or with pip (not recommended; use conda for rpy2):</span>
 pip<span class="w"> </span>install<span class="w"> </span><span class="nv">rpy2</span><span class="o">==</span><span class="m">3</span>.5.11
 </pre></div>
 </div>
@@ -672,13 +680,13 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="nv">rpy2<
 </section>
 <section id="rpy2-installation-fails">
 <h3>rpy2 installation fails<a class="headerlink" href="#rpy2-installation-fails" title="Link to this heading">#</a></h3>
-<p><strong>Best solution in all cases: use Method 1 (conda).</strong> Conda installs a pre-built, compatible rpy2 binary alongside R — no compilation needed.</p>
+<p><strong>Best solution in all cases: use Method 1 (conda).</strong> Conda installs a pre-built, compatible rpy2 binary alongside R, so no compilation is needed.</p>
 <p>If you must install via pip:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Windows — may need Visual Studio build tools first</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Windows: may need Visual Studio build tools first</span>
 pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>setuptools<span class="w"> </span>wheel
 pip<span class="w"> </span>install<span class="w"> </span><span class="nv">rpy2</span><span class="o">==</span><span class="m">3</span>.5.11
 
-<span class="c1"># macOS — may need Xcode CLI tools first</span>
+<span class="c1"># macOS: may need Xcode CLI tools first</span>
 xcode-select<span class="w"> </span>--install
 pip<span class="w"> </span>install<span class="w"> </span><span class="nv">rpy2</span><span class="o">==</span><span class="m">3</span>.5.11
 
@@ -752,7 +760,7 @@ brew<span class="w"> </span>install<span class="w"> </span>cairo
 <section id="next-steps">
 <h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
-<li><p>📖 <a class="reference internal" href="quick_start.html"><span class="std std-doc">Quick Start Guide</span></a> — a 5-minute end-to-end example</p></li>
+<li><p>📖 <a class="reference internal" href="quick_start.html"><span class="std std-doc">Quick Start Guide</span></a>: a 5-minute end-to-end example</p></li>
 <li><p>📊 <a class="reference internal" href="data_and_setup_theory.html"><span class="std std-doc">Data Setup and Preprocessing</span></a></p></li>
 <li><p>🔧 <a class="reference internal" href="troubleshooting.html"><span class="std std-doc">Troubleshooting</span></a> if you hit issues</p></li>
 </ol>
@@ -824,7 +832,8 @@ brew<span class="w"> </span>install<span class="w"> </span>cairo
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-1-recommended-conda-environment">Installation Method 1: Recommended — Conda Environment</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-install-with-pip">Quick install with pip</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-method-1-recommended-conda-environment">Installation Method 1: Recommended, Conda Environment</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-download-the-package">Step 1: Download the Package</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-create-the-conda-environment">Step 2: Create the Conda Environment</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-install-the-package">Step 3: Install the Package</a></li>
