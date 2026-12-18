@@ -1,8 +1,8 @@
 ## NormGAMLSS: Normative Modeling in GAMLSS
 
-This package provides Python bindings and high-level utilities for fitting, evaluating, and deploying **Generalized Additive Models for Location, Scale and Shape (GAMLSS)** with a **dedicated focus on normative modeling**.
+Developed by Nitin Sharma at the [Laboratory for Mental Health Mapping (MHM-Lab)](https://mhm-lab.github.io).
 
-The software is an outcome of methodological and applied work at the [Laboratory for Mental Health Mapping (MHM-Lab)](https://mhm-lab.github.io).
+This package provides Python bindings and high-level utilities for fitting, evaluating, and deploying **Generalized Additive Models for Location, Scale and Shape (GAMLSS)** with a **dedicated focus on normative modeling**.
 
 Unlike generic GAMLSS wrappers, this package is **purpose-built for normative modeling workflows**, offering reproducible routines for:
 
