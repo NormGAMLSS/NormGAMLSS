@@ -1,7 +1,7 @@
 # Protocol: fitting, evaluating and transferring a normative model (v0.2.2)
 
 ```{note}
-This is the full protocol of Sharma et al. (2026), [Transferable conditional brain charts link cortico-subcortical structure to Alzheimer's disease progression](https://arxiv.org/abs/2610.21660), for NormGAMLSS release v0.2.2 (`pip install normgamlss==0.2.2`). It is kept unchanged at this address; a later version of the protocol would get its own page. References to "the paper" refer to that article. For the general, step-by-step use of each function, see the tutorial pages, for example [Fitting models](notebooks/fitting_models), [Model evaluation](notebooks/model_evaluation), [Centiles plotting](notebooks/centiles_plotting) and [Multisite transfer](notebooks/multisite_transfer).
+This is the full protocol of Sharma et al. (2026), [Conditional brain charts trace prognostic cortical deviation in mild cognitive impairment to medial temporal atrophy](https://arxiv.org/abs/2610.21660), for NormGAMLSS release v0.2.2 (`pip install normgamlss==0.2.2`). It is kept unchanged at this address; a later version of the protocol would get its own page. References to "the paper" refer to that article. For the general, step-by-step use of each function, see the tutorial pages, for example [Fitting models](notebooks/fitting_models), [Model evaluation](notebooks/model_evaluation), [Centiles plotting](notebooks/centiles_plotting) and [Multisite transfer](notebooks/multisite_transfer).
 ```
 
 ## Purpose and scope
