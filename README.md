@@ -2,6 +2,8 @@
 
 Developed by Nitin Sharma at the [Laboratory for Mental Health Mapping (MHM-Lab)](https://mhm-lab.github.io).
 
+[Website](https://normgamlss.github.io/) | [Documentation](https://normgamlss.github.io/NormGAMLSS/) | [Step-by-step protocol](https://normgamlss.github.io/NormGAMLSS/protocol_v0.2.2.html)
+
 This package provides Python bindings and high-level utilities for fitting, evaluating, and deploying **Generalized Additive Models for Location, Scale and Shape (GAMLSS)** with a **dedicated focus on normative modeling**.
 
 Unlike generic GAMLSS wrappers, this package is **purpose-built for normative modeling workflows**, offering reproducible routines for:
@@ -18,11 +20,13 @@ The framework captures age-dependent, nonlinear, and heteroscedastic population 
 
 If this package is useful in your work, please consider citing:
 
-1. Sharma et al., (2026). [Transferable conditional brain charts link cortico-subcortical structure to Alzheimer's disease progression](https://arxiv.org/abs/2610.21660). arXiv:2610.21660  
-2. Yanwu et al., (2026). [A normative reference for large-scale human brain dynamics across the lifespan](https://www.biorxiv.org/content/10.64898/2026.03.06.710057v1.abstract). bioRxiv  
-3. Yanwu et al., (2026). [Lamellar Normative Modelling of the Hippocampus Across the Human Lifespan](https://www.biorxiv.org/content/10.64898/2026.05.02.722431v2.abstract). bioRxiv  
-4. Sicheng et al., *in preparation*  
+1. Sharma et al., (2026). [Conditional brain charts trace prognostic cortical deviation in mild cognitive impairment to medial temporal atrophy](https://arxiv.org/abs/2610.21660). arXiv:2610.21660  
+2. Yang et al., (2026). [A normative reference for large-scale human brain dynamics across the lifespan](https://www.biorxiv.org/content/10.64898/2026.03.06.710057v1.abstract). bioRxiv  
+3. Yang et al., (2026). [Lamellar Normative Modelling of the Hippocampus Across the Human Lifespan](https://www.biorxiv.org/content/10.64898/2026.05.02.722431v2.abstract). bioRxiv  
+4. Dai et al., *in preparation*  
 5. Mallus et al., (2026). [A Lifespan Normative Reference for Spectral Signatures of Brain Activity](https://doi.org/10.21203/rs.3.rs-9544150/v1). Research Square  
+
+To cite the software itself, use the archived release: NormGAMLSS v0.2.2, [doi:10.5281/zenodo.25395067](https://doi.org/10.5281/zenodo.25395067).
 
 For general background on normative modeling, we recommend:
 
@@ -168,21 +172,15 @@ For more detailed usage and examples, please refer to the [documentation](https:
 - Predict from fitted GAMLSS models
 - Calculate and plot Z-scores for test data
 - Generate and visualize centile plots
-- Perform model comparisons based on AIC and BIC
-- Conduct permutation testing for robust model evaluation
 - Create diagnostic plots for model assessment
-- Parallel processing support for efficient computation
-- Caching mechanism for storing and reusing model results
-- Save and load fitted models for later use
-- Site transfer functionality for testing new sites without retraining
-
-## Advanced Features (Updated Version)
-- Parallel Processing: Utilize multiple CPU cores for faster computation of multiple models.
-- Caching: Store and reuse model results to save time on repeated analyses.
-- Brain Visualization: Map statistical results onto brain surface models for intuitive interpretation.
-- Model Saving and Loading: Save fitted models and load them later for predictions or further analysis.
-- Flexible Multiprocessing: Option to disable multiprocessing if issues arise.
-- Enhanced Formula Comparison: Compare different formulas with multiprocessing and model saving capabilities.
+- Compare models and formulas based on AIC and BIC
+- Conduct permutation testing for robust model evaluation
+- Transfer models to new sites without retraining
+- Save fitted models and load them later for predictions or further analysis
+- Export a slim copy of a fitted model with no rows of training data, for sharing and deployment
+- Map statistical results onto brain surface models
+- Run many models in parallel on multiple CPU cores (multiprocessing can be switched off if issues arise)
+- Cache model results to save time on repeated analyses
 
 ## Acknowledgments
 
