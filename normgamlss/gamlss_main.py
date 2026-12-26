@@ -2376,6 +2376,14 @@ class Gamlss:
             else:
                 print(f"  {group}: not in model, no adjustment applied, n = {n_samples}")
         
+        if slim:
+            absent = np.array([not all(level(g) in eff for eff in site_effects.values()) for g in sites], dtype=bool)
+            if absent.any():
+                warnings.warn(f"create_site_adjusted_data: {int(absent.sum())} row(s) are from "
+                              f"{len(set(level(g) for g in sites[absent]))} {correction_col_name}(s) that this slim model "
+                              f"does not store (small groups are left out, see export_slim); their values are not "
+                              f"adjusted.", UserWarning, stacklevel=2)
+        
         y_col = f'{self.y_val}_adjusted'
         moved = np.zeros(len(adjusted_data), dtype=bool)
         for d in deltas.values():
@@ -2449,6 +2457,8 @@ class Gamlss:
         """
         if slim:
             pars = self.predict_all(data.head(20), None, transform=True)
+            if pars.isna().any(axis=None):   # e.g. sites left out of the slim model come first
+                pars = self.predict_all(data, None, transform=True).dropna().head(20)
             pars = robjects.ListVector({c.replace('_pred', ''): robjects.FloatVector(pars[c].values.astype(float))
                                         for c in pars.columns})
         else:
@@ -3381,7 +3391,7 @@ class Gamlss:
         print(f"Model saved to {file_path}")
 
 
-    def export_slim(self, train_data, file_path, grid_step=0.01):
+    def export_slim(self, train_data, file_path, grid_step=0.01, min_group_size=10):
         """
         Write a slim, data-free copy of this model to file_path (.rds), for sharing it
         or predicting without the training data. Run it once, with the data the model was
@@ -3394,13 +3404,20 @@ class Gamlss:
         - train_data (pd.DataFrame): the data the model was fitted on.
         - file_path (str): where to write the file (.rds is added if missing).
         - grid_step (float): spacing of the grid of the continuous variable (default 0.01).
+        - min_group_size (int or "all"): groups (e.g. sites) with fewer training rows than this are
+          left out of the file, with their names, because the stored value of a tiny group is close
+          to its members' own data (default 10; 1 keeps every group). "all" leaves out every group
+          of the random effects; use it for a random effect per person with 10 or more rows each.
+          The left-out groups are replaced by one average group called 'reference': use it as the
+          site for centiles, or as selected_site in site_transfer(). People from a left-out site
+          get NaN scores with a warning. Transfer to new sites is not affected.
 
         Returns:
         - dict: the self-check, for each parameter the largest difference between the
           rebuilt and the fitted linear predictor on the training rows.
         """
         from normgamlss import direct_predict as _direct
-        return _direct.export_slim(self, train_data, file_path, grid_step=grid_step)
+        return _direct.export_slim(self, train_data, file_path, grid_step=grid_step, min_group_size=min_group_size)
 
     @classmethod
     def load_model(cls, file_path):

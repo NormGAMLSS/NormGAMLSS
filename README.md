@@ -26,7 +26,7 @@ If this package is useful in your work, please consider citing:
 4. Dai et al., *in preparation*  
 5. Mallus et al., (2026). [A Lifespan Normative Reference for Spectral Signatures of Brain Activity](https://doi.org/10.21203/rs.3.rs-9544150/v1). Research Square  
 
-To cite the software itself, use the archived release: NormGAMLSS v0.2.2, [doi:10.5281/zenodo.25395067](https://doi.org/10.5281/zenodo.25395067).
+To cite the software itself, use the archived release: NormGAMLSS, [doi:10.5281/zenodo.25395066](https://doi.org/10.5281/zenodo.25395066) (always opens the newest version).
 
 For general background on normative modeling, we recommend:
 

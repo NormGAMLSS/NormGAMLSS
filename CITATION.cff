@@ -8,9 +8,9 @@ authors:
     given-names: Nitin
     orcid: "https://orcid.org/0000-0003-1995-0551"
     affiliation: Friedrich Schiller University Jena
-version: 0.2.2
-doi: 10.5281/zenodo.25395067
-date-released: 2026-12-18
+version: 0.2.3
+doi: 10.5281/zenodo.25395066
+date-released: 2026-12-28
 license: MIT
 repository-code: "https://github.com/NormGAMLSS/NormGAMLSS"
 url: "https://normgamlss.github.io/NormGAMLSS/"

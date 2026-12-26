@@ -127,6 +127,11 @@ slim = Gamlss.load_model('thick_formula3_slim.rds')              # anywhere, no 
 z = slim.z_score(new_data, None)
 ```
 
+Groups with fewer than 10 training people (for example very small sites) are left out of the
+slim file, because their stored value is close to those people's own data. People from these
+sites get NaN with the slim model. Change this with `min_group_size`. If your model has a
+random effect per person, use `min_group_size="all"`.
+
 **Q: How do I handle new sites?**
 
 A: Use the site transfer function in `site_transfer_utils` (it is a module-level function, not a method of `Gamlss`):

@@ -8,10 +8,12 @@ still at hand. It stores for every parameter (mu, sigma, nu, tau):
   - each smoother read off a fixed grid of the continuous variable (one
     curve per group, e.g. per sex), or one value per group (e.g. site),
   - the link function, family, formulas and factor levels.
-No row of the training data is stored. A self-check rebuilds the linear
+No row of the training data is stored, and groups with few training rows are
+left out (min_group_size). A self-check rebuilds the linear
 predictors of the training rows from the export and compares them with the
 fitted model.
 """
+import numbers
 import warnings
 import rpy2.robjects as robjects
 from rpy2.robjects import pandas2ri
@@ -120,7 +122,8 @@ _R_CODE = r'''
   miss <- is.na(out) & !has_na   # rows with missing inputs are reported once by .ngs_predict
   if (any(miss)) warning(sum(miss), " row(s) get NaN: no stored effect in term ", label, " for ",
                          paste(tm$groups, collapse = "/"), " = ", paste(unique(key[miss]), collapse = ", "),
-                         " (not seen in training)", call. = FALSE)
+                         if (is.null(tm$dropped)) " (not seen in training)" else
+                           " (not seen in training, or left out of this slim model because the group is small)", call. = FALSE)
   out
 }
 
@@ -220,6 +223,43 @@ _R_CODE = r'''
   slim
 }
 
+# Privacy step, run after the self-check: a stored value or curve of a group with only a few
+# training rows is close to those people's own data (for a person-level random effect it IS
+# personal), so groups with fewer than min_n rows are taken out together with their names.
+# drop_all: take out every group of the random effects, whatever its size.
+.ngs_drop_small <- function(slim, d, min_n, drop_all = FALSE) {
+  info <- character(0); fixed <- character(0); dp <- .ngs_prepare(slim, d)
+  for (p in names(slim$terms)) {
+    for (sc in names(slim$terms[[p]]$smooths)) {
+      tm <- slim$terms[[p]]$smooths[[sc]]
+      if (!length(tm$groups)) next
+      what <- if (tm$kind == "group") "values" else "curves"
+      n <- table(.ngs_key(tm$groups, dp)); all_keys <- names(tm[[what]])
+      is_random <- tm$kind == "group" && grepl("^(re|random|ri)\\(", sc)
+      keep <- if (drop_all && is_random) character(0) else all_keys[as.vector(n[all_keys]) >= min_n]
+      n_out <- length(all_keys) - length(keep); ref <- NULL
+      if (n_out) {
+        old <- tm[[what]]; tm[[what]] <- old[keep]; tm$dropped <- n_out
+        if (tm$kind == "group") {   # the average group; from the kept groups only, so that no left-out value can be worked out
+          ref <- "reference"; while (ref %in% all_keys) ref <- paste0(ref, "_group")
+          tm[[what]][paste(rep(ref, length(tm$groups)), collapse = "|")] <- mean(if (length(keep)) old[keep] else old)
+        }
+        slim$terms[[p]]$smooths[[sc]] <- tm
+      }
+      g <- paste(tm$groups, collapse = "/")
+      info <- c(info, paste0(p, ", ", sc, ": ", length(keep), " of ", length(all_keys), " groups of '", g, "' stored by name",
+                             if (n_out) paste0("; ", n_out, if (drop_all && is_random) " left out" else paste0(" with fewer than ", min_n, " rows left out"),
+                                               if (!is.null(ref)) paste0(" (use '", ref, "' for the average group)"))))
+    }
+  }
+  for (v in names(slim$levels)) {   # plain factors: a level cannot be taken out of the coefficients
+    n <- table(factor(as.character(d[[v]]), levels = slim$levels[[v]]))
+    info <- c(info, paste0("plain factor '", v, "': ", length(n), " levels stored by name"))
+    if (any(n < min_n)) fixed <- c(fixed, paste0("'", v, "' (", length(n), " levels, ", sum(n < min_n), " with fewer than ", min_n, " rows)"))
+  }
+  list(slim = slim, info = info, fixed = fixed)
+}
+
 .ngs_predict <- function(slim, newdata, type = "response") {
   nd <- .ngs_prepare(slim, newdata); res <- list()
   used <- intersect(unique(unlist(lapply(slim$formulas, function(f) all.vars(f[[length(f)]])))),
@@ -278,12 +318,19 @@ def is_slim(model_name):
         f'exists("{model_name}") && inherits({model_name}, "normgamlss_slim")')[0])
 
 
-def export_slim(model, train_data, file_path, grid_step=0.01):
+def export_slim(model, train_data, file_path, grid_step=0.01, min_group_size=10):
     """
     Write a slim, data-free copy of a fitted model to file_path (.rds).
+    Groups (e.g. sites) with fewer than min_group_size training rows are left out;
+    "all" leaves out every group of the random effects.
     Returns the self-check: for each parameter, the largest difference
     between the rebuilt and the fitted linear predictor on the training rows.
     """
+    drop_all = isinstance(min_group_size, str) and min_group_size == "all"
+    if not drop_all and (isinstance(min_group_size, (bool, str)) or not isinstance(min_group_size, numbers.Integral)
+                         or min_group_size < 1):
+        raise ValueError(f"min_group_size must be a whole number of at least 1, or 'all'; got {min_group_size!r}.")
+    min_n = 10 if drop_all else int(min_group_size)
     ensure_r_code()
     if not file_path.endswith('.rds'):
         file_path += '.rds'
@@ -294,7 +341,18 @@ def export_slim(model, train_data, file_path, grid_step=0.01):
     try:
         robjects.r(f'.ngs_tmp_slim <- .ngs_export({model.model_name}, {data_name}, '
                    f'step = {grid_step}, model_name = "{model.model_name}_slim")')   # loads as <name>_slim
+        robjects.r(f'.ngs_tmp_drop <- .ngs_drop_small(.ngs_tmp_slim, {data_name}, {min_n}, '
+                   f'{"TRUE" if drop_all else "FALSE"}); .ngs_tmp_slim <- .ngs_tmp_drop$slim')
         robjects.r(f'saveRDS(.ngs_tmp_slim, file = "{file_path}")')
+        for line in robjects.r('.ngs_tmp_drop$info'):
+            print(f"Slim model | {line}")
+        fixed = list(robjects.r('.ngs_tmp_drop$fixed'))
+        if fixed:
+            warnings.warn(
+                "The slim model keeps the level names and coefficients of the plain factor(s) " + ", ".join(fixed) +
+                ": min_group_size works on random effects and smoothers only. A coefficient of a level with few "
+                "people is close to their own data; use a random effect, e.g. re(random=~1|as.factor(site)), if "
+                "this model will be shared.", UserWarning, stacklevel=3)
         check = dict(zip(robjects.r('names(.ngs_tmp_slim$check)'),
                          robjects.r('unlist(.ngs_tmp_slim$check)')))
         rel = dict(zip(robjects.r('names(.ngs_tmp_slim$check_rel)'),
@@ -308,7 +366,7 @@ def export_slim(model, train_data, file_path, grid_step=0.01):
                 "slim model and from predict_all() with training data both carry this gap; "
                 "check that the model converged.", UserWarning, stacklevel=3)
     finally:
-        robjects.r(f'rm(list = intersect(c("{data_name}", ".ngs_tmp_slim"), ls()))')
+        robjects.r(f'rm(list = intersect(c("{data_name}", ".ngs_tmp_slim", ".ngs_tmp_drop"), ls(all.names = TRUE)))')
     return check
 
 
